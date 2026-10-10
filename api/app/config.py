@@ -1,0 +1,60 @@
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEV_JWT_SECRET = "dev-only-change-me"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=REPO_ROOT / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_env: Literal["dev", "production"] = "dev"
+    database_url: str
+    jwt_secret: str = DEV_JWT_SECRET
+    jwt_expire_minutes: int = 480
+    cors_origins: str = "http://localhost:3000"
+    login_rate_limit_window_seconds: int = 900
+    login_rate_limit_per_ip: int = 30
+    login_rate_limit_per_email: int = 10
+    storage_backend: str = "local"
+    storage_local_path: str = "data/uploads"
+    ocr_provider: str = "sarvam"
+    llm_provider: str = "sarvam"
+    embedding_provider: str = "sarvam"
+    speech_provider: str = "sarvam"
+    sarvam_api_key: str = ""
+    sarvam_base_url: str = "https://api.sarvam.ai"
+    sarvam_ocr_model: str = ""
+    sarvam_llm_model: str = ""
+    sarvam_embedding_model: str = ""
+    sarvam_speech_model: str = ""
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def resolved_storage_path(self) -> Path:
+        path = Path(self.storage_local_path)
+        if not path.is_absolute():
+            path = REPO_ROOT / path
+        return path
+
+
+def assert_production_safe(settings: Settings) -> None:
+    if settings.app_env != "production":
+        return
+    if not settings.jwt_secret or settings.jwt_secret == DEV_JWT_SECRET:
+        raise SystemExit("JWT_SECRET must be set to a unique value when APP_ENV=production")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

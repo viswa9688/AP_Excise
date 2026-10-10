@@ -1,0 +1,81 @@
+{
+  "app": {
+    "name": "AP Excise u-FIR"
+  },
+  "common": {
+    "loading": "Loading",
+    "logout": "Log out",
+    "role": "Role",
+    "district": "District"
+  },
+  "district": {
+    "all": "All districts"
+  },
+  "nav": {
+    "skip": "Skip to main content",
+    "primary": "Primary",
+    "dashboard": "Dashboard",
+    "cases": "Cases",
+    "upload": "Upload",
+    "people": "People",
+    "graph": "Graph",
+    "settings": "Settings"
+  },
+  "auth": {
+    "title": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "invalid": "The email or password is incorrect.",
+    "rateLimited": "Too many sign-in attempts. Try again later.",
+    "failed": "Sign-in failed. Try again."
+  },
+  "roles": {
+    "officer": "Officer",
+    "supervisor": "Supervisor",
+    "admin": "Admin"
+  },
+  "a11y": {
+    "fontSize": "Text size",
+    "fontDecrease": "Decrease text size",
+    "fontReset": "Default text size",
+    "fontIncrease": "Increase text size",
+    "fontSmall": "A−",
+    "fontMedium": "A",
+    "fontLarge": "A+",
+    "highContrast": "High contrast",
+    "language": "Language",
+    "english": "English",
+    "telugu": "తెలుగు"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "empty": "No cases to show yet."
+  },
+  "pages": {
+    "cases": {
+      "title": "Cases",
+      "body": "The case list will appear here."
+    },
+    "upload": {
+      "title": "Upload",
+      "body": "Document upload will appear here."
+    },
+    "people": {
+      "title": "People",
+      "body": "People linked to cases will appear here."
+    },
+    "graph": {
+      "title": "Graph",
+      "body": "The relationship graph will appear here."
+    },
+    "settings": {
+      "title": "Settings",
+      "body": "Text size, high contrast, and language are saved on this account."
+    }
+  },
+  "preferences": {
+    "saved": "Changes saved.",
+    "saveFailed": "Changes could not be saved."
+  }
+}

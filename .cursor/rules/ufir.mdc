@@ -1,0 +1,48 @@
+---
+description: u-FIR conventions for stack, config, audit, permissions, i18n, and accessibility
+alwaysApply: true
+---
+
+# u-FIR conventions
+
+## Stack
+
+- Web: `web/` — Next.js, TypeScript, Tailwind, shadcn/Radix, i18next (English and Telugu).
+- API: `api/` — Python, FastAPI, sync SQLAlchemy, Alembic. Background work uses FastAPI `BackgroundTasks` only.
+- Database: Homebrew PostgreSQL 17 with pgvector. Dev database `ufir`, test database `ufir_test`. Apps run on the host.
+- Do not add Docker, Kubernetes, Celery, Redis, Neo4j, or Keycloak. Container packaging is deferred.
+
+## Config
+
+- Read settings from environment variables in `api/app/config.py`. Do not hardcode API keys, model names, or secrets.
+- `APP_ENV=production` must refuse to start when `JWT_SECRET` is empty or `dev-only-change-me`.
+- `python -m app.seed` runs only when `APP_ENV=dev`. The demo password lives only in that script.
+
+## Permissions
+
+- Enforce roles and district scope in the API. Hiding a control in the UI is not authorization.
+- Admin: all districts. Officer: `users.district_id` only. Supervisor: districts in `user_districts` only.
+
+## Audit and users
+
+- Record every mutation, including preference changes, through `api/app/audit/service.py`.
+- Record `auth.login` and `auth.login_failed`. Failed-login detail includes the email and never the password.
+- Later AI calls log model, prompt version, input, and output in `audit_log.detail`.
+- `audit_log` is append-only. Users are deactivated (`is_active = false`), never deleted.
+- Tests use `ufir_test` and must not delete rows from `users` or `audit_log`.
+
+## Providers
+
+- Call OCR, LLM, embeddings, and speech through `api/app/providers`. Do not import a vendor SDK from feature code.
+- Store files through `api/app/storage`.
+
+## i18n and accessibility
+
+- Every user-facing string lives in `web/src/locales/en.json` and `te.json`. Add both languages together.
+- Use semantic HTML: real buttons, links, and landmarks. No clickable divs.
+- Sizes in rem. Colours from tokens in `globals.css`. Keep the skip link, visible focus, font-scale control, and high-contrast mode.
+- Load Noto Sans Telugu with Noto Sans.
+
+## Schema
+
+- Change the database only through Alembic migrations.

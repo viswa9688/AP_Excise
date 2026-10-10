@@ -1,0 +1,9 @@
+from typing import BinaryIO, Protocol
+
+
+class Storage(Protocol):
+    def save(self, key: str, data: bytes, content_type: str) -> str: ...
+
+    def open(self, key: str) -> BinaryIO: ...
+
+    def delete(self, key: str) -> None: ...
