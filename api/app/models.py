@@ -79,7 +79,13 @@ class UserDistrict(Base):
 
 class Case(Base):
     __tablename__ = "cases"
-    __table_args__ = (UniqueConstraint("district_id", "fir_number", name="uq_cases_district_fir"),)
+    __table_args__ = (
+        UniqueConstraint("district_id", "fir_number", name="uq_cases_district_fir"),
+        CheckConstraint(
+            "status IN ('open', 'under_investigation', 'chargesheet_filed', 'closed')",
+            name="ck_cases_status",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     district_id: Mapped[uuid.UUID] = mapped_column(

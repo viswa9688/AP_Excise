@@ -1,3 +1,4 @@
+import type { CaseOverview, CaseStatus } from "@/lib/cases";
 import type { CaseSummary, DocumentDetail, DocumentSummary, ProviderStatus } from "@/lib/documents";
 import type { PeopleList, PersonDetail, QueueList } from "@/lib/people";
 import type { Preferences } from "@/lib/preferences";
@@ -68,8 +69,103 @@ export function listDistricts(token: string): Promise<District[]> {
 }
 
 export function listCases(token: string, districtId: string): Promise<CaseSummary[]> {
-  const query = new URLSearchParams({ district_id: districtId });
-  return request<CaseSummary[]>(`/cases?${query}`, { headers: authHeaders(token) });
+  return searchCases(token, { districtId });
+}
+
+export function searchCases(
+  token: string,
+  filters: { districtId?: string; status?: string; q?: string } = {},
+): Promise<CaseSummary[]> {
+  const query = new URLSearchParams();
+  if (filters.districtId) {
+    query.set("district_id", filters.districtId);
+  }
+  if (filters.status) {
+    query.set("status", filters.status);
+  }
+  if (filters.q) {
+    query.set("q", filters.q);
+  }
+  const suffix = query.size ? `?${query}` : "";
+  return request<CaseSummary[]>(`/cases${suffix}`, { headers: authHeaders(token) });
+}
+
+export function createCase(
+  token: string,
+  body: { district_id: string; fir_number: string; title?: string },
+): Promise<CaseOverview> {
+  return request<CaseOverview>("/cases", {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify(body),
+  });
+}
+
+export function getCase(token: string, id: string): Promise<CaseOverview> {
+  return request<CaseOverview>(`/cases/${id}`, { headers: authHeaders(token) });
+}
+
+export function updateCase(
+  token: string,
+  id: string,
+  body: { fir_number?: string; title?: string | null; status?: CaseStatus },
+): Promise<CaseOverview> {
+  return request<CaseOverview>(`/cases/${id}`, {
+    method: "PATCH",
+    headers: authHeaders(token),
+    body: JSON.stringify(body),
+  });
+}
+
+export function attachCaseDocument(
+  token: string,
+  caseId: string,
+  documentId: string,
+  confirm: boolean,
+): Promise<CaseOverview> {
+  return request<CaseOverview>(`/cases/${caseId}/documents`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({ document_id: documentId, confirm }),
+  });
+}
+
+export function detachCaseDocument(
+  token: string,
+  caseId: string,
+  documentId: string,
+  confirm: boolean,
+): Promise<CaseOverview> {
+  const query = confirm ? "?confirm=true" : "";
+  return request<CaseOverview>(`/cases/${caseId}/documents/${documentId}${query}`, {
+    method: "DELETE",
+    headers: authHeaders(token),
+  });
+}
+
+export function attachDocumentToCase(
+  token: string,
+  documentId: string,
+  caseId: string,
+  confirm: boolean,
+): Promise<CaseOverview> {
+  return request<CaseOverview>(`/documents/${documentId}/case`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({ case_id: caseId, confirm }),
+  });
+}
+
+export function detachDocumentCase(
+  token: string,
+  documentId: string,
+  confirm: boolean,
+): Promise<CaseOverview> {
+  const query = confirm ? "?confirm=true" : "";
+  return request<CaseOverview>(`/documents/${documentId}/case${query}`, {
+    method: "DELETE",
+    headers: authHeaders(token),
+  });
 }
 
 export function listDocuments(token: string): Promise<DocumentSummary[]> {

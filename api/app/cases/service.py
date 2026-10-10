@@ -1,0 +1,727 @@
+"""Case list, edits, and the reviewed-record overview. No model calls."""
+
+import re
+import uuid
+from datetime import UTC, datetime
+
+from sqlalchemy import false
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.audit.service import record
+from app.auth.permissions import assert_district_access, assigned_district_ids
+from app.errors import APIError
+from app.models import Appearance, AuditLog, Case, District, Document, ResolutionDecision, User
+from app.resolve.service import _closed_pairs, _pair_key
+from app.review.service import reviewed_record
+
+STATUSES = ("open", "under_investigation", "chargesheet_filed", "closed")
+_SCALAR = (
+    "fir_number",
+    "offence_at",
+    "registered_at",
+    "station",
+    "district",
+    "place_of_offence",
+    "complainant.name",
+    "complainant.designation",
+)
+_ACCUSED = re.compile(r"^accused\.(\d+)\.")
+_ROW = re.compile(r"^(vehicles|seizures|sections)\.(\d+)\.(.+)$")
+
+
+def list_cases(
+    db: Session,
+    user: User,
+    *,
+    district_id: uuid.UUID | None,
+    status: str | None,
+    query: str | None,
+) -> list[dict]:
+    if district_id is not None:
+        _require_visible_district(db, user, district_id)
+    if status is not None and status not in STATUSES:
+        raise APIError(400, "invalid_status", "Choose a case status.")
+    rows = _visible_cases(db, user)
+    if district_id is not None:
+        rows = rows.filter(Case.district_id == district_id)
+    if status:
+        rows = rows.filter(Case.status == status)
+    needle = (query or "").strip()
+    if needle:
+        like = f"%{needle}%"
+        rows = rows.filter((Case.fir_number.ilike(like)) | (Case.title.ilike(like)))
+    cases = rows.order_by(Case.updated_at.desc(), Case.fir_number).all()
+    return [_list_row(db, case) for case in cases]
+
+
+def create_case(
+    db: Session,
+    user: User,
+    *,
+    district_id: uuid.UUID,
+    fir_number: str,
+    title: str | None,
+) -> dict:
+    district = db.get(District, district_id)
+    if district is None:
+        raise APIError(404, "not_found", "That district was not found.")
+    assert_district_access(db, user, district_id)
+    number = _fir(fir_number)
+    case = Case(
+        district_id=district_id,
+        fir_number=number,
+        title=_title(title),
+        status="open",
+        created_by=user.id,
+    )
+    db.add(case)
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        raise APIError(
+            409, "duplicate_fir", "That FIR number is already used in this district."
+        ) from exc
+    record(
+        db,
+        actor_user_id=user.id,
+        action="case.create",
+        entity_type="case",
+        entity_id=case.id,
+        district_id=district_id,
+        detail={"case_id": str(case.id), "district_id": str(district_id)},
+    )
+    db.commit()
+    return overview(db, user, case.id)
+
+
+def update_case(
+    db: Session,
+    user: User,
+    case_id: uuid.UUID,
+    *,
+    fir_number: str | None,
+    title: str | None,
+    status: str | None,
+    fields_set: set[str],
+) -> dict:
+    case = visible_case(db, user, case_id)
+    changed = False
+    if "fir_number" in fields_set and fir_number is not None:
+        case.fir_number = _fir(fir_number)
+        changed = True
+    if "title" in fields_set:
+        case.title = _title(title)
+        changed = True
+    before = case.status
+    if "status" in fields_set and status is not None:
+        _set_status(db, user, case, status)
+    status_changed = case.status != before
+    if changed:
+        if not status_changed:
+            case.updated_at = datetime.now(UTC)
+        record(
+            db,
+            actor_user_id=user.id,
+            action="case.update",
+            entity_type="case",
+            entity_id=case.id,
+            district_id=case.district_id,
+            detail={"case_id": str(case.id)},
+        )
+    if not changed and not status_changed:
+        raise APIError(400, "invalid_status", "Choose what to change.")
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise APIError(
+            409, "duplicate_fir", "That FIR number is already used in this district."
+        ) from exc
+    return overview(db, user, case.id)
+
+
+def attach_document(
+    db: Session,
+    user: User,
+    *,
+    case_id: uuid.UUID,
+    document_id: uuid.UUID,
+    confirm: bool,
+) -> dict:
+    case = visible_case(db, user, case_id)
+    document = _visible_document(db, user, document_id)
+    if document.district_id != case.district_id:
+        raise APIError(
+            400, "district_mismatch", "The document and the case are in different districts."
+        )
+    _review_guard(document, confirm)
+    document.case_id = case.id
+    case.updated_at = datetime.now(UTC)
+    record(
+        db,
+        actor_user_id=user.id,
+        action="document.attach",
+        entity_type="document",
+        entity_id=document.id,
+        district_id=case.district_id,
+        detail={"case_id": str(case.id), "document_id": str(document.id)},
+    )
+    db.commit()
+    return overview(db, user, case.id)
+
+
+def detach_document(
+    db: Session,
+    user: User,
+    *,
+    case_id: uuid.UUID | None,
+    document_id: uuid.UUID,
+    confirm: bool,
+) -> dict:
+    document = _visible_document(db, user, document_id)
+    if document.case_id is None:
+        raise APIError(400, "invalid_case", "This document is not attached to a case.")
+    case = visible_case(db, user, document.case_id)
+    if case_id is not None and case.id != case_id:
+        raise APIError(400, "invalid_case", "This document is attached to a different case.")
+    _review_guard(document, confirm)
+    document.case_id = None
+    case.updated_at = datetime.now(UTC)
+    record(
+        db,
+        actor_user_id=user.id,
+        action="document.detach",
+        entity_type="document",
+        entity_id=document.id,
+        district_id=case.district_id,
+        detail={"case_id": str(case.id), "document_id": str(document.id)},
+    )
+    db.commit()
+    return overview(db, user, case.id)
+
+
+def overview(db: Session, user: User, case_id: uuid.UUID) -> dict:
+    case = visible_case(db, user, case_id)
+    district = db.get(District, case.district_id)
+    documents = (
+        db.query(Document).filter(Document.case_id == case.id).order_by(Document.created_at).all()
+    )
+    included = []
+    listed = []
+    for document in documents:
+        facts = _facts(db, document)
+        listed.append(
+            {
+                "id": str(document.id),
+                "filename": document.filename,
+                "review_status": document.review_status,
+                "included": facts is not None,
+            }
+        )
+        if facts is not None:
+            included.append((document, facts))
+    fields = _scalars(case, included)
+    people = _people(db, included)
+    return {
+        "case": {
+            "id": str(case.id),
+            "fir_number": case.fir_number,
+            "title": case.title,
+            "status": case.status,
+            "district": _district_names(district),
+            "created_at": case.created_at,
+            "updated_at": case.updated_at,
+            "can_close": user.role in {"supervisor", "admin"},
+        },
+        "included_count": len(included),
+        "excluded_count": len(documents) - len(included),
+        "fields": fields,
+        "people": people,
+        "vehicles": _keyed_rows(
+            included, "vehicles", ("registration_number", "type"), _vehicle_identity
+        ),
+        "seizures": _seizures(included),
+        "sections": _keyed_rows(included, "sections", ("act", "section"), _section_identity),
+        "documents": listed,
+        "timeline": _timeline(db, case, documents, included),
+        "missing_dates": _missing(included),
+        "linked_cases": _linked(db, user, case, people),
+    }
+
+
+def visible_case(db: Session, user: User, case_id: uuid.UUID) -> Case:
+    case = db.get(Case, case_id)
+    if case is None or not _can_see(db, user, case.district_id):
+        raise APIError(404, "not_found", "That case was not found.")
+    return case
+
+
+def _visible_cases(db: Session, user: User):
+    query = db.query(Case)
+    if user.role == "admin":
+        return query
+    if user.role == "officer" and user.district_id is not None:
+        return query.filter(Case.district_id == user.district_id)
+    ids = assigned_district_ids(db, user)
+    if not ids:
+        return query.filter(false())
+    return query.filter(Case.district_id.in_(ids))
+
+
+def _can_see(db: Session, user: User, district_id: uuid.UUID) -> bool:
+    if user.role == "admin":
+        return True
+    if user.role == "officer":
+        return user.district_id == district_id
+    return district_id in assigned_district_ids(db, user)
+
+
+def _require_visible_district(db: Session, user: User, district_id: uuid.UUID) -> None:
+    district = db.get(District, district_id)
+    if district is None or not _can_see(db, user, district_id):
+        raise APIError(404, "not_found", "That case was not found.")
+
+
+def _visible_document(db: Session, user: User, document_id: uuid.UUID) -> Document:
+    document = db.get(Document, document_id)
+    if document is None or not _can_see(db, user, document.district_id):
+        raise APIError(404, "not_found", "Document not found.")
+    return document
+
+
+def _review_guard(document: Document, confirm: bool) -> None:
+    if document.review_status == "in_review" and not confirm:
+        raise APIError(
+            409,
+            "review_in_progress",
+            "Review is in progress. Confirm before moving this document.",
+        )
+
+
+def _set_status(db: Session, user: User, case: Case, status: str) -> None:
+    if status not in STATUSES:
+        raise APIError(400, "invalid_status", "Choose a case status.")
+    if status == "closed" and user.role == "officer":
+        raise APIError(403, "forbidden", "A supervisor closes a case.")
+    if status == case.status:
+        return
+    previous = case.status
+    case.status = status
+    case.updated_at = datetime.now(UTC)
+    record(
+        db,
+        actor_user_id=user.id,
+        action="case.status",
+        entity_type="case",
+        entity_id=case.id,
+        district_id=case.district_id,
+        detail={"from": previous, "to": status},
+    )
+
+
+def _list_row(db: Session, case: Case) -> dict:
+    district = db.get(District, case.district_id)
+    documents = db.query(Document).filter(Document.case_id == case.id).all()
+    reviewed = sum(1 for document in documents if document.review_status == "reviewed")
+    activity = case.updated_at
+    for document in documents:
+        for moment in (document.created_at, document.reviewed_at):
+            if moment is not None and (activity is None or moment > activity):
+                activity = moment
+    return {
+        "id": case.id,
+        "district_id": case.district_id,
+        "fir_number": case.fir_number,
+        "title": case.title,
+        "status": case.status,
+        "district": _district_names(district),
+        "document_count": len(documents),
+        "reviewed_count": reviewed,
+        "last_activity": activity,
+    }
+
+
+def _facts(db: Session, document: Document) -> dict[str, str] | None:
+    if document.review_status != "reviewed":
+        return None
+    try:
+        record_body = reviewed_record(db, document)
+    except APIError:
+        return None
+    values = {}
+    for field in record_body["fields"]:
+        if field.get("review_state") == "removed":
+            continue
+        value = field.get("current_value")
+        if isinstance(value, str) and value.strip():
+            values[field["path"]] = value.strip()
+    return values
+
+
+def _scalars(case: Case, included: list[tuple[Document, dict]]) -> list[dict]:
+    grouped: dict[str, list[dict]] = {key: [] for key in _SCALAR}
+    for document, facts in included:
+        for key in _SCALAR:
+            value = facts.get(key)
+            if value:
+                grouped[key].append(_source(document, value))
+    rows = []
+    for key in _SCALAR:
+        values = _unique(grouped[key])
+        if key == "fir_number":
+            values = _fir_attention(case, values)
+        distinct = {_norm(item["value"]) for item in values}
+        rows.append(
+            {
+                "key": key,
+                "needs_attention": len(distinct) > 1,
+                "values": values,
+            }
+        )
+    return rows
+
+
+def _fir_attention(case: Case, values: list[dict]) -> list[dict]:
+    present = [item for item in values if _norm(item["value"]) != _norm(case.fir_number)]
+    if not present:
+        return values
+    case_value = {
+        "value": case.fir_number,
+        "document_id": None,
+        "filename": None,
+        "source": "case",
+    }
+    return [case_value, *values]
+
+
+def _people(db: Session, included: list[tuple[Document, dict]]) -> list[dict]:
+    waiting = _queue_people(db)
+    buckets: dict[str, dict] = {}
+    for document, facts in included:
+        indexes = sorted({match.group(1) for path in facts if (match := _ACCUSED.match(path))})
+        for index in indexes:
+            prefix = f"accused.{index}"
+            appearance = (
+                db.query(Appearance)
+                .filter(
+                    Appearance.document_id == document.id,
+                    Appearance.accused_path == prefix,
+                    Appearance.status == "active",
+                )
+                .one_or_none()
+            )
+            person_id = appearance.person_id if appearance is not None else None
+            key = str(person_id) if person_id else f"{document.id}:{prefix}"
+            row = buckets.setdefault(
+                key,
+                {
+                    "name": None,
+                    "names": [],
+                    "father_name": None,
+                    "age": None,
+                    "address": None,
+                    "phone": None,
+                    "aliases": [],
+                    "person_id": str(person_id) if person_id else None,
+                    "queue_waiting": person_id in waiting if person_id else False,
+                    "sources": [],
+                    "needs_attention": False,
+                },
+            )
+            name = facts.get(f"{prefix}.name")
+            if name and name not in row["names"]:
+                row["names"].append(name)
+                row["name"] = row["name"] or name
+            for leaf in ("father_name", "age", "address", "phone"):
+                value = facts.get(f"{prefix}.{leaf}")
+                if value and row[leaf] is None:
+                    row[leaf] = value
+            aliases = [
+                facts[path]
+                for path in sorted(facts)
+                if path.startswith(f"{prefix}.aliases.") and facts[path] not in row["aliases"]
+            ]
+            row["aliases"].extend(aliases)
+            source = _source(document, name or "")
+            if source["document_id"] not in {item["document_id"] for item in row["sources"]}:
+                row["sources"].append(source)
+    people = []
+    for row in buckets.values():
+        row["needs_attention"] = len({_norm(name) for name in row["names"]}) > 1
+        people.append(row)
+    return people
+
+
+def _keyed_rows(included, group: str, leaves: tuple[str, ...], key_of) -> list[dict]:
+    rows: list[dict] = []
+    index: dict[str, dict] = {}
+    for document, facts in included:
+        grouped = _row_groups(facts, group)
+        for values in grouped.values():
+            key = key_of(values)
+            source = _source(document, values.get(leaves[0]) or "")
+            if key and key in index:
+                known = {item["document_id"] for item in index[key]["sources"]}
+                if source["document_id"] not in known:
+                    index[key]["sources"].append(source)
+                continue
+            row = {leaf: values.get(leaf) for leaf in leaves}
+            row["sources"] = [source]
+            row["possible_duplicate"] = []
+            if key:
+                index[key] = row
+            rows.append(row)
+    return rows
+
+
+def _seizures(included: list[tuple[Document, dict]]) -> list[dict]:
+    rows = _keyed_rows(included, "seizures", ("item", "quantity", "unit"), _seizure_identity)
+    by_item: dict[str, list[dict]] = {}
+    for row in rows:
+        item = _norm(row.get("item") or "")
+        if item:
+            by_item.setdefault(item, []).append(row)
+    for group in by_item.values():
+        quantities = {_norm(row.get("quantity") or "") for row in group}
+        if len(group) < 2 or len(quantities) < 2:
+            continue
+        for row in group:
+            others = [
+                source["document_id"]
+                for other in group
+                if other is not row
+                for source in other["sources"]
+                if source["document_id"]
+            ]
+            row["possible_duplicate"] = others
+    return rows
+
+
+def _row_groups(facts: dict, group: str) -> dict[str, dict]:
+    grouped: dict[str, dict] = {}
+    for path, value in facts.items():
+        match = _ROW.match(path)
+        if match is None or match.group(1) != group:
+            continue
+        grouped.setdefault(match.group(2), {})[match.group(3)] = value
+    return grouped
+
+
+def _timeline(db: Session, case: Case, documents: list[Document], included) -> list[dict]:
+    events = []
+    for document, facts in included:
+        for key in ("offence_at", "registered_at"):
+            moment = _parse_when(facts.get(key))
+            if moment is None:
+                continue
+            events.append(_event(moment, key, document.id, None))
+        for path, value in facts.items():
+            if path.startswith("seizures.") and path.endswith(".date"):
+                moment = _parse_when(value)
+                if moment is not None:
+                    events.append(_event(moment, "seizure_at", document.id, None))
+    for document in documents:
+        events.append(_event(document.created_at, "uploaded", document.id, None))
+        if document.reviewed_at is not None:
+            events.append(_event(document.reviewed_at, "review_completed", document.id, None))
+    audits = (
+        db.query(AuditLog)
+        .filter(AuditLog.entity_id == case.id, AuditLog.action == "case.status")
+        .all()
+    )
+    for entry in audits:
+        events.append(_event(entry.occurred_at, "status_changed", None, entry.id))
+    document_ids = [document.id for document in documents]
+    if document_ids:
+        appearances = (
+            db.query(Appearance)
+            .filter(Appearance.document_id.in_(document_ids), Appearance.status == "active")
+            .all()
+        )
+        for appearance in appearances:
+            events.append(
+                _event(appearance.created_at, "person_linked", appearance.document_id, None)
+            )
+    events.sort(
+        key=lambda item: (item["at"] is None, item["at"] or datetime.min.replace(tzinfo=UTC))
+    )
+    return events
+
+
+def _missing(included: list[tuple[Document, dict]]) -> list[str]:
+    present = set()
+    for _document, facts in included:
+        if facts.get("offence_at"):
+            present.add("offence_at")
+        if facts.get("registered_at"):
+            present.add("registered_at")
+        dated = any(
+            path.startswith("seizures.") and path.endswith(".date") and facts[path]
+            for path in facts
+        )
+        if dated:
+            present.add("seizure_at")
+    return [key for key in ("offence_at", "registered_at", "seizure_at") if key not in present]
+
+
+def _linked(db: Session, user: User, case: Case, people: list[dict]) -> dict:
+    person_ids = [uuid.UUID(row["person_id"]) for row in people if row.get("person_id")]
+    visible = []
+    hidden_ids: set[uuid.UUID] = set()
+    hidden_names: dict[uuid.UUID, dict] = {}
+    if not person_ids:
+        return {"cases": visible, "hidden": {"count": 0, "districts": []}}
+    appearances = (
+        db.query(Appearance)
+        .filter(Appearance.person_id.in_(person_ids), Appearance.status == "active")
+        .all()
+    )
+    documents = {
+        document.id: document
+        for document in db.query(Document)
+        .filter(Document.id.in_({row.document_id for row in appearances}))
+        .all()
+    }
+    seen: set[uuid.UUID] = set()
+    for appearance in appearances:
+        document = documents.get(appearance.document_id)
+        if document is None or document.case_id is None or document.case_id == case.id:
+            continue
+        if document.case_id in seen:
+            continue
+        other = db.get(Case, document.case_id)
+        if other is None:
+            continue
+        seen.add(other.id)
+        district = db.get(District, other.district_id)
+        if _can_see(db, user, other.district_id):
+            visible.append(
+                {
+                    "case_id": str(other.id),
+                    "fir_number": other.fir_number,
+                    "district": _district_names(district),
+                    "person_id": str(appearance.person_id),
+                }
+            )
+        else:
+            hidden_ids.add(other.id)
+            if district is not None:
+                hidden_names[district.id] = _district_names(district)
+    return {
+        "cases": visible,
+        "hidden": {"count": len(hidden_ids), "districts": list(hidden_names.values())},
+    }
+
+
+def _queue_people(db: Session) -> set[uuid.UUID]:
+    closed = _closed_pairs(db)
+    appearances = {
+        f"{row.document_id}:{row.accused_path}": row
+        for row in db.query(Appearance).filter(Appearance.status == "active").all()
+    }
+    waiting: set[uuid.UUID] = set()
+    for decision in db.query(ResolutionDecision).filter(ResolutionDecision.kind == "queue").all():
+        pair = _pair_key(decision.pair)
+        if pair is None or pair in closed:
+            continue
+        for key in pair:
+            appearance = appearances.get(key)
+            if appearance is not None:
+                waiting.add(appearance.person_id)
+    return waiting
+
+
+def _event(moment, kind: str, document_id, audit_id) -> dict:
+    return {
+        "at": moment,
+        "kind": kind,
+        "document_id": str(document_id) if document_id else None,
+        "audit_id": audit_id,
+    }
+
+
+def _source(document: Document, value: str) -> dict:
+    return {
+        "value": value,
+        "document_id": str(document.id),
+        "filename": document.filename,
+        "source": "document",
+    }
+
+
+def _unique(values: list[dict]) -> list[dict]:
+    seen = set()
+    rows = []
+    for item in values:
+        key = (_norm(item["value"]), item["document_id"])
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append(item)
+    return rows
+
+
+def _district_names(district: District | None) -> dict | None:
+    if district is None:
+        return None
+    return {
+        "id": str(district.id),
+        "code": district.code,
+        "name_en": district.name_en,
+        "name_te": district.name_te,
+    }
+
+
+def _fir(value: str) -> str:
+    cleaned = " ".join(value.split())
+    if not cleaned:
+        raise APIError(400, "invalid_case", "Enter an FIR number.")
+    return cleaned
+
+
+def _title(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = " ".join(value.split())
+    return cleaned or None
+
+
+def _norm(value: str) -> str:
+    return " ".join(value.split()).casefold()
+
+
+def _vehicle_identity(values: dict) -> str:
+    raw = (values.get("registration_number") or "").upper()
+    return "".join(char for char in raw if char.isalnum())
+
+
+def _seizure_identity(values: dict) -> str:
+    item = _norm(values.get("item") or "")
+    if not item:
+        return ""
+    quantity = _norm(values.get("quantity") or "")
+    unit = _norm(values.get("unit") or "")
+    return f"{item}|{quantity}|{unit}"
+
+
+def _section_identity(values: dict) -> str:
+    act = _norm(values.get("act") or "")
+    section = _norm(values.get("section") or "")
+    if not act and not section:
+        return ""
+    return f"{act}|{section}"
+
+
+def _parse_when(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    text = value.strip().replace("Z", "+00:00")
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed

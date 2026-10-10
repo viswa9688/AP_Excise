@@ -34,6 +34,17 @@ Officer review keeps a separate `field_corrections` log. The extract step is not
 
 Marking a document reviewed starts resolution for that document only, after the review row is committed. A process-local lock keeps one document in that job at a time. The resolver reads the reviewed record, not the raw model output. Each accused row becomes an appearance. `RESOLUTION_AUTOLINK` defaults to false, so a possible match waits for a person to confirm it. Reopening a review marks that document's appearances provisional; the next reviewed copy supersedes them. People outside an officer's districts are a count and a district name. Audit rows store ids, scores, and reason codes.
 
+## Case overview
+
+`GET /cases/{case_id}` returns one screen. A case outside the caller's districts is 404. The page translates keys; the payload has no English sentences.
+
+Reviewed documents contribute facts through `reviewed_record` current values. Documents that are `open` or `in_review`, or that have no reviewed record, are listed with `included: false` and are left out of facts. `included_count` and `excluded_count` say how many of each.
+
+Single-value fields keep every distinct current value and set `needs_attention` when two values disagree. The typed case FIR is included beside a reviewed document FIR when they differ. Lists combine vehicles by registration, people by active `person_id`, and seizures by item, quantity, and unit. Quantities are not added. The same item with a different quantity stays two rows, and each row lists the other document ids in `possible_duplicate`.
+
+`timeline` is an ordered list of parseable reviewed dates and system events. `missing_dates` names `offence_at`, `registered_at`, or `seizure_at` when no reviewed value was found. `linked_cases.cases` are other visible cases for the same person. `linked_cases.hidden` is a count and district names only.
+
+Creating a case in a district the caller cannot use is 403. Listing or opening a case in a hidden district is 404. Attaching a document checks the case and the document for visibility first (404), then that they share a district (400 `district_mismatch`). A document in review needs `confirm: true` (409 `review_in_progress` otherwise). An officer cannot set status to `closed` (403). A supervisor or admin can. An officer can set a closed case back to another status. Audit detail for these actions stores ids and the status change only.
 
 ## Login limits
 

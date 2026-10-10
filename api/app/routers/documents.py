@@ -14,7 +14,6 @@ from app.models import Case, District, Document, DocumentStep, User
 from app.processing import process_document
 from app.providers.registry import resolve_providers
 from app.schemas import (
-    CaseOut,
     DistrictOut,
     DocumentDetailOut,
     DocumentOut,
@@ -38,16 +37,6 @@ def list_districts(
         ids = assigned_district_ids(db, user)
         query = query.filter(District.id.in_(ids)) if ids else query.filter(false())
     return query.order_by(District.code).all()
-
-
-@router.get("/cases", response_model=list[CaseOut])
-def list_cases(
-    district_id: uuid.UUID,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-) -> list[Case]:
-    assert_district_access(db, user, district_id)
-    return db.query(Case).filter(Case.district_id == district_id).order_by(Case.fir_number).all()
 
 
 @router.get("/providers", response_model=ProviderStatusOut)

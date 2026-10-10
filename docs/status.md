@@ -1,6 +1,6 @@
 # Current state
 
-Facts from the code, the test run on 10 October 2026, and `sample_data/reports/resolution.md` produced that day. Alembic revisions present: `0001_initial`, `0002_document_steps`, `0003_review`, `0004_resolution`.
+Facts from the code, the test run on 10 October 2026, and `sample_data/reports/resolution.md` produced that day. Alembic revisions present: `0001_initial`, `0002_document_steps`, `0003_review`, `0004_resolution`, `0005_case_status`.
 
 ## Features that exist
 
@@ -10,7 +10,7 @@ Facts from the code, the test run on 10 October 2026, and `sample_data/reports/r
 - Extraction: `mock` returns canned fields. `sarvam` calls chat completions. `sarvam-105b` uses `/v1/chat/completions`. The request sets `reasoning_effort` to null. Empty or unrecognised `LLM_PROVIDER` uses mock. An empty key or an empty model does not call the network.
 - Review of a finished document: correct, confirm, revert, add a row, remove a row, complete, and reopen. Retry is refused once review has started. Completing a review queues resolution of that document after commit.
 - Entity resolution of reviewed accused appearances: offline transliteration, a weighted scorer, a human queue, and People search, person, and queue screens. `RESOLUTION_AUTOLINK` defaults to false, so pairs that would auto-link wait on the queue. `TRANSLITERATION_PROVIDER=sarvam` stays on the offline transliterator and does not call the network.
-- Home, Cases, Graph, and Settings are placeholder pages.
+- Cases: list, create, edit, status, attach and detach documents, and one overview built from reviewed values. Home, Graph, and Settings are placeholder pages.
 
 ## API endpoints
 
@@ -21,7 +21,14 @@ All routes except `GET /health` require a bearer token.
 - `GET /auth/me`
 - `PATCH /auth/me/preferences`
 - `GET /districts`
-- `GET /cases?district_id=`
+- `GET /cases` (optional `district_id`, `status`, `q`)
+- `POST /cases`
+- `GET /cases/{case_id}`
+- `PATCH /cases/{case_id}`
+- `POST /cases/{case_id}/documents`
+- `DELETE /cases/{case_id}/documents/{document_id}`
+- `POST /documents/{document_id}/case`
+- `DELETE /documents/{document_id}/case`
 - `GET /providers`
 - `GET /documents`
 - `POST /documents` (multipart file, district, optional case, optional simulated failure)
@@ -110,7 +117,7 @@ There is no embeddings table. The embedding and speech providers raise `NotImple
 
 ## Tests
 
-On 10 October 2026, `pytest` in `api/` reported 72 passed. `vitest` in `web/` reported 3 passed (locale key parity, shell controls, and copying a text selection into a new review row).
+On 10 October 2026, `pytest` in `api/` reported 77 passed. `vitest` in `web/` reported 3 passed (locale key parity, shell controls, and copying a text selection into a new review row).
 
 ## Known gaps and unverified
 
@@ -121,5 +128,5 @@ On 10 October 2026, `pytest` in `api/` reported 72 passed. `vitest` in `web/` re
 - The Sarvam transliteration HTTP API is not called. Embeddings and speech are not implemented.
 - People search, the queue, and a person page have no recorded browser pass for keyboard use, Telugu, a narrow width, or 200% zoom.
 - After the review control was changed to copy selected words into the new-row inputs, that path was covered by the web unit test. It was not clicked in a browser.
-- Home, Cases, Graph, and Settings render placeholder text.
+- Home, Graph, and Settings render placeholder text. The case list and case page were not clicked in a browser in this pass. Hidden-district linked cases are covered by the API test.
 - The resolution report scores the offline scorer with automatic linking forced on. It does not open the People screens or the database.

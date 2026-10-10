@@ -1,0 +1,463 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { Button } from "@/components/ui/button";
+import {
+  ApiError,
+  attachCaseDocument,
+  detachCaseDocument,
+  getCase,
+  listDocuments,
+  updateCase,
+} from "@/lib/api";
+import { readToken } from "@/lib/auth-storage";
+import { caseFieldKey, type CaseOverview, type CaseStatus, type FactSource } from "@/lib/cases";
+import { districtLabel, documentError, formatWhen, type DocumentSummary } from "@/lib/documents";
+
+const STATUSES: CaseStatus[] = ["open", "under_investigation", "chargesheet_filed", "closed"];
+
+export function CaseScreen({ id }: { id: string }) {
+  const { t, i18n } = useTranslation();
+  const [overview, setOverview] = useState<CaseOverview | null>(null);
+  const [documents, setDocuments] = useState<DocumentSummary[]>([]);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [firNumber, setFirNumber] = useState("");
+  const [title, setTitle] = useState("");
+  const [status, setStatus] = useState<CaseStatus>("open");
+  const [documentId, setDocumentId] = useState("");
+  const [confirmAttach, setConfirmAttach] = useState(false);
+
+  useEffect(() => {
+    const token = readToken();
+    if (!token) {
+      return;
+    }
+    let cancelled = false;
+    Promise.all([getCase(token, id), listDocuments(token)])
+      .then(([next, docs]) => {
+        if (cancelled) {
+          return;
+        }
+        setOverview(next);
+        setDocuments(docs);
+        setFirNumber(next.case.fir_number);
+        setTitle(next.case.title ?? "");
+        setStatus(next.case.status);
+        setError("");
+      })
+      .catch((caught: unknown) => {
+        if (!cancelled) {
+          setError(documentError(caught instanceof ApiError ? caught.code : "request_failed", t));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, t]);
+
+  function apply(next: CaseOverview) {
+    setOverview(next);
+    setFirNumber(next.case.fir_number);
+    setTitle(next.case.title ?? "");
+    setStatus(next.case.status);
+    setNotice(t("cases.saved"));
+    setConfirmAttach(false);
+    setDocumentId("");
+  }
+
+  async function onSave(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const token = readToken();
+    if (!token || !overview) {
+      return;
+    }
+    const body: { fir_number?: string; title?: string | null; status?: CaseStatus } = {};
+    if (firNumber.trim() !== overview.case.fir_number) {
+      body.fir_number = firNumber.trim();
+    }
+    if ((title.trim() || null) !== overview.case.title) {
+      body.title = title.trim() || null;
+    }
+    if (status !== overview.case.status) {
+      body.status = status;
+    }
+    if (!body.fir_number && body.title === undefined && !body.status) {
+      return;
+    }
+    setError("");
+    try {
+      apply(await updateCase(token, id, body));
+    } catch (caught: unknown) {
+      setError(documentError(caught instanceof ApiError ? caught.code : "request_failed", t));
+    }
+  }
+
+  async function onAttach(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const token = readToken();
+    const chosen = documents.find((item) => item.id === documentId);
+    if (!token || !chosen) {
+      return;
+    }
+    if (chosen.review_status === "in_review" && !confirmAttach) {
+      setConfirmAttach(true);
+      setError("");
+      return;
+    }
+    setError("");
+    try {
+      apply(await attachCaseDocument(token, id, chosen.id, confirmAttach));
+      setNotice(t("cases.moved"));
+    } catch (caught: unknown) {
+      const code = caught instanceof ApiError ? caught.code : "request_failed";
+      if (code === "review_in_progress") {
+        setConfirmAttach(true);
+      }
+      setError(documentError(code, t));
+    }
+  }
+
+  async function onDetach(document: string, reviewStatus: string) {
+    const token = readToken();
+    if (!token) {
+      return;
+    }
+    const confirm = reviewStatus === "in_review";
+    setError("");
+    try {
+      apply(await detachCaseDocument(token, id, document, confirm));
+      setNotice(t("cases.moved"));
+    } catch (caught: unknown) {
+      setError(documentError(caught instanceof ApiError ? caught.code : "request_failed", t));
+    }
+  }
+
+  if (!overview && !error) {
+    return <p>{t("cases.loading")}</p>;
+  }
+  if (!overview) {
+    return <p role="alert">{error}</p>;
+  }
+
+  const current = overview.case;
+  const spare = documents.filter(
+    (item) =>
+      item.district.id === current.district?.id &&
+      !overview.documents.some((attached) => attached.id === item.id),
+  );
+  const excluded = overview.documents.filter((item) => !item.included);
+  const hiddenNames = overview.linked_cases.hidden.districts
+    .map((district) => districtLabel(district, i18n.language))
+    .join(", ");
+
+  return (
+    <article className="flex flex-col gap-8">
+      <p>
+        <Link href="/cases" className="underline">
+          {t("cases.back")}
+        </Link>
+      </p>
+      <h1 className="text-2xl font-semibold">{current.fir_number}</h1>
+      {current.title ? <p>{current.title}</p> : null}
+      <p>
+        {t("cases.district")}:{" "}
+        {current.district ? districtLabel(current.district, i18n.language) : ""}
+      </p>
+      <p role="status">{notice}</p>
+      {error ? <p role="alert">{error}</p> : null}
+      <form className="grid max-w-xl gap-3" onSubmit={onSave}>
+        <h2 className="text-xl font-semibold">{t("cases.edit")}</h2>
+        <label className="flex flex-col gap-1">
+          {t("cases.firNumber")}
+          <input
+            className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
+            value={firNumber}
+            onChange={(event) => setFirNumber(event.target.value)}
+            required
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          {t("cases.caseTitle")} ({t("cases.optional")})
+          <input
+            className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          {t("cases.status")}
+          <select
+            className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
+            value={status}
+            onChange={(event) => setStatus(event.target.value as CaseStatus)}
+          >
+            {STATUSES.filter(
+              (item) => item !== "closed" || current.can_close || current.status === "closed",
+            ).map((item) => (
+              <option key={item} value={item} disabled={item === "closed" && !current.can_close}>
+                {t(`cases.statuses.${item}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button type="submit" className="h-11 min-h-11 w-fit px-4">
+          {t("cases.save")}
+        </Button>
+      </form>
+      <p>
+        {t("cases.counts", {
+          included: overview.included_count,
+          excluded: overview.excluded_count,
+        })}
+      </p>
+      <section>
+        <h2 className="text-xl font-semibold">{t("cases.facts")}</h2>
+        <dl className="mt-3 grid gap-3">
+          {overview.fields.map((field) => (
+            <div key={field.key}>
+              <dt className="font-semibold">{t(`cases.fields.${caseFieldKey(field.key)}`)}</dt>
+              <dd>
+                {field.values.length === 0 ? <span>{t("cases.noneYet")}</span> : null}
+                {field.needs_attention ? <span>{t("cases.needsAttention")}. </span> : null}
+                <ul className="list-disc pl-5">
+                  {field.values.map((value) => (
+                    <li key={`${value.source}-${value.document_id}-${value.value}`}>
+                      {value.value}. <SourceText source={value} />
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section>
+        <h2 className="text-xl font-semibold">{t("cases.missingDates")}</h2>
+        {overview.missing_dates.length === 0 ? <p>{t("cases.noMissing")}</p> : null}
+        <ul>
+          {overview.missing_dates.map((key) => (
+            <li key={key}>{t(`cases.fields.${caseFieldKey(key)}`)}</li>
+          ))}
+        </ul>
+      </section>
+      <section>
+        <h2 className="text-xl font-semibold">{t("cases.people")}</h2>
+        {overview.people.length === 0 ? <p>{t("cases.noneYet")}</p> : null}
+        <ul className="flex list-none flex-col gap-3 p-0">
+          {overview.people.map((person) => (
+            <li
+              key={person.person_id ?? person.names.join("|")}
+              className="rounded-md border border-border p-3"
+            >
+              <p className="font-semibold">{person.names.join(", ") || t("cases.noneYet")}</p>
+              {person.needs_attention ? <p>{t("cases.needsAttention")}</p> : null}
+              {person.queue_waiting ? <p>{t("cases.queueWaiting")}</p> : null}
+              {person.father_name ? (
+                <p>
+                  {t("cases.fields.father_name")}: {person.father_name}
+                </p>
+              ) : null}
+              {person.age ? (
+                <p>
+                  {t("cases.fields.age")}: {person.age}
+                </p>
+              ) : null}
+              {person.address ? (
+                <p>
+                  {t("cases.fields.address")}: {person.address}
+                </p>
+              ) : null}
+              {person.phone ? (
+                <p>
+                  {t("cases.fields.phone")}: {person.phone}
+                </p>
+              ) : null}
+              {person.aliases.length > 0 ? (
+                <p>
+                  {t("cases.fields.aliases")}: {person.aliases.join(", ")}
+                </p>
+              ) : null}
+              {person.person_id ? (
+                <p>
+                  <Link href={`/people/${person.person_id}`} className="underline">
+                    {t("cases.open")}
+                  </Link>
+                </p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <RecordList
+        title={t("cases.vehicles")}
+        rows={overview.vehicles}
+        cells={(row) => [row.registration_number, row.type]}
+      />
+      <RecordList
+        title={t("cases.seizures")}
+        rows={overview.seizures}
+        cells={(row) => [row.item, row.quantity, row.unit]}
+      />
+      <RecordList
+        title={t("cases.sections")}
+        rows={overview.sections}
+        cells={(row) => [row.act, row.section]}
+      />
+      <section>
+        <h2 className="text-xl font-semibold">{t("cases.documentsTitle")}</h2>
+        <ul className="mt-3 flex list-none flex-col gap-3 p-0">
+          {overview.documents.map((document) => (
+            <li key={document.id}>
+              <Link href={`/upload/${document.id}`} className="underline">
+                {document.filename}
+              </Link>
+              . {t(`review.status.${document.review_status}`)}.
+              {document.included ? null : ` ${t("cases.unreviewedTitle")}.`}
+              <span>
+                {" "}
+                <Link href={`/upload/${document.id}/review`} className="underline">
+                  {t("cases.review")}
+                </Link>
+              </span>
+              <Button
+                type="button"
+                className="ml-3 h-11 min-h-11 px-4"
+                onClick={() => void onDetach(document.id, document.review_status)}
+              >
+                {document.review_status === "in_review"
+                  ? t("cases.confirmMove")
+                  : t("cases.detach")}
+              </Button>
+            </li>
+          ))}
+        </ul>
+        {excluded.length > 0 ? (
+          <>
+            <h3 className="mt-4 text-lg font-semibold">{t("cases.unreviewedTitle")}</h3>
+            <p>{t("cases.unreviewedBody")}</p>
+            <ul>
+              {excluded.map((document) => (
+                <li key={document.id}>
+                  <Link href={`/upload/${document.id}/review`} className="underline">
+                    {document.filename}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        <form className="mt-4 grid max-w-xl gap-3" onSubmit={onAttach}>
+          <h3 className="text-lg font-semibold">{t("cases.attach")}</h3>
+          {spare.length === 0 ? <p>{t("cases.noSpareDocuments")}</p> : null}
+          <label className="flex flex-col gap-1">
+            {t("cases.chooseDocument")}
+            <select
+              className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
+              value={documentId}
+              onChange={(event) => {
+                setDocumentId(event.target.value);
+                setConfirmAttach(false);
+              }}
+            >
+              <option value="">{t("cases.chooseDocument")}</option>
+              {spare.map((document) => (
+                <option key={document.id} value={document.id}>
+                  {document.filename}
+                </option>
+              ))}
+            </select>
+          </label>
+          {confirmAttach ? <p role="alert">{t("cases.reviewWarning")}</p> : null}
+          <Button type="submit" className="h-11 min-h-11 w-fit px-4" disabled={!documentId}>
+            {confirmAttach ? t("cases.confirmMove") : t("cases.attach")}
+          </Button>
+        </form>
+      </section>
+      <section>
+        <h2 className="text-xl font-semibold">{t("cases.timeline")}</h2>
+        <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5">
+          {overview.timeline.map((event, index) => (
+            <li key={`${event.kind}-${event.document_id ?? event.audit_id ?? index}`}>
+              {formatWhen(event.at, i18n.language) || t("documents.notYet")}.{" "}
+              {t(`cases.events.${event.kind}`)}
+              {event.document_id ? (
+                <>
+                  .{" "}
+                  <Link href={`/upload/${event.document_id}`} className="underline">
+                    {t("cases.documents")}
+                  </Link>
+                </>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section>
+        <h2 className="text-xl font-semibold">{t("cases.otherCases")}</h2>
+        {overview.linked_cases.cases.length === 0 && overview.linked_cases.hidden.count === 0 ? (
+          <p>{t("cases.noOther")}</p>
+        ) : null}
+        <ul>
+          {overview.linked_cases.cases.map((item) => (
+            <li key={item.case_id}>
+              <Link href={`/cases/${item.case_id}`} className="underline">
+                {item.fir_number}
+              </Link>
+              {item.district ? ` (${districtLabel(item.district, i18n.language)})` : ""}
+            </li>
+          ))}
+        </ul>
+        {overview.linked_cases.hidden.count > 0 ? (
+          <p>
+            {t("cases.hidden", {
+              count: overview.linked_cases.hidden.count,
+              districts: hiddenNames,
+            })}
+          </p>
+        ) : null}
+      </section>
+    </article>
+  );
+}
+
+function SourceText({ source }: { source: FactSource }) {
+  const { t } = useTranslation();
+  if (source.source === "case") {
+    return <span>{t("cases.fromCase")}</span>;
+  }
+  return (
+    <Link href={`/upload/${source.document_id}`} className="underline">
+      {t("cases.fromDocument", { filename: source.filename ?? "" })}
+    </Link>
+  );
+}
+
+function RecordList({
+  title,
+  rows,
+  cells,
+}: {
+  title: string;
+  rows: CaseOverview["vehicles"];
+  cells: (row: CaseOverview["vehicles"][number]) => Array<string | null | undefined>;
+}) {
+  const { t } = useTranslation();
+  return (
+    <section>
+      <h2 className="text-xl font-semibold">{title}</h2>
+      {rows.length === 0 ? <p>{t("cases.noneYet")}</p> : null}
+      <ul className="mt-3 flex list-none flex-col gap-3 p-0">
+        {rows.map((row, index) => (
+          <li key={index}>
+            <p>{cells(row).filter(Boolean).join(" · ")}</p>
+            {row.possible_duplicate.length > 0 ? <p>{t("cases.possibleDuplicate")}</p> : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

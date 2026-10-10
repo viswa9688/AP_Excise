@@ -49,8 +49,31 @@ class CaseOut(BaseModel):
     district_id: uuid.UUID
     fir_number: str
     title: str | None
+    status: str = "open"
+    district: DistrictOut | None = None
+    document_count: int = 0
+    reviewed_count: int = 0
+    last_activity: datetime | None = None
 
     model_config = {"from_attributes": True}
+
+
+class CaseWrite(BaseModel):
+    fir_number: str | None = None
+    title: str | None = None
+    status: str | None = None
+
+
+class CaseCreate(BaseModel):
+    district_id: uuid.UUID
+    fir_number: str
+    title: str | None = None
+
+
+class CaseAttach(BaseModel):
+    document_id: uuid.UUID | None = None
+    case_id: uuid.UUID | None = None
+    confirm: bool = False
 
 
 class DocumentStepOut(BaseModel):

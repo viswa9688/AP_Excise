@@ -1,5 +1,5 @@
-import { PlaceholderPage } from "@/components/placeholder-page";
+import { CaseBrowser } from "@/components/case-browser";
 
 export default function CasesPage() {
-  return <PlaceholderPage titleKey="pages.cases.title" bodyKey="pages.cases.body" />;
+  return <CaseBrowser />;
 }

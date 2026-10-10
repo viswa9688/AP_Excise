@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { DocumentCase } from "@/components/document-case";
 import { Button } from "@/components/ui/button";
 import { ApiError, getDocument, retryDocument } from "@/lib/api";
 import { readToken } from "@/lib/auth-storage";
@@ -107,6 +108,7 @@ export function DocumentDetailView({ id }: { id: string }) {
           <p className="mt-3">
             {t("documents.district")}: {districtLabel(document.district, i18n.language)}
           </p>
+          <DocumentCase document={document} onChanged={() => setReload((value) => value + 1)} />
           <p role="status" aria-live="polite" aria-busy={busy} className="mt-3">
             {t("documents.statusLabel")}: {t(`documents.status.${document.processing_status}`)}
           </p>

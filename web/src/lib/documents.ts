@@ -46,6 +46,11 @@ export type CaseSummary = {
   district_id: string;
   fir_number: string;
   title: string | null;
+  status?: string;
+  district?: District | null;
+  document_count?: number;
+  reviewed_count?: number;
+  last_activity?: string | null;
 };
 
 const ERROR_KEYS: Record<string, string> = {
@@ -68,6 +73,10 @@ const ERROR_KEYS: Record<string, string> = {
   invalid_row: "documents.errors.invalidRow",
   invalid_source: "documents.errors.invalidSource",
   not_reviewed: "documents.errors.notReviewed",
+  duplicate_fir: "documents.errors.duplicateFir",
+  district_mismatch: "documents.errors.districtMismatch",
+  review_in_progress: "documents.errors.reviewInProgress",
+  invalid_status: "documents.errors.invalidStatus",
 };
 
 const VALIDATION_KEYS: Record<string, string> = {
