@@ -84,6 +84,8 @@ class DocumentOut(BaseModel):
     started_at: datetime | None
     finished_at: datetime | None
     created_at: datetime
+    review_status: Literal["open", "in_review", "reviewed"]
+    review_revision: int
 
     model_config = {"from_attributes": True}
 
@@ -97,3 +99,34 @@ class ProviderStatusOut(BaseModel):
     llm: Literal["mock", "sarvam"]
     ocr_notice: Literal["missing", "unrecognised"] | None
     llm_notice: Literal["missing", "unrecognised"] | None
+
+
+class RevisionIn(BaseModel):
+    expected_revision: int
+
+
+class CorrectionIn(RevisionIn):
+    path: str = Field(min_length=1)
+    value: str = Field(min_length=1)
+    reason: str | None = None
+
+
+class PathIn(RevisionIn):
+    path: str = Field(min_length=1)
+
+
+class RemoveIn(PathIn):
+    reason: str | None = None
+
+
+class SourceIn(BaseModel):
+    start: int
+    end: int
+
+
+class AddRowIn(RevisionIn):
+    group: Literal["accused", "vehicles", "seizures"]
+    values: dict[str, str] = Field(default_factory=dict)
+    aliases: list[str] = Field(default_factory=list)
+    sources: dict[str, SourceIn] = Field(default_factory=dict)
+    reason: str | None = None

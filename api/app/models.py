@@ -106,6 +106,10 @@ class Document(Base):
             "simulate_failure IS NULL OR simulate_failure IN ('ocr', 'extract')",
             name="ck_documents_simulate_failure",
         ),
+        CheckConstraint(
+            "review_status IN ('open', 'in_review', 'reviewed')",
+            name="ck_documents_review_status",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -129,6 +133,12 @@ class Document(Base):
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    review_status: Mapped[str] = mapped_column(Text, default="open", server_default="open")
+    review_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class DocumentStep(Base):
@@ -158,6 +168,33 @@ class DocumentStep(Base):
     plain_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     raw_output: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     spans: Mapped[list] = mapped_column(JSONB, default=list)
+
+
+class FieldCorrection(Base):
+    __tablename__ = "field_corrections"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('correct', 'confirm', 'revert', 'add', 'remove')",
+            name="ck_field_corrections_kind",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("documents.id", ondelete="RESTRICT")
+    )
+    path: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(Text)
+    original_value: Mapped[str | None] = mapped_column(Text, nullable=True)
+    corrected_value: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    source_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    source_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    actor_user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class AuditLog(Base):

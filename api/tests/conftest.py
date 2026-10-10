@@ -53,6 +53,7 @@ def db() -> Generator[Session, None, None]:
         yield session
     finally:
         session.rollback()
+        session.execute(text("DELETE FROM field_corrections"))
         session.execute(text("DELETE FROM document_steps"))
         session.execute(text("DELETE FROM documents"))
         session.execute(text("DELETE FROM cases"))

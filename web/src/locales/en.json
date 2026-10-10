@@ -160,6 +160,8 @@
     },
     "retry": "Retry",
     "retrying": "Retrying",
+    "review": "Check these fields",
+    "reviewStarted": "Review has started, so this document cannot be read again.",
     "loading": "Loading",
     "errors": {
       "unsupported": "Upload a PDF, JPEG, PNG, or WebP file.",
@@ -172,7 +174,16 @@
       "failureMode": "Choose a demo failure.",
       "invalidDistrict": "Choose a district.",
       "invalidCase": "Choose a valid case.",
-      "requestFailed": "The request failed. Try again."
+      "requestFailed": "The request failed. Try again.",
+      "reviewConflict": "Someone else saved this document. Reload it and try again.",
+      "reviewClosed": "Reopen the document before changing it.",
+      "reviewStarted": "Review has started, so this document cannot be read again.",
+      "notReady": "This document is not ready to review.",
+      "unknownField": "That field is not on this document.",
+      "nothingToRevert": "There is nothing to revert.",
+      "invalidRow": "That row could not be saved.",
+      "invalidSource": "Select words from the document text.",
+      "notReviewed": "This document is not marked reviewed."
     },
     "validation": {
       "vehicle": "Vehicle registration was not recognised.",
@@ -200,6 +211,64 @@
       "ocrUnsupported": "This file type is not accepted by the reading service.",
       "ocrTooManyPages": "This document has too many pages for one reading request.",
       "ocrTooLarge": "This file is too large for the reading service."
+    }
+  },
+  "review": {
+    "title": "Check the fields",
+    "back": "Back to the document",
+    "original": "Original document",
+    "fields": "Fields",
+    "listTitle": "Field, value, and source",
+    "droppedTitle": "Not found in the text",
+    "highlightBoxes": "Highlights are drawn on the page.",
+    "highlightPage": "Highlights are in the text. The reading service did not return positions.",
+    "highlightText": "Highlights are in the text. This result has no page positions.",
+    "pageFailed": "The page image could not be drawn. Use the text below.",
+    "next": "Next field that needs a look",
+    "noAttention": "No field is waiting for a look.",
+    "noSource": "The source text was not found.",
+    "selected": "Selected {{field}}. Source: {{source}}",
+    "selectedMissing": "Selected {{field}}. The source text was not found.",
+    "low": "Low confidence",
+    "flagged": "Needs a check",
+    "showAi": "Show what the reading found",
+    "hideAi": "Hide what the reading found",
+    "aiValue": "Reading found",
+    "correct": "Correct",
+    "save": "Save correction",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "revert": "Revert",
+    "removeRow": "Mark this row as wrong",
+    "addRow": "Add a missed row",
+    "saveRow": "Save row",
+    "useSelection": "Use the selected words",
+    "selectionMissing": "Select words in the document text first.",
+    "reason": "Reason, optional",
+    "value": "Value",
+    "complete": "Mark reviewed",
+    "reopen": "Reopen review",
+    "saved": "Saved.",
+    "reload": "Reload",
+    "status": {
+      "open": "Not started",
+      "in_review": "In review",
+      "reviewed": "Reviewed"
+    },
+    "state": {
+      "not_reviewed": "Not reviewed",
+      "confirmed": "Confirmed",
+      "corrected": "Corrected",
+      "added": "Manually added",
+      "removed": "Removed"
+    },
+    "groups": {
+      "case": "Case details",
+      "accused": "Accused",
+      "vehicles": "Vehicles",
+      "seizures": "Seizures",
+      "sections": "Sections",
+      "officer": "Officer"
     }
   },
   "preferences": {

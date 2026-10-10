@@ -158,6 +158,12 @@ def retry_document(
     db: Session = Depends(get_db),
 ) -> DocumentDetailOut:
     document = _visible_document(db, user, document_id)
+    if document.review_status in {"in_review", "reviewed"}:
+        raise APIError(
+            409,
+            "review_started",
+            "Review has started, so this document cannot be read again.",
+        )
     if document.processing_status != "failed":
         raise APIError(409, "not_failed", "Only a failed document can be retried.")
     document.processing_status = "queued"
@@ -244,6 +250,8 @@ def _summary(db: Session, document: Document) -> DocumentOut:
         started_at=document.started_at,
         finished_at=document.finished_at,
         created_at=document.created_at,
+        review_status=document.review_status,  # type: ignore[arg-type]
+        review_revision=document.review_revision,
     )
 
 

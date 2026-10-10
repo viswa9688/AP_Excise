@@ -1,4 +1,5 @@
 import type { CaseSummary, DocumentDetail, DocumentSummary, ProviderStatus } from "@/lib/documents";
+import type { ReviewView } from "@/lib/review";
 import type { Preferences } from "@/lib/preferences";
 import type { District, User } from "@/lib/types";
 
@@ -88,6 +89,40 @@ export function uploadDocument(token: string, body: FormData): Promise<DocumentD
     headers: authHeaders(token),
     body,
   });
+}
+
+export function getDocumentFile(token: string, id: string): Promise<Blob> {
+  return fileRequest(`/documents/${id}/file`, token);
+}
+
+export function getReview(token: string, id: string): Promise<ReviewView> {
+  return request<ReviewView>(`/documents/${id}/review`, { headers: authHeaders(token) });
+}
+
+export function postReview(
+  token: string,
+  id: string,
+  action: string,
+  body: Record<string, unknown>,
+): Promise<ReviewView> {
+  return request<ReviewView>(`/documents/${id}/review/${action}`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify(body),
+  });
+}
+
+async function fileRequest(path: string, token: string): Promise<Blob> {
+  const response = await fetch(`${apiUrl()}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as {
+      error?: { code?: string };
+    } | null;
+    throw new ApiError(body?.error?.code ?? "request_failed", response.status);
+  }
+  return response.blob();
 }
 
 export function retryDocument(token: string, id: string): Promise<DocumentDetail> {

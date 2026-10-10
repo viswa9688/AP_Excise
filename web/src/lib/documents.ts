@@ -33,6 +33,8 @@ export type DocumentSummary = {
   started_at: string | null;
   finished_at: string | null;
   created_at: string;
+  review_status: "open" | "in_review" | "reviewed";
+  review_revision: number;
 };
 
 export type DocumentDetail = DocumentSummary & {
@@ -57,6 +59,15 @@ const ERROR_KEYS: Record<string, string> = {
   invalid_failure_mode: "documents.errors.failureMode",
   invalid_district: "documents.errors.invalidDistrict",
   invalid_case: "documents.errors.invalidCase",
+  review_conflict: "documents.errors.reviewConflict",
+  review_closed: "documents.errors.reviewClosed",
+  review_started: "documents.errors.reviewStarted",
+  not_ready: "documents.errors.notReady",
+  unknown_field: "documents.errors.unknownField",
+  nothing_to_revert: "documents.errors.nothingToRevert",
+  invalid_row: "documents.errors.invalidRow",
+  invalid_source: "documents.errors.invalidSource",
+  not_reviewed: "documents.errors.notReviewed",
 };
 
 const VALIDATION_KEYS: Record<string, string> = {

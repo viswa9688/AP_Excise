@@ -30,6 +30,8 @@ Sarvam Document AI docs (read 10 October 2026) disagree with each other, and no 
 
 Sarvam's chat docs (read 10 October 2026) describe strict `json_schema` output and token counts on a non-streaming response: `prompt_tokens`, `completion_tokens`, and `total_tokens`, plus optional cached and reasoning counts. This code asks for that and still checks the JSON locally. A live call has not confirmed that the gateway enforces the schema, which of `api-subscription-key` or `Authorization: Bearer` it accepts, or which published price is billed. The pricing page lists ₹15 / ₹5 / ₹60 per million tokens (input / cached input / output) for `sarvam-105b`. The 18 August 2026 changelog lists ₹29.28 / ₹10.98 / ₹73.20.
 
+Officer review keeps a separate `field_corrections` log. The extract step is not rewritten. `GET /documents/{id}/reviewed-record` merges that log onto the latest done extract step. Once review has started, retry is refused so a new extract cannot move those paths onto a different person.
+
 ## Login limits
 
 Login attempts are counted in memory for the current API process, per IP address and per email. The limits reset when the process restarts and are not shared across multiple processes.

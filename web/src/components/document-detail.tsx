@@ -129,7 +129,7 @@ export function DocumentDetailView({ id }: { id: string }) {
               {t("documents.error")}: {reason}
             </p>
           ) : null}
-          {document.processing_status === "failed" ? (
+          {document.processing_status === "failed" && document.review_status === "open" ? (
             <Button
               type="button"
               className="mt-4 h-11 min-h-11 px-4"
@@ -138,6 +138,16 @@ export function DocumentDetailView({ id }: { id: string }) {
             >
               {retrying ? t("documents.retrying") : t("documents.retry")}
             </Button>
+          ) : null}
+          {document.processing_status === "failed" && document.review_status !== "open" ? (
+            <p className="mt-4 max-w-prose">{t("documents.reviewStarted")}</p>
+          ) : null}
+          {document.processing_status === "done" ? (
+            <p className="mt-4">
+              <Link href={`/upload/${document.id}/review`} className="underline">
+                {t("documents.review")}
+              </Link>
+            </p>
           ) : null}
           <h2 className="mt-8 text-xl font-semibold">{t("documents.steps")}</h2>
           {document.steps.length === 0 ? <p className="mt-3">{t("documents.notYet")}</p> : null}
