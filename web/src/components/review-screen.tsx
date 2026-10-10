@@ -121,15 +121,19 @@ export function ReviewScreen({ id }: { id: string }) {
 
   function captureSource(leaf: string) {
     const root = textRootRef.current;
-    if (!root) {
+    if (!root || !review) {
       return;
     }
     const range = selectionIn(root);
-    if (!range) {
+    const words = range
+      ? review.ocr_text.slice(range.start, range.end).replace(/\s+/g, " ").trim()
+      : "";
+    if (!range || !words) {
       setError(t("review.selectionMissing"));
       return;
     }
     setAddSources((current) => ({ ...current, [leaf]: range }));
+    setAddValues((current) => ({ ...current, [leaf]: words }));
     setError("");
   }
 
@@ -329,6 +333,7 @@ export function ReviewScreen({ id }: { id: string }) {
                       <button
                         type="button"
                         className="w-fit underline"
+                        onMouseDown={(event) => event.preventDefault()}
                         onClick={() => captureSource(leaf)}
                       >
                         {t("review.useSelection")}

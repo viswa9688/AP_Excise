@@ -1,0 +1,125 @@
+# Current state
+
+Facts from the code, the test run on 10 October 2026, and `sample_data/reports/resolution.md` produced that day. Alembic revisions present: `0001_initial`, `0002_document_steps`, `0003_review`, `0004_resolution`.
+
+## Features that exist
+
+- Login, district-scoped document lists, and preference changes (locale `en` or `te`, font scale, high contrast). Failed logins are audited with the email and without the password. Users are deactivated, not deleted. `audit_log` is append-only.
+- Upload of a PDF, JPEG, PNG, or WebP into local storage, optional case link, and a background job (`BackgroundTasks`) that runs OCR then field extraction. Startup marks leftover `queued` and `running` documents `failed` without increasing `attempt_count`.
+- OCR: `mock` returns canned text and does not use the network. `sarvam` calls Document AI digitise. The digitise request sends the file and `output_format=json`. It does not send `SARVAM_OCR_MODEL`. A gzip results body is decompressed before it is read. WebP is refused on the Sarvam path before any network call. PDFs over 10 pages are split. Empty or unrecognised `OCR_PROVIDER` uses mock.
+- Extraction: `mock` returns canned fields. `sarvam` calls chat completions. `sarvam-105b` uses `/v1/chat/completions`. The request sets `reasoning_effort` to null. Empty or unrecognised `LLM_PROVIDER` uses mock. An empty key or an empty model does not call the network.
+- Review of a finished document: correct, confirm, revert, add a row, remove a row, complete, and reopen. Retry is refused once review has started. Completing a review queues resolution of that document after commit.
+- Entity resolution of reviewed accused appearances: offline transliteration, a weighted scorer, a human queue, and People search, person, and queue screens. `RESOLUTION_AUTOLINK` defaults to false, so pairs that would auto-link wait on the queue. `TRANSLITERATION_PROVIDER=sarvam` stays on the offline transliterator and does not call the network.
+- Home, Cases, Graph, and Settings are placeholder pages.
+
+## API endpoints
+
+All routes except `GET /health` require a bearer token.
+
+- `GET /health`
+- `POST /auth/login`
+- `GET /auth/me`
+- `PATCH /auth/me/preferences`
+- `GET /districts`
+- `GET /cases?district_id=`
+- `GET /providers`
+- `GET /documents`
+- `POST /documents` (multipart file, district, optional case, optional simulated failure)
+- `GET /documents/{document_id}`
+- `POST /documents/{document_id}/retry`
+- `GET /documents/{document_id}/file`
+- `GET /documents/{document_id}/review`
+- `GET /documents/{document_id}/reviewed-record`
+- `POST /documents/{document_id}/review/corrections`
+- `POST /documents/{document_id}/review/confirmations`
+- `POST /documents/{document_id}/review/reverts`
+- `POST /documents/{document_id}/review/rows`
+- `POST /documents/{document_id}/review/rows/remove`
+- `POST /documents/{document_id}/review/complete`
+- `POST /documents/{document_id}/review/reopen`
+- `GET /people/status`
+- `GET /people` (optional `q`)
+- `GET /people/queue`
+- `GET /people/{person_id}`
+- `POST /people/queue/{decision_id}/confirm`
+- `POST /people/queue/{decision_id}/reject`
+- `POST /people/queue/{decision_id}/later`
+- `POST /people/{person_id}/merge`
+- `POST /people/appearances/{appearance_id}/split`
+- `POST /people/decisions/{decision_id}/undo`
+
+## Environment variables
+
+Defaults are the values in `api/app/config.py` when the variable is unset. The API reads the repo-root `.env`. `DATABASE_URL` has no default.
+
+| Variable | Default |
+| --- | --- |
+| `APP_ENV` | `dev` |
+| `DATABASE_URL` | required |
+| `JWT_SECRET` | `dev-only-change-me` |
+| `JWT_EXPIRE_MINUTES` | `480` |
+| `CORS_ORIGINS` | `http://localhost:3000` |
+| `LOGIN_RATE_LIMIT_WINDOW_SECONDS` | `900` |
+| `LOGIN_RATE_LIMIT_PER_IP` | `30` |
+| `LOGIN_RATE_LIMIT_PER_EMAIL` | `10` |
+| `STORAGE_BACKEND` | `local` |
+| `STORAGE_LOCAL_PATH` | `data/uploads` |
+| `OCR_PROVIDER` | empty (mock) |
+| `LLM_PROVIDER` | empty (mock) |
+| `EMBEDDING_PROVIDER` | `sarvam` |
+| `SPEECH_PROVIDER` | `sarvam` |
+| `SARVAM_API_KEY` | empty |
+| `SARVAM_BASE_URL` | `https://api.sarvam.ai` |
+| `SARVAM_OCR_MODEL` | empty (label only; not sent to digitise) |
+| `SARVAM_OCR_LANGUAGE` | empty |
+| `SARVAM_OCR_POLL_SECONDS` | `5` |
+| `SARVAM_OCR_TIMEOUT_SECONDS` | `180` |
+| `SARVAM_LLM_MODEL` | empty |
+| `SARVAM_LLM_MAX_TOKENS` | `4096` |
+| `SARVAM_EMBEDDING_MODEL` | empty |
+| `SARVAM_SPEECH_MODEL` | empty |
+| `MAX_UPLOAD_BYTES` | `15728640` |
+| `MOCK_OCR_MODEL` | `mock-ocr` |
+| `MOCK_LLM_MODEL` | `mock-extract` |
+| `MOCK_STEP_DELAY_SECONDS` | `0.8` |
+| `RESOLUTION_INCLUDE_UNREVIEWED` | `false` |
+| `RESOLUTION_AUTOLINK` | `false` |
+| `RESOLUTION_AUTO_MIN` | `85` |
+| `RESOLUTION_REVIEW_MIN` | `45` |
+| `TRANSLITERATION_PROVIDER` | `offline` |
+
+`APP_ENV=production` refuses to start when `JWT_SECRET` is empty or `dev-only-change-me`. The web app reads `NEXT_PUBLIC_API_URL` from `web/.env.local`. That name is not an API setting.
+
+## Database tables
+
+PostgreSQL database `ufir` for the app and `ufir_test` for tests. Tables:
+
+- `districts`: `id`, `code`, `name_en`, `name_te`
+- `users`: email, password hash, name, role, `district_id`, `is_active`, locale, font scale, high contrast
+- `user_districts`: supervisor district assignments
+- `cases`: district, FIR number, title, status
+- `documents`: storage key, file metadata, processing status, review status and revision
+- `document_steps`: OCR or extract attempt, provider, model, text, raw output, spans
+- `field_corrections`: correct, confirm, revert, add, remove
+- `persons`: id and created time
+- `appearances`: person, document, accused path, district, offence year, facts JSON, status `active`, `provisional`, or `superseded`
+- `resolution_decisions`: kind, score, reason codes, pair, moved ids, undo link
+- `audit_log`: append-only action rows
+
+There is no embeddings table. The embedding and speech providers raise `NotImplementedError`.
+
+## Tests
+
+On 10 October 2026, `pytest` in `api/` reported 72 passed. `vitest` in `web/` reported 3 passed (locale key parity, shell controls, and copying a text selection into a new review row).
+
+## Known gaps and unverified
+
+- `sample_data/reports/` contains `resolution.md` only. `evaluate_ocr.py` and `evaluate_extraction.py` have not left a report there.
+- One uploaded file, `04-english-warp-gnt.jpg`, was sent to live Sarvam digitise and chat during development. The digitise JSON for that file had page text and no bounding boxes. The other eleven practice files were not scored against the live service in a saved report.
+- Sending `model=sarvam-vision` to digitise was rejected by the live API with `MODEL_INVALID`. The current client does not send a model field.
+- With reasoning left at the service default, a live chat call for that JPEG's text used the token budget on reasoning and returned no message text. The client now sends `reasoning_effort` null. That one document then returned fields.
+- The Sarvam transliteration HTTP API is not called. Embeddings and speech are not implemented.
+- People search, the queue, and a person page have no recorded browser pass for keyboard use, Telugu, a narrow width, or 200% zoom.
+- After the review control was changed to copy selected words into the new-row inputs, that path was covered by the web unit test. It was not clicked in a browser.
+- Home, Cases, Graph, and Settings render placeholder text.
+- The resolution report scores the offline scorer with automatic linking forced on. It does not open the People screens or the database.

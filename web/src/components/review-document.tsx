@@ -6,7 +6,14 @@ import { useTranslation } from "react-i18next";
 
 import { getDocumentFile } from "@/lib/api";
 import { fieldLabel } from "@/lib/documents";
-import { boxStyle, sourceDomId, textPieces, type ReviewField, type ReviewView } from "@/lib/review";
+import {
+  boxStyle,
+  fieldDomId,
+  sourceDomId,
+  textPieces,
+  type ReviewField,
+  type ReviewView,
+} from "@/lib/review";
 
 type Props = {
   id: string;
@@ -84,24 +91,27 @@ export function ReviewDocument({ id, token, review, selected, onSelect, textRoot
       <div ref={textRootRef} className="mt-2 max-w-full whitespace-pre-wrap">
         {textPieces(review.ocr_text, review.fields).map((piece) =>
           piece.path ? (
-            <button
+            <a
               key={`${piece.path}-${piece.start}`}
               id={
                 piece.start === sourceStart(review.fields, piece.path)
                   ? sourceDomId(piece.path)
                   : undefined
               }
-              type="button"
+              href={`#${fieldDomId(piece.path)}`}
               className={
                 selected === piece.path
                   ? "bg-primary/20 ring-ring rounded-sm ring-2"
                   : "bg-muted rounded-sm"
               }
-              aria-pressed={selected === piece.path}
-              onClick={() => onSelect(piece.path as string)}
+              aria-current={selected === piece.path ? "true" : undefined}
+              onClick={(event) => {
+                event.preventDefault();
+                onSelect(piece.path as string);
+              }}
             >
               {piece.text}
-            </button>
+            </a>
           ) : (
             <span key={`text-${piece.start}`}>{piece.text}</span>
           ),
