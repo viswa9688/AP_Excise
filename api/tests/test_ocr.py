@@ -1,3 +1,4 @@
+import gzip
 import io
 import json
 import zipfile
@@ -275,8 +276,7 @@ def test_zip_metadata_supplies_boxes_and_external_url_omits_the_key(monkeypatch,
         if request.get_method() == "POST":
             assert b'name="language"' in request.data
             assert b"te-IN" in request.data
-            assert b'name="model"' in request.data
-            assert b"sarvam-vision" in request.data
+            assert b'name="model"' not in request.data
             return _Response(201, {"job_id": "job-1", "status": "pending", "run_id": "run"})
         if url.endswith("/status"):
             return _Response(
@@ -306,6 +306,60 @@ def test_zip_metadata_supplies_boxes_and_external_url_omits_the_key(monkeypatch,
     assert download_headers
     assert "api-subscription-key" not in download_headers[0]
     assert "authorization" not in download_headers[0]
+
+
+def test_zip_results_body_is_read(monkeypatch, tmp_path):
+    path = tmp_path / "page.jpg"
+    path.write_bytes(b"\xff\xd8\xff\xd9")
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w") as handle:
+        handle.writestr(
+            "metadata/page_001.json",
+            json.dumps({"blocks": [{"text": "Suresh Kumar", "bounding_box": [1, 2, 3, 4]}]}),
+        )
+
+    def fake(request, timeout=60):
+        url = request.full_url
+        if request.get_method() == "POST":
+            assert b'name="model"' not in request.data
+            return _Response(201, {"job_id": "job-1", "status": "pending"})
+        if url.endswith("/status"):
+            return _Response(200, {"status": "completed", "usage": {"pages_processed": 1}})
+        if "/results" in url:
+            return _Response(200, archive.getvalue())
+        return _Response(404, {})
+
+    monkeypatch.setattr("app.providers.docai.urlopen", fake)
+    result = _ocr(sarvam_ocr_model="sarvam-vision").extract_text(file_path=str(path), language=None)
+    assert "Suresh Kumar" in result.text
+    assert result.spans[0]["box"] == [1, 2, 3, 4]
+
+
+def test_gzip_results_body_is_read(monkeypatch, tmp_path):
+    path = tmp_path / "page.jpg"
+    path.write_bytes(b"\xff\xd8\xff\xd9")
+    payload = {
+        "type": "digitise",
+        "documents": [
+            {"pages": [{"page_number": 1, "content": "<p>Suresh Kumar</p>"}]},
+        ],
+        "status": "completed",
+    }
+    packed = gzip.compress(json.dumps(payload).encode())
+
+    def fake(request, timeout=60):
+        url = request.full_url
+        if request.get_method() == "POST":
+            return _Response(201, {"job_id": "job-1", "status": "pending"})
+        if url.endswith("/status"):
+            return _Response(200, {"status": "completed", "usage": {"pages_processed": 1}})
+        if "/results" in url:
+            return _Response(200, packed)
+        return _Response(404, {})
+
+    monkeypatch.setattr("app.providers.docai.urlopen", fake)
+    result = _ocr().extract_text(file_path=str(path), language=None)
+    assert "Suresh Kumar" in result.text
 
 
 def test_download_on_the_sarvam_host_sends_the_key(monkeypatch, tmp_path):

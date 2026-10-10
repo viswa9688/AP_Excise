@@ -295,6 +295,7 @@ def test_subscription_key_then_bearer(monkeypatch):
     sent = json.loads(calls[0].data.decode())
     assert sent["temperature"] == 0
     assert sent["stream"] is False
+    assert sent["reasoning_effort"] is None
     assert "top_p" not in sent
     assert sent["model"] == "sarvam-105b"
     assert secret not in result.text

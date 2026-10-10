@@ -70,6 +70,8 @@ class SarvamLlm:
             "n": 1,
             "stream": False,
             "max_tokens": self.max_tokens,
+            # Medium reasoning spends the whole token budget and returns no JSON.
+            "reasoning_effort": None,
         }
         if response_format is not None:
             payload["response_format"] = response_format
@@ -162,7 +164,11 @@ def _interpret(
     message = choices[0].get("message") if isinstance(choices[0], dict) else None
     content = message.get("content") if isinstance(message, dict) else None
     if not isinstance(content, str):
-        raise SarvamCallError(EXTRACT_FAILED, "HTTP 200: response had no message content")
+        reason = choices[0].get("finish_reason") if isinstance(choices[0], dict) else None
+        detail = "HTTP 200: response had no message content"
+        if reason:
+            detail = f"{detail} (finish_reason {reason})"
+        raise SarvamCallError(EXTRACT_FAILED, detail)
     usage = parsed.get("usage") if isinstance(parsed.get("usage"), dict) else {}
     details = usage.get("prompt_tokens_details")
     if isinstance(details, dict) and "cached_tokens" in details:

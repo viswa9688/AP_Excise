@@ -5,6 +5,7 @@ shows page text. This module keeps boxes when a response has them, and page
 text when it does not.
 """
 
+import gzip
 import io
 import json
 import time
@@ -137,9 +138,7 @@ def _one_job(ocr, data: bytes, filename: str, content_type: str, language: str, 
     fields = [("output_format", "json")]
     if language:
         fields.append(("language", language))
-    model = (ocr.model or "").strip()
-    if model:
-        fields.append(("model", model))
+    # Digitise rejects a model field. sarvam-vision is the pipeline name, not a parameter.
     body, content = _multipart(fields, ("file", filename, content_type, data))
     _status, payload, auth_header = _json_call(
         ocr,
@@ -197,6 +196,8 @@ def _results(ocr, job_id: str, auth_header: str) -> tuple[dict, str]:
         if status == 409:
             _sleep(ocr, ocr.poll_seconds)
             continue
+        if status == 200 and body[:2] == b"PK":
+            return _result_from_zip(body), auth_header
         payload = _decode(status, body, ocr.api_key, ok={200})
         if not isinstance(payload, dict):
             raise SarvamCallError(SCAN_UNREADABLE, "results were not a JSON object")
@@ -292,12 +293,22 @@ def _send(ocr, method: str, url: str, kind: str, data, content_type: str | None)
     request = Request(url, data=data, headers=headers, method=method)
     try:
         with urlopen(request, timeout=60) as response:
-            return response.status, response.read()
+            return response.status, _inflate(response.read())
     except urllib.error.HTTPError as exc:
-        return exc.code, exc.read()
+        return exc.code, _inflate(exc.read())
     except (urllib.error.URLError, TimeoutError) as exc:
         reason = redact(str(getattr(exc, "reason", exc)), ocr.api_key)
         raise SarvamOcrRateLimit(OCR_BUSY, f"network: {reason}") from exc
+
+
+def _inflate(body: bytes) -> bytes:
+    # The results body is gzip. Status and the create response are plain JSON.
+    if body[:2] != b"\x1f\x8b":
+        return body
+    try:
+        return gzip.decompress(body)
+    except gzip.BadGzipFile:
+        return body
 
 
 def _decode(status: int, body: bytes, api_key: str, ok: set[int]) -> dict:
@@ -387,6 +398,39 @@ def _blocks(page: dict) -> list[dict]:
                 break
         blocks.append({"text": text, "box": box})
     return blocks
+
+
+def _result_from_zip(payload: bytes) -> dict:
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(payload))
+    except zipfile.BadZipFile as exc:
+        raise SarvamCallError(
+            SCAN_UNREADABLE,
+            "results were a zip file that could not be opened",
+        ) from exc
+    pages: dict[int, dict] = {}
+    loose: list[str] = []
+    for name in archive.namelist():
+        if name.endswith("/"):
+            continue
+        lower = name.lower()
+        data = archive.read(name)
+        if lower.endswith(".json") and "page_" in lower:
+            digits = "".join(char for char in Path(name).stem if char.isdigit())
+            number = int(digits) if digits else 1
+            try:
+                parsed = json.loads(data.decode("utf-8"))
+            except (json.JSONDecodeError, UnicodeError):
+                continue
+            page = parsed if isinstance(parsed, dict) else {"blocks": parsed}
+            page.setdefault("page_number", number)
+            pages[number] = page
+            continue
+        if lower.endswith((".md", ".html", ".htm", ".txt")):
+            loose.append(data.decode("utf-8", errors="replace"))
+    if not pages and loose:
+        pages[1] = {"page_number": 1, "content": "\n\n".join(loose)}
+    return {"documents": [{"pages": [pages[number] for number in sorted(pages)]}]}
 
 
 def _apply_zip_boxes(pages: list[dict], payload: bytes) -> None:
