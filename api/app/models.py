@@ -270,6 +270,60 @@ class ResolutionDecision(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class CaseSummary(Base):
+    __tablename__ = "case_summaries"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('draft', 'approved', 'rejected')",
+            name="ck_case_summaries_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    case_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cases.id", ondelete="RESTRICT")
+    )
+    input_hash: Mapped[str] = mapped_column(Text)
+    input_facts: Mapped[list] = mapped_column(JSONB)
+    claims: Mapped[list] = mapped_column(JSONB)
+    dropped: Mapped[list] = mapped_column(JSONB)
+    translations: Mapped[list] = mapped_column(JSONB, default=list)
+    translation_failed: Mapped[bool] = mapped_column(Boolean, default=False)
+    provider: Mapped[str] = mapped_column(Text)
+    model_name: Mapped[str] = mapped_column(Text, default="")
+    prompt_version: Mapped[str] = mapped_column(Text)
+    prompt: Mapped[str] = mapped_column(Text, default="")
+    model_output: Mapped[str] = mapped_column(Text, default="")
+    usage: Mapped[dict] = mapped_column(JSONB, default=dict)
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    generated_by: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT")
+    )
+    generated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    status: Mapped[str] = mapped_column(Text, default="draft")
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True
+    )
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class CaseSummaryFlag(Base):
+    __tablename__ = "case_summary_flags"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    summary_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("case_summaries.id", ondelete="RESTRICT")
+    )
+    claim_id: Mapped[str] = mapped_column(Text)
+    comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    flagged_by: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT")
+    )
+    flagged_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class AuditLog(Base):
     __tablename__ = "audit_log"
 

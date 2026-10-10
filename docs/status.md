@@ -1,6 +1,6 @@
 # Current state
 
-Facts from the code, the test run on 10 October 2026, and `sample_data/reports/resolution.md` produced that day. Alembic revisions present: `0001_initial`, `0002_document_steps`, `0003_review`, `0004_resolution`, `0005_case_status`.
+Facts from the code, the test run on 10 October 2026, and `sample_data/reports/resolution.md` produced that day. Alembic revisions present: `0001_initial`, `0002_document_steps`, `0003_review`, `0004_resolution`, `0005_case_status`, `0006_case_summaries`.
 
 ## Features that exist
 
@@ -10,7 +10,7 @@ Facts from the code, the test run on 10 October 2026, and `sample_data/reports/r
 - Extraction: `mock` returns canned fields. `sarvam` calls chat completions. `sarvam-105b` uses `/v1/chat/completions`. The request sets `reasoning_effort` to null. Empty or unrecognised `LLM_PROVIDER` uses mock. An empty key or an empty model does not call the network.
 - Review of a finished document: correct, confirm, revert, add a row, remove a row, complete, and reopen. Retry is refused once review has started. Completing a review queues resolution of that document after commit.
 - Entity resolution of reviewed accused appearances: offline transliteration, a weighted scorer, a human queue, and People search, person, and queue screens. `RESOLUTION_AUTOLINK` defaults to false, so pairs that would auto-link wait on the queue. `TRANSLITERATION_PROVIDER=sarvam` stays on the offline transliterator and does not call the network.
-- Cases: list, create, edit, status, attach and detach documents, and one overview built from reviewed values. Home, Graph, and Settings are placeholder pages.
+- Cases: list, create, edit, status, attach and detach documents, and one overview built from reviewed values. A case summary is a draft of cited sentences, checked locally, and approved by a supervisor or admin. Home, Graph, and Settings are placeholder pages.
 
 ## API endpoints
 
@@ -29,6 +29,11 @@ All routes except `GET /health` require a bearer token.
 - `DELETE /cases/{case_id}/documents/{document_id}`
 - `POST /documents/{document_id}/case`
 - `DELETE /documents/{document_id}/case`
+- `GET /cases/{case_id}/summary`
+- `POST /cases/{case_id}/summary`
+- `POST /cases/{case_id}/summary/{summary_id}/approve`
+- `POST /cases/{case_id}/summary/{summary_id}/reject`
+- `POST /cases/{case_id}/summary/{summary_id}/flags`
 - `GET /providers`
 - `GET /documents`
 - `POST /documents` (multipart file, district, optional case, optional simulated failure)
@@ -111,17 +116,19 @@ PostgreSQL database `ufir` for the app and `ufir_test` for tests. Tables:
 - `persons`: id and created time
 - `appearances`: person, document, accused path, district, offence year, facts JSON, status `active`, `provisional`, or `superseded`
 - `resolution_decisions`: kind, score, reason codes, pair, moved ids, undo link
+- `case_summaries`: append-only draft, the fact pack and hash, claims, dropped claims, prompt, model output, usage
+- `case_summary_flags`: a flagged sentence and an optional comment
 - `audit_log`: append-only action rows
 
 There is no embeddings table. The embedding and speech providers raise `NotImplementedError`.
 
 ## Tests
 
-On 10 October 2026, `pytest` in `api/` reported 77 passed. `vitest` in `web/` reported 3 passed (locale key parity, shell controls, and copying a text selection into a new review row).
+On 10 October 2026, `pytest` in `api/` reported 84 passed. `vitest` in `web/` reported 3 passed (locale key parity, shell controls, and copying a text selection into a new review row).
 
 ## Known gaps and unverified
 
-- `sample_data/reports/` contains `resolution.md` only. `evaluate_ocr.py` and `evaluate_extraction.py` have not left a report there.
+- `sample_data/reports/` contains `resolution.md` and a mock `summary.md`. `evaluate_ocr.py` and `evaluate_extraction.py` have not left a report there. The summary script was not run against live Sarvam.
 - One uploaded file, `04-english-warp-gnt.jpg`, was sent to live Sarvam digitise and chat during development. The digitise JSON for that file had page text and no bounding boxes. The other eleven practice files were not scored against the live service in a saved report.
 - Sending `model=sarvam-vision` to digitise was rejected by the live API with `MODEL_INVALID`. The current client does not send a model field.
 - With reasoning left at the service default, a live chat call for that JPEG's text used the token budget on reasoning and returned no message text. The client now sends `reasoning_effort` null. That one document then returned fields.

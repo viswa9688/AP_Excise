@@ -97,3 +97,39 @@ const FIELD_KEYS: Record<string, string> = {
 export function caseFieldKey(path: string): string {
   return FIELD_KEYS[path] ?? path;
 }
+
+export type SummaryClaim = {
+  id: string;
+  text: string;
+  fact_ids: string[];
+  origin: string;
+  translation: string | null;
+  translation_hidden: boolean;
+};
+
+export type SummaryFact = {
+  id: string;
+  label: string;
+  value: string;
+  document_id: string | null;
+};
+
+export type CaseSummaryView = {
+  summary: {
+    id: string;
+    status: string;
+    display_status: "draft" | "approved" | "rejected" | "out_of_date";
+    stale: boolean;
+    generated_at: string;
+    dropped_count: number;
+    excluded_count: number;
+    provider: string;
+    translation_failed: boolean;
+    claims: SummaryClaim[];
+    facts: SummaryFact[];
+    flags: { id: string; claim_id: string; comment: string | null }[];
+  } | null;
+  can_decide: boolean;
+  llm: string;
+  llm_notice: "missing" | "unrecognised" | null;
+};

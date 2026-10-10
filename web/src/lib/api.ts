@@ -1,4 +1,4 @@
-import type { CaseOverview, CaseStatus } from "@/lib/cases";
+import type { CaseOverview, CaseStatus, CaseSummaryView } from "@/lib/cases";
 import type { CaseSummary, DocumentDetail, DocumentSummary, ProviderStatus } from "@/lib/documents";
 import type { PeopleList, PersonDetail, QueueList } from "@/lib/people";
 import type { Preferences } from "@/lib/preferences";
@@ -153,6 +153,44 @@ export function attachDocumentToCase(
     method: "POST",
     headers: authHeaders(token),
     body: JSON.stringify({ case_id: caseId, confirm }),
+  });
+}
+
+export function getCaseSummary(token: string, id: string): Promise<CaseSummaryView> {
+  return request<CaseSummaryView>(`/cases/${id}/summary`, { headers: authHeaders(token) });
+}
+
+export function generateCaseSummary(token: string, id: string): Promise<CaseSummaryView> {
+  return request<CaseSummaryView>(`/cases/${id}/summary`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+}
+
+export function decideCaseSummary(
+  token: string,
+  caseId: string,
+  summaryId: string,
+  decision: "approve" | "reject",
+): Promise<CaseSummaryView> {
+  return request<CaseSummaryView>(`/cases/${caseId}/summary/${summaryId}/${decision}`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: "{}",
+  });
+}
+
+export function flagCaseSummary(
+  token: string,
+  caseId: string,
+  summaryId: string,
+  claimId: string,
+  comment: string,
+): Promise<CaseSummaryView> {
+  return request<CaseSummaryView>(`/cases/${caseId}/summary/${summaryId}/flags`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({ claim_id: claimId, comment: comment || null }),
   });
 }
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { CaseSummary } from "@/components/case-summary";
 import { Button } from "@/components/ui/button";
 import {
   ApiError,
@@ -30,6 +31,8 @@ export function CaseScreen({ id }: { id: string }) {
   const [status, setStatus] = useState<CaseStatus>("open");
   const [documentId, setDocumentId] = useState("");
   const [confirmAttach, setConfirmAttach] = useState(false);
+  const [highlighted, setHighlighted] = useState("");
+  const [showing, setShowing] = useState("");
 
   useEffect(() => {
     const token = readToken();
@@ -167,7 +170,18 @@ export function CaseScreen({ id }: { id: string }) {
         {t("cases.district")}:{" "}
         {current.district ? districtLabel(current.district, i18n.language) : ""}
       </p>
-      <p role="status">{notice}</p>
+      <CaseSummary
+        caseId={id}
+        onShowFact={(factId, value) => {
+          setHighlighted(factId);
+          setShowing(value);
+          document.getElementById(factId)?.scrollIntoView({ block: "center" });
+        }}
+      />
+      <p role="status">
+        {showing ? `${t("cases.summary.showing", { value: showing })} ` : ""}
+        {notice}
+      </p>
       {error ? <p role="alert">{error}</p> : null}
       <form className="grid max-w-xl gap-3" onSubmit={onSave}>
         <h2 className="text-xl font-semibold">{t("cases.edit")}</h2>
@@ -208,7 +222,7 @@ export function CaseScreen({ id }: { id: string }) {
           {t("cases.save")}
         </Button>
       </form>
-      <p>
+      <p id="meta:excluded" className={factClass(highlighted, "meta:excluded")}>
         {t("cases.counts", {
           included: overview.included_count,
           excluded: overview.excluded_count,
@@ -224,11 +238,18 @@ export function CaseScreen({ id }: { id: string }) {
                 {field.values.length === 0 ? <span>{t("cases.noneYet")}</span> : null}
                 {field.needs_attention ? <span>{t("cases.needsAttention")}. </span> : null}
                 <ul className="list-disc pl-5">
-                  {field.values.map((value) => (
-                    <li key={`${value.source}-${value.document_id}-${value.value}`}>
-                      {value.value}. <SourceText source={value} />
-                    </li>
-                  ))}
+                  {field.values.map((value, index) => {
+                    const factId = `field:${field.key}:${index}`;
+                    return (
+                      <li
+                        key={`${value.source}-${value.document_id}-${value.value}`}
+                        id={factId}
+                        className={factClass(highlighted, factId)}
+                      >
+                        {value.value}. <SourceText source={value} />
+                      </li>
+                    );
+                  })}
                 </ul>
               </dd>
             </div>
@@ -240,7 +261,13 @@ export function CaseScreen({ id }: { id: string }) {
         {overview.missing_dates.length === 0 ? <p>{t("cases.noMissing")}</p> : null}
         <ul>
           {overview.missing_dates.map((key) => (
-            <li key={key}>{t(`cases.fields.${caseFieldKey(key)}`)}</li>
+            <li
+              key={key}
+              id={`meta:missing:${key}`}
+              className={factClass(highlighted, `meta:missing:${key}`)}
+            >
+              {t(`cases.fields.${caseFieldKey(key)}`)}
+            </li>
           ))}
         </ul>
       </section>
@@ -248,10 +275,11 @@ export function CaseScreen({ id }: { id: string }) {
         <h2 className="text-xl font-semibold">{t("cases.people")}</h2>
         {overview.people.length === 0 ? <p>{t("cases.noneYet")}</p> : null}
         <ul className="flex list-none flex-col gap-3 p-0">
-          {overview.people.map((person) => (
+          {overview.people.map((person, index) => (
             <li
               key={person.person_id ?? person.names.join("|")}
-              className="rounded-md border border-border p-3"
+              id={`person:${index}`}
+              className={`rounded-md border border-border p-3 ${factClass(highlighted, `person:${index}`)}`}
             >
               <p className="font-semibold">{person.names.join(", ") || t("cases.noneYet")}</p>
               {person.needs_attention ? <p>{t("cases.needsAttention")}</p> : null}
@@ -294,16 +322,22 @@ export function CaseScreen({ id }: { id: string }) {
       </section>
       <RecordList
         title={t("cases.vehicles")}
+        idPrefix="vehicle"
+        highlighted={highlighted}
         rows={overview.vehicles}
         cells={(row) => [row.registration_number, row.type]}
       />
       <RecordList
         title={t("cases.seizures")}
+        idPrefix="seizure"
+        highlighted={highlighted}
         rows={overview.seizures}
         cells={(row) => [row.item, row.quantity, row.unit]}
       />
       <RecordList
         title={t("cases.sections")}
+        idPrefix="section"
+        highlighted={highlighted}
         rows={overview.sections}
         cells={(row) => [row.act, row.section]}
       />
@@ -436,12 +470,20 @@ function SourceText({ source }: { source: FactSource }) {
   );
 }
 
+function factClass(highlighted: string, factId: string): string {
+  return highlighted === factId ? "outline outline-2 outline-offset-2" : "";
+}
+
 function RecordList({
   title,
+  idPrefix,
+  highlighted,
   rows,
   cells,
 }: {
   title: string;
+  idPrefix: string;
+  highlighted: string;
   rows: CaseOverview["vehicles"];
   cells: (row: CaseOverview["vehicles"][number]) => Array<string | null | undefined>;
 }) {
@@ -451,12 +493,15 @@ function RecordList({
       <h2 className="text-xl font-semibold">{title}</h2>
       {rows.length === 0 ? <p>{t("cases.noneYet")}</p> : null}
       <ul className="mt-3 flex list-none flex-col gap-3 p-0">
-        {rows.map((row, index) => (
-          <li key={index}>
-            <p>{cells(row).filter(Boolean).join(" · ")}</p>
-            {row.possible_duplicate.length > 0 ? <p>{t("cases.possibleDuplicate")}</p> : null}
-          </li>
-        ))}
+        {rows.map((row, index) => {
+          const factId = `${idPrefix}:${index}`;
+          return (
+            <li key={factId} id={factId} className={factClass(highlighted, factId)}>
+              <p>{cells(row).filter(Boolean).join(" · ")}</p>
+              {row.possible_duplicate.length > 0 ? <p>{t("cases.possibleDuplicate")}</p> : null}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

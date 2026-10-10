@@ -46,6 +46,16 @@ Single-value fields keep every distinct current value and set `needs_attention` 
 
 Creating a case in a district the caller cannot use is 403. Listing or opening a case in a hidden district is 404. Attaching a document checks the case and the document for visibility first (404), then that they share a district (400 `district_mismatch`). A document in review needs `confirm: true` (409 `review_in_progress` otherwise). An officer cannot set status to `closed` (403). A supervisor or admin can. An officer can set a closed case back to another status. Audit detail for these actions stores ids and the status change only.
 
+## Case summary
+
+`POST /cases/{case_id}/summary` writes one new draft. It calls the overview and does not read OCR text, extract output, or unreviewed documents. Linked cases are left out of the prompt. Each fact gets a stable id. The model returns English sentences with those ids. `LLM_PROVIDER` empty or unknown uses fixed templates and says so. `sarvam` uses the same chat client as extraction, including `reasoning_effort` null and strict `json_schema`, with one repair. Empty model text does not store a row and returns `summary_failed`.
+
+Our code then drops a sentence whose fact ids are missing, whose numbers, dates, registrations, or name-like words are not in the cited facts, or which uses guilt or advice language. Name-like words are capitalised Latin words and Telugu letter runs, apart from `The`, `FIR`, and `Excise`. If a conflict, the excluded-document count, a missing date, or a possible-duplicate seizure is still unsaid, a fixed sentence is added and checked the same way. Dropped sentences are counted.
+
+Telugu is a second chat call on the kept English sentences. A Telugu sentence whose digit runs differ from the English sentence is hidden. Citations always refer to the English claim.
+
+The row stores the fact pack, its hash, the claims, the dropped claims, the prompt, and the model output. Audit detail stores ids, provider, model, prompt version, token counts, and duration. An officer can generate and flag a sentence. A supervisor or admin approves or rejects that exact row. A later change to the fact pack marks the row out of date. Approval does not carry over to a new draft.
+
 ## Login limits
 
 Login attempts are counted in memory for the current API process, per IP address and per email. The limits reset when the process restarts and are not shared across multiple processes.

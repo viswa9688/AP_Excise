@@ -15,7 +15,8 @@ from app.cases.service import (
 from app.database import get_db
 from app.errors import APIError
 from app.models import User
-from app.schemas import CaseAttach, CaseCreate, CaseOut, CaseWrite
+from app.schemas import CaseAttach, CaseCreate, CaseOut, CaseWrite, SummaryFlag
+from app.summaries.service import decide_summary, flag_summary, generate_summary, get_summary
 
 router = APIRouter(tags=["cases"])
 
@@ -106,6 +107,55 @@ def delete_case_document(
         document_id=document_id,
         confirm=confirm,
     )
+
+
+@router.get("/cases/{case_id}/summary")
+def get_case_summary(
+    case_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return get_summary(db, user, case_id)
+
+
+@router.post("/cases/{case_id}/summary")
+def post_case_summary(
+    case_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return generate_summary(db, user, case_id)
+
+
+@router.post("/cases/{case_id}/summary/{summary_id}/approve")
+def post_case_summary_approve(
+    case_id: uuid.UUID,
+    summary_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return decide_summary(db, user, case_id, summary_id, "approved")
+
+
+@router.post("/cases/{case_id}/summary/{summary_id}/reject")
+def post_case_summary_reject(
+    case_id: uuid.UUID,
+    summary_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return decide_summary(db, user, case_id, summary_id, "rejected")
+
+
+@router.post("/cases/{case_id}/summary/{summary_id}/flags")
+def post_case_summary_flag(
+    case_id: uuid.UUID,
+    summary_id: uuid.UUID,
+    body: SummaryFlag,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return flag_summary(db, user, case_id, summary_id, body.claim_id, body.comment)
 
 
 @router.post("/documents/{document_id}/case")

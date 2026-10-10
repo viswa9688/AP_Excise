@@ -53,6 +53,8 @@ def db() -> Generator[Session, None, None]:
         yield session
     finally:
         session.rollback()
+        session.execute(text("DELETE FROM case_summary_flags"))
+        session.execute(text("DELETE FROM case_summaries"))
         session.execute(text("DELETE FROM resolution_decisions"))
         session.execute(text("DELETE FROM appearances"))
         session.execute(text("DELETE FROM persons"))

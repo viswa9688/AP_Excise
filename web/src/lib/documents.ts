@@ -77,6 +77,8 @@ const ERROR_KEYS: Record<string, string> = {
   district_mismatch: "documents.errors.districtMismatch",
   review_in_progress: "documents.errors.reviewInProgress",
   invalid_status: "documents.errors.invalidStatus",
+  summary_failed: "documents.errors.summaryFailed",
+  unknown_claim: "documents.errors.unknownClaim",
 };
 
 const VALIDATION_KEYS: Record<string, string> = {

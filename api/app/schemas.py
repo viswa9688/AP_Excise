@@ -70,6 +70,11 @@ class CaseCreate(BaseModel):
     title: str | None = None
 
 
+class SummaryFlag(BaseModel):
+    claim_id: str
+    comment: str | None = None
+
+
 class CaseAttach(BaseModel):
     document_id: uuid.UUID | None = None
     case_id: uuid.UUID | None = None
