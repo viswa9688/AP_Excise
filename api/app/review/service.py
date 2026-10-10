@@ -271,6 +271,9 @@ def reopen_review(
     document.reviewed_at = None
     document.review_revision += 1
     _audit(db, user, document, "review.reopen", path=None, correction_id=None, kind=None)
+    from app.resolve.service import mark_provisional
+
+    mark_provisional(db, document.id)
     db.commit()
     return review_view(db, document)
 

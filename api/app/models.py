@@ -197,6 +197,73 @@ class FieldCorrection(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class Person(Base):
+    __tablename__ = "persons"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Appearance(Base):
+    __tablename__ = "appearances"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('active', 'provisional', 'superseded')",
+            name="ck_appearances_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    person_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("persons.id", ondelete="RESTRICT")
+    )
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("documents.id", ondelete="RESTRICT")
+    )
+    district_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("districts.id", ondelete="RESTRICT")
+    )
+    accused_path: Mapped[str] = mapped_column(Text)
+    offence_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    facts: Mapped[dict] = mapped_column(JSONB)
+    status: Mapped[str] = mapped_column(Text, default="active")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ResolutionDecision(Base):
+    __tablename__ = "resolution_decisions"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('auto_link', 'queue', 'confirm', 'reject', "
+            "'later', 'merge', 'split', 'undo')",
+            name="ck_resolution_decisions_kind",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    kind: Mapped[str] = mapped_column(Text)
+    score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    reason_codes: Mapped[list] = mapped_column(JSONB, default=list)
+    against_codes: Mapped[list] = mapped_column(JSONB, default=list)
+    pair: Mapped[list] = mapped_column(JSONB, default=list)
+    moved: Mapped[list] = mapped_column(JSONB, default=list)
+    left_appearance_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("appearances.id", ondelete="RESTRICT"), nullable=True
+    )
+    right_appearance_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("appearances.id", ondelete="RESTRICT"), nullable=True
+    )
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True
+    )
+    reverses_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("resolution_decisions.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class AuditLog(Base):
     __tablename__ = "audit_log"
 

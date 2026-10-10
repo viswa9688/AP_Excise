@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
@@ -170,11 +170,16 @@ def post_remove_row(
 def post_complete(
     document_id: uuid.UUID,
     body: RevisionIn,
+    background_tasks: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
     document = _visible_document(db, user, document_id)
-    return complete_review(db, user, document, expected_revision=body.expected_revision)
+    result = complete_review(db, user, document, expected_revision=body.expected_revision)
+    from app.resolve.service import resolve_document_job
+
+    background_tasks.add_task(resolve_document_job, str(document_id), str(user.id))
+    return result
 
 
 @router.post("/documents/{document_id}/review/reopen")

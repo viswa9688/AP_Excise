@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     mock_ocr_model: str = "mock-ocr"
     mock_llm_model: str = "mock-extract"
     mock_step_delay_seconds: float = 0.8
+    resolution_include_unreviewed: bool = False
+    resolution_autolink: bool = False
+    resolution_auto_min: int = 85
+    resolution_review_min: int = 45
+    transliteration_provider: str = "offline"
 
     @property
     def cors_origin_list(self) -> list[str]:

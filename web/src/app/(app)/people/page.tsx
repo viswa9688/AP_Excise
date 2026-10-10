@@ -1,5 +1,5 @@
-import { PlaceholderPage } from "@/components/placeholder-page";
+import { PeopleBrowser } from "@/components/people-browser";
 
 export default function PeoplePage() {
-  return <PlaceholderPage titleKey="pages.people.title" bodyKey="pages.people.body" />;
+  return <PeopleBrowser />;
 }

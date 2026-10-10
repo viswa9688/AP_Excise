@@ -1,6 +1,7 @@
 import type { CaseSummary, DocumentDetail, DocumentSummary, ProviderStatus } from "@/lib/documents";
-import type { ReviewView } from "@/lib/review";
+import type { PeopleList, PersonDetail, QueueList } from "@/lib/people";
 import type { Preferences } from "@/lib/preferences";
+import type { ReviewView } from "@/lib/review";
 import type { District, User } from "@/lib/types";
 
 export class ApiError extends Error {
@@ -141,5 +142,34 @@ export function updatePreferences(token: string, preferences: Preferences): Prom
       font_scale: preferences.fontScale,
       high_contrast: preferences.contrast === "high",
     }),
+  });
+}
+
+export function listPeople(token: string, query: string): Promise<PeopleList> {
+  const params = new URLSearchParams();
+  if (query) {
+    params.set("q", query);
+  }
+  const suffix = params.toString() ? `?${params}` : "";
+  return request<PeopleList>(`/people${suffix}`, { headers: authHeaders(token) });
+}
+
+export function getPerson(token: string, id: string): Promise<PersonDetail> {
+  return request<PersonDetail>(`/people/${id}`, { headers: authHeaders(token) });
+}
+
+export function listPeopleQueue(token: string): Promise<QueueList> {
+  return request<QueueList>("/people/queue", { headers: authHeaders(token) });
+}
+
+export function postPeopleAction(
+  token: string,
+  path: string,
+  body?: Record<string, unknown>,
+): Promise<{ ok?: boolean; person_id?: string }> {
+  return request(path, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: body ? JSON.stringify(body) : "{}",
   });
 }

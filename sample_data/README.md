@@ -62,3 +62,19 @@ The first run needs a network connection to fetch the fonts. After that, generat
 | `10-english-noise-gnt.jpg` | English | Heavy blur, noise, warp, shadow, low-quality JPEG |
 | `11-telugu-poor-vsp.jpg` | Telugu | The poorest scan; stamp, blur, noise, JPEG |
 | `12-english-missing-date-gnt.pdf` | English | Date and station blank; mock also drops the vehicle |
+
+## Resolution samples
+
+`resolution/ground_truth.json` is a separate fictional set of about fifteen people, each in two to four case appearances. It is not the twelve practice FIRs, and those twelve files are not expected to collapse into one person. About one third of the resolution cases are marked `holdout` in that file. The weights were not adjusted from the holdout scores.
+
+`evaluate_resolution.py` scores that file on this computer. It does not use Postgres or an external service. The report is `reports/resolution.md`, with a seen block and a holdout block. A queue item is not counted as a merge.
+
+```bash
+cd api && source .venv/bin/activate && python ../sample_data/evaluate_resolution.py
+```
+
+To show the same people in the app, seed the demo users, then load the file. This runs only when `APP_ENV=dev`. With `RESOLUTION_AUTOLINK` left false, the matches wait on the review queue. Set it to true before loading if each fictional person should appear as one card.
+
+```bash
+cd api && source .venv/bin/activate && python -m app.seed && python -m app.resolve.load
+```

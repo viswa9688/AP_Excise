@@ -32,6 +32,9 @@ Sarvam's chat docs (read 10 October 2026) describe strict `json_schema` output a
 
 Officer review keeps a separate `field_corrections` log. The extract step is not rewritten. `GET /documents/{id}/reviewed-record` merges that log onto the latest done extract step. Once review has started, retry is refused so a new extract cannot move those paths onto a different person.
 
+Marking a document reviewed starts resolution for that document only, after the review row is committed. A process-local lock keeps one document in that job at a time. The resolver reads the reviewed record, not the raw model output. Each accused row becomes an appearance. `RESOLUTION_AUTOLINK` defaults to false, so a possible match waits for a person to confirm it. Reopening a review marks that document's appearances provisional; the next reviewed copy supersedes them. People outside an officer's districts are a count and a district name. Audit rows store ids, scores, and reason codes.
+
+
 ## Login limits
 
 Login attempts are counted in memory for the current API process, per IP address and per email. The limits reset when the process restarts and are not shared across multiple processes.
