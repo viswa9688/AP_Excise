@@ -113,6 +113,8 @@
     "milliseconds": "ms",
     "plainText": "Text",
     "noPositions": "No positions were stored for this step.",
+    "page": "Page {{number}}",
+    "noBoxes": "The reading service did not return positions.",
     "fieldsCaption": "Extracted fields",
     "field": "Field",
     "value": "Value",
@@ -189,7 +191,15 @@
       "fileMissing": "The stored file could not be opened.",
       "serviceBusy": "The reading service is busy. Try again.",
       "notConfigured": "The reading service is not configured.",
-      "keyRejected": "The reading service rejected the key."
+      "keyRejected": "The reading service rejected the key.",
+      "ocrKeyMissing": "The OCR key is not configured.",
+      "ocrBusy": "The OCR service is busy. Try again shortly.",
+      "ocrKeyRejected": "The OCR service rejected the key.",
+      "ocrNoCredits": "The OCR service has no credits left.",
+      "ocrTimeout": "The OCR service did not finish in time. Try again.",
+      "ocrUnsupported": "This file type is not accepted by the reading service.",
+      "ocrTooManyPages": "This document has too many pages for one reading request.",
+      "ocrTooLarge": "This file is too large for the reading service."
     }
   },
   "preferences": {

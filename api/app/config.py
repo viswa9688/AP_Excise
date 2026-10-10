@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     sarvam_api_key: str = ""
     sarvam_base_url: str = "https://api.sarvam.ai"
     sarvam_ocr_model: str = ""
+    sarvam_ocr_language: str = ""
+    sarvam_ocr_poll_seconds: float = 5
+    sarvam_ocr_timeout_seconds: float = 180
     sarvam_llm_model: str = ""
     sarvam_llm_max_tokens: int = 4096
     sarvam_embedding_model: str = ""

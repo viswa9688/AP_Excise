@@ -16,6 +16,8 @@ import {
   extractedFields,
   fieldLabel,
   formatWhen,
+  ocrHasBoxes,
+  ocrPages,
   validationNote,
   type DocumentDetail,
   type DocumentStep,
@@ -162,21 +164,49 @@ export function DocumentDetailView({ id }: { id: string }) {
                     {t("documents.error")}: {documentMessage(step.error_message, t)}
                   </p>
                 ) : null}
-                {step.plain_text ? (
+                {step.step === "ocr" ? (
+                  <OcrText step={step} />
+                ) : step.plain_text ? (
                   <>
                     <h4 className="mt-3 font-semibold">{t("documents.plainText")}</h4>
                     <pre className="mt-2 max-w-full whitespace-pre-wrap">{step.plain_text}</pre>
                   </>
                 ) : null}
                 {step.step === "extract" ? <ExtractedTable step={step} /> : null}
-                {step.step === "ocr" && step.spans.length === 0 ? (
-                  <p className="mt-2">{t("documents.noPositions")}</p>
-                ) : null}
               </li>
             ))}
           </ol>
         </>
       ) : null}
+    </>
+  );
+}
+
+function OcrText({ step }: { step: DocumentStep }) {
+  const { t } = useTranslation();
+  const pages = ocrPages(step);
+  if (pages.length > 0) {
+    return (
+      <div className="mt-4 grid gap-4">
+        {pages.map((page) => (
+          <section key={page.page}>
+            <h4 className="font-semibold">{t("documents.page", { number: page.page })}</h4>
+            <pre className="mt-2 max-w-full whitespace-pre-wrap">{page.text}</pre>
+          </section>
+        ))}
+        {ocrHasBoxes(step) ? null : <p>{t("documents.noBoxes")}</p>}
+      </div>
+    );
+  }
+  return (
+    <>
+      {step.plain_text ? (
+        <>
+          <h4 className="mt-3 font-semibold">{t("documents.plainText")}</h4>
+          <pre className="mt-2 max-w-full whitespace-pre-wrap">{step.plain_text}</pre>
+        </>
+      ) : null}
+      {step.spans.length === 0 ? <p className="mt-2">{t("documents.noPositions")}</p> : null}
     </>
   );
 }

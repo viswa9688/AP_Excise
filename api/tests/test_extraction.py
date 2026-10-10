@@ -8,7 +8,7 @@ from app.extract.errors import EXTRACT_FAILED, ExtractError
 from app.extract.normalise import check_value
 from app.extract.service import extract_fields
 from app.extract.sources import locate
-from app.officer_messages import KEY_REJECTED, NOT_CONFIGURED, SERVICE_BUSY
+from app.officer_messages import KEY_REJECTED, NOT_CONFIGURED, OCR_KEY_MISSING, SERVICE_BUSY
 from app.providers.base import ProviderResult
 from app.providers.mock import GENERIC_EXTRACTION, GENERIC_OCR, MockLlm, MockOcr
 from app.providers.registry import resolve_providers
@@ -101,13 +101,14 @@ def test_unrecognised_llm_provider_uses_mock():
     assert isinstance(resolved.providers.llm, MockLlm)
 
 
-def test_explicit_sarvam_ocr_stays_unimplemented():
-    resolved = resolve_providers(_settings(ocr_provider="sarvam"))
+def test_explicit_sarvam_ocr_is_selected():
+    resolved = resolve_providers(_settings(ocr_provider="sarvam", sarvam_api_key=""))
     assert resolved.ocr == "sarvam"
     assert resolved.ocr_notice is None
     assert isinstance(resolved.providers.ocr, SarvamOcr)
-    with pytest.raises(NotImplementedError):
+    with pytest.raises(SarvamCallError) as caught:
         resolved.providers.ocr.extract_text(file_path="page.pdf", language=None)
+    assert caught.value.officer_message == OCR_KEY_MISSING
 
 
 def test_source_offsets_are_local():

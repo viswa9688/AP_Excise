@@ -79,6 +79,14 @@ const MESSAGE_KEYS: Record<string, string> = {
   "The reading service is busy. Try again.": "documents.messages.serviceBusy",
   "The reading service is not configured.": "documents.messages.notConfigured",
   "The reading service rejected the key.": "documents.messages.keyRejected",
+  "The OCR key is not configured.": "documents.messages.ocrKeyMissing",
+  "The OCR service is busy. Try again shortly.": "documents.messages.ocrBusy",
+  "The OCR service rejected the key.": "documents.messages.ocrKeyRejected",
+  "The OCR service has no credits left.": "documents.messages.ocrNoCredits",
+  "The OCR service did not finish in time. Try again.": "documents.messages.ocrTimeout",
+  "This file type is not accepted by the reading service.": "documents.messages.ocrUnsupported",
+  "This document has too many pages for one reading request.": "documents.messages.ocrTooManyPages",
+  "This file is too large for the reading service.": "documents.messages.ocrTooLarge",
 };
 
 type Translate = (key: string) => string;
@@ -153,6 +161,29 @@ export function extractedFields(step: DocumentStep): ExtractedField[] {
 export function droppedCount(step: DocumentStep): number {
   const dropped = step.raw_output?.dropped;
   return Array.isArray(dropped) ? dropped.length : 0;
+}
+
+export type OcrPage = {
+  page: number;
+  text: string;
+};
+
+export function ocrPages(step: DocumentStep): OcrPage[] {
+  const pages = step.raw_output?.pages;
+  if (!Array.isArray(pages)) {
+    return [];
+  }
+  return pages.filter((item): item is OcrPage => {
+    if (!item || typeof item !== "object") {
+      return false;
+    }
+    const page = item as OcrPage;
+    return typeof page.page === "number" && typeof page.text === "string";
+  });
+}
+
+export function ocrHasBoxes(step: DocumentStep): boolean {
+  return step.raw_output?.positions === "boxes";
 }
 
 export function confidenceWord(value: number): "high" | "medium" | "low" {

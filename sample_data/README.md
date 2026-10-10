@@ -10,10 +10,16 @@ Twelve fictional excise FIRs for the offline document pipeline. They are not rea
 
 The mock text is deliberately worse than the ground truth: a misspelled name, a dropped phone, a wrong quantity, a blank that the mock fills in, or a page so damaged that only the FIR number survives. Do not treat `catalog.json` as the answer key.
 
-`evaluate_extraction.py` scores extraction against the ground-truth JSON. It runs only when `LLM_PROVIDER=sarvam` and `SARVAM_API_KEY` is set, and it reads only `sample_data/firs/`. It waits at least two seconds between chat requests and, on HTTP 429, waits 5, then 15, then 45 seconds. A sample that is still refused is marked rate limited and is not scored as a miss. Mode B uses the OCR text already in `catalog.json`, because the Sarvam OCR call is not implemented. From the repo root, with the API environment active:
+`evaluate_extraction.py` scores extraction against the ground-truth JSON. It runs only when `LLM_PROVIDER=sarvam` and `SARVAM_API_KEY` is set, and it reads only `sample_data/firs/`. It waits at least two seconds between chat requests and, on HTTP 429, waits 5, then 15, then 45 seconds. A sample that is still refused is marked rate limited and is not scored as a miss. Mode B uses the OCR text already in `catalog.json`. That script does not call vision. From the repo root, with the API environment active:
 
 ```bash
 cd api && source .venv/bin/activate && python ../sample_data/evaluate_extraction.py
+```
+
+`evaluate_ocr.py` sends each file in `sample_data/firs/` to Sarvam Document AI digitise. It runs only when `OCR_PROVIDER=sarvam` and `SARVAM_API_KEY` is set. Otherwise it writes no report and makes no network call. It waits at least six seconds between HTTP calls. English files send `en-IN`, Telugu files send `te-IN`, and mixed files omit language. A sample that is still rate limited is labeled rate limited and is not scored as a miss. The report is `sample_data/reports/ocr.md`.
+
+```bash
+cd api && source .venv/bin/activate && python ../sample_data/evaluate_ocr.py
 ```
 
 ## How the pages were made

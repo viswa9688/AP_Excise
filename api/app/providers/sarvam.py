@@ -12,10 +12,17 @@ _V2_MODELS = {"glm5.3", "gemma4", "deepseekv4.1-flash"}
 
 
 class SarvamCallError(Exception):
-    def __init__(self, officer_message: str, technical: str, status: int | None = None) -> None:
+    def __init__(
+        self,
+        officer_message: str,
+        technical: str,
+        status: int | None = None,
+        audit_extra: dict | None = None,
+    ) -> None:
         self.officer_message = officer_message
         self.technical = technical
         self.status = status
+        self.audit_extra = audit_extra or {}
         super().__init__(officer_message)
 
 
@@ -26,15 +33,17 @@ class SarvamRateLimit(SarvamCallError):
 class SarvamOcr:
     def __init__(self, settings: Settings) -> None:
         self.api_key = settings.sarvam_api_key
-        self.base_url = settings.sarvam_base_url
+        self.base_url = settings.sarvam_base_url.rstrip("/")
         self.model = settings.sarvam_ocr_model
+        self.language = settings.sarvam_ocr_language
+        self.poll_seconds = settings.sarvam_ocr_poll_seconds
+        self.timeout_seconds = settings.sarvam_ocr_timeout_seconds
+        self.min_interval = 0.0
 
     def extract_text(self, *, file_path: str, language: str | None) -> ProviderResult:
-        raise NotImplementedError(self._message("OCR"))
+        from app.providers.docai import digitise_file
 
-    def _message(self, kind: str) -> str:
-        configured = self.model or "unset"
-        return f"Sarvam {kind} is not implemented yet (model configured: {configured})"
+        return digitise_file(self, file_path, language)
 
 
 class SarvamLlm:

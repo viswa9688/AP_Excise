@@ -14,7 +14,14 @@ from app.providers.sarvam import SarvamCallError
 from app.redact import redact
 from app.storage.local import build_storage
 
-_AUDIT_KEYS = ("prompt_version", "prompt_tokens", "completion_tokens", "technical")
+_AUDIT_KEYS = (
+    "prompt_version",
+    "prompt_tokens",
+    "completion_tokens",
+    "technical",
+    "page_count",
+    "pages_failed",
+)
 
 
 class ProcessingError(Exception):
@@ -183,6 +190,7 @@ def _run_step(
             step,
             attempt,
             technical=exc.technical,
+            audit_extra=exc.audit_extra,
         )
         raise ProcessingError(exc.officer_message, technical=exc.technical) from exc
     except Exception as exc:
@@ -192,6 +200,9 @@ def _run_step(
         _finish_failed(db, document, row, actor_user_id, clock, message, step, attempt)
         raise ProcessingError(message) from exc
 
+    reported = text.raw.get("model") if isinstance(text.raw, dict) else None
+    if isinstance(reported, str) and reported.strip():
+        row.model_name = reported.strip()
     row.status = "done"
     row.plain_text = text.text
     row.raw_output = text.raw
@@ -204,8 +215,8 @@ def _run_step(
         document,
         actor_user_id,
         "document.step_finished",
-        provider_name,
-        model_name,
+        row.provider,
+        row.model_name,
         step,
         attempt,
         duration_ms=row.duration_ms,
@@ -284,8 +295,10 @@ def _audit_extra_from_raw(raw: dict) -> dict:
     extra: dict = {}
     if raw.get("prompt_version"):
         extra["prompt_version"] = raw["prompt_version"]
+    if raw.get("page_count") is not None:
+        extra["page_count"] = raw["page_count"]
     usage = raw.get("usage") if isinstance(raw.get("usage"), dict) else {}
-    for key in ("prompt_tokens", "completion_tokens"):
+    for key in ("prompt_tokens", "completion_tokens", "pages_failed"):
         if usage.get(key) is not None:
             extra[key] = usage[key]
     return extra
