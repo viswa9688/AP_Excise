@@ -124,7 +124,7 @@ There is no embeddings table. The embedding and speech providers raise `NotImple
 
 ## Tests
 
-On 10 October 2026, `pytest` in `api/` reported 84 passed. `vitest` in `web/` reported 3 passed (locale key parity, shell controls, and copying a text selection into a new review row).
+On 10 October 2026, `pytest` in `api/` reported 87 passed. `vitest` in `web/` reported 6 passed (locale key parity, shell controls, copying a text selection into a new review row, and date display).
 
 ## Known gaps and unverified
 

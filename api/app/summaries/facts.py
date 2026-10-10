@@ -3,6 +3,20 @@
 import hashlib
 import json
 
+PLAIN = {
+    "offence_at": "offence date",
+    "registered_at": "registration date",
+    "seizure_at": "seizure date",
+    "fir_number": "FIR number",
+    "place_of_offence": "place of offence",
+    "complainant_name": "complainant name",
+    "complainant_designation": "complainant designation",
+}
+
+
+def plain_name(key: str) -> str:
+    return PLAIN.get(key, str(key).replace("_", " "))
+
 
 def fact_pack(overview: dict) -> list[dict]:
     facts: list[dict] = []
@@ -15,7 +29,7 @@ def fact_pack(overview: dict) -> list[dict]:
                 _fact(
                     f"field:{field['key']}:{index}",
                     "field",
-                    field["key"],
+                    plain_name(str(field["key"])),
                     value,
                     document_id=item.get("document_id"),
                     needs_attention=bool(field.get("needs_attention")),
@@ -23,23 +37,16 @@ def fact_pack(overview: dict) -> list[dict]:
             )
     for index, person in enumerate(overview.get("people") or []):
         names = [str(name) for name in person.get("names") or [] if name]
-        bits = list(names)
-        for leaf in ("father_name", "age", "address", "phone"):
-            if person.get(leaf):
-                bits.append(str(person[leaf]))
-        bits.extend(str(alias) for alias in person.get("aliases") or [] if alias)
-        if not bits:
+        if not names:
             continue
-        attention = names if person.get("needs_attention") and len(names) > 1 else []
         facts.append(
             _fact(
                 f"person:{index}",
                 "person",
-                "person",
-                " ".join(bits),
-                needs_attention=bool(attention),
-                attention_values=attention,
+                "accused",
+                " and ".join(names),
                 person_id=person.get("person_id"),
+                queue_waiting=bool(person.get("queue_waiting")),
             )
         )
     for index, row in enumerate(overview.get("vehicles") or []):
@@ -74,7 +81,8 @@ def fact_pack(overview: dict) -> list[dict]:
         )
     )
     for key in overview.get("missing_dates") or []:
-        facts.append(_fact(f"meta:missing:{key}", "meta", str(key), str(key)))
+        name = plain_name(str(key))
+        facts.append(_fact(f"meta:missing:{key}", "meta", name, name))
     return facts
 
 
@@ -96,8 +104,9 @@ def _fact(
     person_id: str | None = None,
     item: str = "",
     quantity: str = "",
+    queue_waiting: bool = False,
 ) -> dict:
-    return {
+    row = {
         "id": fact_id,
         "kind": kind,
         "label": label,
@@ -110,6 +119,9 @@ def _fact(
         "item": item,
         "quantity": quantity,
     }
+    if queue_waiting:
+        row["queue_waiting"] = True
+    return row
 
 
 def _join(*parts: object) -> str:

@@ -58,6 +58,14 @@ _MONTH_DATE = re.compile(
     r"September|October|November|December)\s+(\d{4})\b",
     re.IGNORECASE,
 )
+_DISAGREE = re.compile(
+    r"\b(disagree|disagrees|disagreement|conflict|conflicts|contradict|contradicts|contradiction)\b",
+    re.IGNORECASE,
+)
+_ABSENCE = re.compile(
+    r"\b(not recorded|do not record|does not record|is not recorded|are not recorded)\b",
+    re.IGNORECASE,
+)
 _PROHIBITED = re.compile(
     r"\b(guilty|guilt|convict(?:ed|ion)?|recommend(?:ed|ation)?|advice|advise[ds]?|"
     r"predict(?:ed|ion)?|punish(?:ed|ment)?|should be charged)\b",
@@ -80,6 +88,7 @@ def settle(raw_claims: list[dict], facts: list[dict]) -> tuple[list[dict], list[
     extra_kept, extra_dropped = verify_claims(extras, facts)
     kept.extend(extra_kept)
     dropped.extend(extra_dropped)
+    kept = _without_zero_counts(kept, facts)
     for index, claim in enumerate(kept, start=1):
         claim["id"] = f"c{index}"
     return kept, dropped
@@ -109,13 +118,11 @@ def mock_claim_dicts(facts: list[dict]) -> list[dict]:
     for fact in facts:
         if fact["kind"] == "meta" or not fact["value"]:
             continue
-        claims.append(
-            {
-                "text": f"The documents record {fact['label']}: {fact['value']}.",
-                "fact_ids": [fact["id"]],
-                "origin": "model",
-            }
-        )
+        if fact["kind"] == "person":
+            text = f"The documents record the accused {fact['value']}."
+        else:
+            text = f"The documents record {fact['label']}: {fact['value']}."
+        claims.append({"text": text, "fact_ids": [fact["id"]], "origin": "model"})
     return claims
 
 
@@ -132,6 +139,8 @@ def _reason(claim: dict, by_id: dict[str, dict]) -> str | None:
     if _names_fail(text, cited):
         return "unknown_name"
     if _values_fail(text, cited):
+        return "unsupported_value"
+    if _meta_fail(text, fact_ids, by_id):
         return "unsupported_value"
     return None
 
@@ -204,6 +213,20 @@ def _safe_date(year: int, month: int, day: int) -> date | None:
         return None
 
 
+def _meta_fail(text: str, fact_ids: list, by_id: dict[str, dict]) -> bool:
+    cited = [by_id[fact_id] for fact_id in fact_ids]
+    missing = [fact for fact in cited if str(fact["id"]).startswith("meta:missing:")]
+    if missing and (_DISAGREE.search(text) or not _ABSENCE.search(text)):
+        return True
+    if missing and any(fact["value"].casefold() not in text.casefold() for fact in missing):
+        return True
+    excluded = next((fact for fact in cited if fact["id"] == "meta:excluded"), None)
+    if excluded is None:
+        return False
+    phrase = excluded_phrase(excluded["value"]).casefold()
+    return phrase not in text.casefold() or _DISAGREE.search(text) is not None
+
+
 def _registrations(text: str) -> set[str]:
     found = set()
     for match in _MIXED.finditer(text):
@@ -219,6 +242,7 @@ def _missing_templates(kept: list[dict], facts: list[dict]) -> list[dict]:
     extras = []
     extras.extend(_conflict_templates(kept, facts))
     extras.extend(_person_templates(kept, facts))
+    extras.extend(_queue_templates(kept, facts))
     extras.extend(_excluded_template(kept, facts))
     extras.extend(_missing_date_templates(kept, facts))
     extras.extend(_duplicate_templates(kept, facts))
@@ -245,20 +269,46 @@ def _conflict_templates(kept: list[dict], facts: list[dict]) -> list[dict]:
 def _person_templates(kept: list[dict], facts: list[dict]) -> list[dict]:
     extras = []
     for fact in facts:
-        names = fact.get("attention_values") or []
-        if len(names) < 2 or _covers(kept, [fact["id"]], names):
+        if fact["kind"] != "person" or not fact["value"]:
             continue
-        shown = "; ".join(names)
-        text = f"The documents disagree about the person. The records are {shown}."
+        if _covers(kept, [fact["id"]], [fact["value"]]):
+            continue
+        text = f"The documents record the accused {fact['value']}."
         extras.append(_template(text, [fact["id"]]))
     return extras
 
 
+def _queue_templates(kept: list[dict], facts: list[dict]) -> list[dict]:
+    extras = []
+    for fact in facts:
+        if fact["kind"] != "person" or not fact.get("queue_waiting"):
+            continue
+        said = any(
+            "awaiting match review" in claim["text"].casefold() and fact["id"] in claim["fact_ids"]
+            for claim in kept
+        )
+        if said:
+            continue
+        verb = "are" if " and " in fact["value"] else "is"
+        text = f"The accused {fact['value']} {verb} awaiting match review."
+        extras.append(_template(text, [fact["id"]]))
+    return extras
+
+
+def excluded_phrase(count: str) -> str:
+    number = int(str(count))
+    if number == 1:
+        return "1 document that is not reviewed"
+    return f"{number} documents that are not reviewed"
+
+
 def _excluded_template(kept: list[dict], facts: list[dict]) -> list[dict]:
     fact = next((item for item in facts if item["id"] == "meta:excluded"), None)
-    if fact is None or _covers(kept, [fact["id"]], [fact["value"]]):
+    if fact is None or str(fact["value"]) == "0":
         return []
-    text = f"The documents leave out {fact['value']} documents that are not reviewed."
+    if _covers(kept, [fact["id"]], [excluded_phrase(fact["value"])]):
+        return []
+    text = f"The documents leave out {excluded_phrase(fact['value'])}."
     return [_template(text, [fact["id"]])]
 
 
@@ -269,7 +319,7 @@ def _missing_date_templates(kept: list[dict], facts: list[dict]) -> list[dict]:
             continue
         if _covers(kept, [fact["id"]], [fact["value"]]):
             continue
-        extras.append(_template(f"The documents do not record {fact['value']}.", [fact["id"]]))
+        extras.append(_template(f"The documents do not record the {fact['value']}.", [fact["id"]]))
     return extras
 
 
@@ -296,6 +346,13 @@ def _duplicate_templates(kept: list[dict], facts: list[dict]) -> list[dict]:
         )
         extras.append(_template(text, ids))
     return extras
+
+
+def _without_zero_counts(kept: list[dict], facts: list[dict]) -> list[dict]:
+    fact = next((item for item in facts if item["id"] == "meta:excluded"), None)
+    if fact is None or str(fact["value"]) != "0":
+        return kept
+    return [claim for claim in kept if fact["id"] not in claim["fact_ids"]]
 
 
 def _covers(kept: list[dict], fact_ids: list[str], values: list[str]) -> bool:

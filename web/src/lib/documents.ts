@@ -1,3 +1,4 @@
+import { formatWhen as formatInstant } from "@/lib/dates";
 import type { District } from "@/lib/types";
 
 export type DocumentStatus = "queued" | "running" | "failed" | "done";
@@ -239,12 +240,5 @@ export function fieldLabel(path: string, t: Translate): string {
 }
 
 export function formatWhen(value: string | null, language: string): string {
-  if (!value) {
-    return "";
-  }
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-  return date.toLocaleString(language.startsWith("te") ? "te-IN" : "en-IN");
+  return formatInstant(value, language);
 }

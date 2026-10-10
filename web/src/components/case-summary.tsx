@@ -13,7 +13,8 @@ import {
 } from "@/lib/api";
 import { readToken } from "@/lib/auth-storage";
 import type { CaseSummaryView, SummaryFact } from "@/lib/cases";
-import { documentError, formatWhen } from "@/lib/documents";
+import { formatDatesInText, formatRecorded, formatWhen } from "@/lib/dates";
+import { documentError } from "@/lib/documents";
 
 export function CaseSummary({
   caseId,
@@ -29,6 +30,7 @@ export function CaseSummary({
   const [busy, setBusy] = useState(false);
   const [language, setLanguage] = useState(i18n.language.startsWith("te") ? "te" : "en");
   const [comments, setComments] = useState<Record<string, string>>({});
+  const [flagging, setFlagging] = useState("");
 
   useEffect(() => {
     const token = readToken();
@@ -95,6 +97,7 @@ export function CaseSummary({
       setView(
         await flagCaseSummary(token, caseId, view.summary.id, claimId, comments[claimId] ?? ""),
       );
+      setFlagging("");
       setNotice(t("cases.summary.flagged"));
     } catch (caught: unknown) {
       setError(summaryError(caught, t));
@@ -153,49 +156,75 @@ export function CaseSummary({
                 language === "te" && claim.translation && !claim.translation_hidden;
               return (
                 <li key={claim.id}>
-                  <p>{showTelugu ? claim.translation : claim.text}</p>
+                  <p>
+                    {formatDatesInText(
+                      showTelugu ? (claim.translation ?? claim.text) : claim.text,
+                      showTelugu ? "te" : "en",
+                    )}
+                  </p>
                   {language === "te" && claim.translation_hidden ? (
                     <p>{t("cases.summary.digitChanged")}</p>
                   ) : null}
-                  <p>
-                    {claim.fact_ids.map((factId) => {
-                      const fact = facts.get(factId);
-                      return (
-                        <Button
-                          key={factId}
-                          type="button"
-                          className="mr-2 mt-2 h-11 min-h-11 px-3"
-                          onClick={() => onShowFact(factId, fact?.value ?? factId)}
-                        >
-                          {fact?.value ?? factId}
-                        </Button>
-                      );
-                    })}
-                  </p>
-                  <p>
-                    {t("cases.summary.cited")}: {cited.map((fact) => fact.value).join("; ")}
-                  </p>
-                  <form
-                    className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-end"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      void onFlag(claim.id);
-                    }}
-                  >
-                    <label className="flex flex-1 flex-col gap-1">
-                      {t("cases.summary.flagComment")}
-                      <input
-                        className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
-                        value={comments[claim.id] ?? ""}
-                        onChange={(event) =>
-                          setComments((current) => ({ ...current, [claim.id]: event.target.value }))
-                        }
-                      />
-                    </label>
-                    <Button type="submit" className="h-11 min-h-11 px-4">
+                  <details className="mt-2">
+                    <summary className="w-fit cursor-pointer rounded-sm py-1 underline focus-visible:outline-2 focus-visible:outline-offset-2">
+                      {t("cases.summary.sources")}
+                    </summary>
+                    <div>
+                      {claim.fact_ids.map((factId) => {
+                        const fact = facts.get(factId);
+                        const label = fact ? citedLabel(fact, t, i18n.language) : factId;
+                        return (
+                          <Button
+                            key={factId}
+                            type="button"
+                            size="sm"
+                            className="mr-2 mt-2"
+                            onClick={() => onShowFact(factId, label)}
+                          >
+                            {label}
+                          </Button>
+                        );
+                      })}
+                      <p>
+                        {t("cases.summary.cited")}:{" "}
+                        {cited.map((fact) => citedLabel(fact, t, i18n.language)).join("; ")}
+                      </p>
+                    </div>
+                  </details>
+                  {flagging === claim.id ? (
+                    <form
+                      className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-end"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void onFlag(claim.id);
+                      }}
+                    >
+                      <label className="flex flex-1 flex-col gap-1">
+                        {t("cases.summary.flagComment")}
+                        <input
+                          className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
+                          value={comments[claim.id] ?? ""}
+                          onChange={(event) =>
+                            setComments((current) => ({
+                              ...current,
+                              [claim.id]: event.target.value,
+                            }))
+                          }
+                        />
+                      </label>
+                      <Button type="submit" className="h-11 min-h-11 px-4">
+                        {t("cases.summary.flag")}
+                      </Button>
+                    </form>
+                  ) : (
+                    <Button
+                      type="button"
+                      className="mt-2 h-11 min-h-11 px-4"
+                      onClick={() => setFlagging(claim.id)}
+                    >
                       {t("cases.summary.flag")}
                     </Button>
-                  </form>
+                  )}
                 </li>
               );
             })}
@@ -234,6 +263,20 @@ export function CaseSummary({
       </Button>
     </section>
   );
+}
+
+function citedLabel(
+  fact: SummaryFact,
+  t: (key: string, options?: Record<string, unknown>) => string,
+  language: string,
+): string {
+  if (fact.id.startsWith("meta:missing:")) {
+    return t(`cases.fields.${fact.id.slice("meta:missing:".length)}`);
+  }
+  if (fact.id === "meta:excluded") {
+    return t("cases.summary.excludedFact", { count: Number(fact.value) || 0 });
+  }
+  return formatRecorded(fact.value, language);
 }
 
 function summaryError(caught: unknown, t: (key: string) => string): string {

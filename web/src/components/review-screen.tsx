@@ -9,6 +9,7 @@ import { ReviewDocument } from "@/components/review-document";
 import { Button } from "@/components/ui/button";
 import { ApiError, getReview, postReview } from "@/lib/api";
 import { readToken } from "@/lib/auth-storage";
+import { formatRecorded } from "@/lib/dates";
 import { documentError, fieldLabel, validationNote } from "@/lib/documents";
 import {
   fieldDomId,
@@ -402,7 +403,7 @@ function FieldCard({
   onConfirm: () => void;
   onRevert: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const label = fieldLabel(field.path, t);
   const removed = field.review_state === "removed";
   return (
@@ -416,7 +417,11 @@ function FieldCard({
       >
         <span className="font-semibold">{label}</span>
       </button>
-      <p>{field.current_value ?? t("review.state.removed")}</p>
+      <p>
+        {field.current_value
+          ? formatRecorded(field.current_value, i18n.language)
+          : t("review.state.removed")}
+      </p>
       <p>
         {t(`review.state.${field.review_state}`)}
         {field.origin === "manual" ? ` (${t("review.state.added")})` : ""}
@@ -452,7 +457,7 @@ function FieldCard({
           </button>
           {showAi ? (
             <p>
-              {t("review.aiValue")}: {field.ai_value}
+              {t("review.aiValue")}: {formatRecorded(field.ai_value, i18n.language)}
             </p>
           ) : null}
         </>

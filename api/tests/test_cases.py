@@ -304,8 +304,7 @@ def test_overview_uses_reviewed_values_and_shows_conflicts(client, db):
     assert {row["quantity"] for row in body["seizures"]} == {"10", "20"}
     assert all(row["possible_duplicate"] for row in body["seizures"])
     assert body["people"][0]["person_id"] == str(person.id)
-    assert "offence_at" not in body["missing_dates"]
-    assert "seizure_at" in body["missing_dates"]
+    assert body["missing_dates"] == []
     kinds = [event["kind"] for event in body["timeline"]]
     assert "offence_at" in kinds
     assert "uploaded" in kinds

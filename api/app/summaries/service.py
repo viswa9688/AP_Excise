@@ -19,9 +19,9 @@ from app.providers.sarvam import SarvamCallError
 from app.summaries.facts import fact_pack, pack_hash
 from app.summaries.verify import mock_claim_dicts, settle, translation_hidden
 
-PROMPT_VERSION = "summary-v1"
+PROMPT_VERSION = "summary-v2"
 TRANSLATE_VERSION = "summary-translate-v1"
-_PROMPT = Path(__file__).resolve().parents[1] / "prompts" / "summary" / "v1.txt"
+_PROMPT = Path(__file__).resolve().parents[1] / "prompts" / "summary" / "v2.txt"
 _TRANSLATE = Path(__file__).resolve().parents[1] / "prompts" / "summary" / "translate-v1.txt"
 _CLAIM_SCHEMA = {
     "type": "json_schema",

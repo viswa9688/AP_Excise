@@ -16,7 +16,8 @@ import {
 } from "@/lib/api";
 import { readToken } from "@/lib/auth-storage";
 import { caseFieldKey, type CaseOverview, type CaseStatus, type FactSource } from "@/lib/cases";
-import { districtLabel, documentError, formatWhen, type DocumentSummary } from "@/lib/documents";
+import { formatRecorded, formatWhen } from "@/lib/dates";
+import { districtLabel, documentError, type DocumentSummary } from "@/lib/documents";
 
 const STATUSES: CaseStatus[] = ["open", "under_investigation", "chargesheet_filed", "closed"];
 
@@ -246,7 +247,7 @@ export function CaseScreen({ id }: { id: string }) {
                         id={factId}
                         className={factClass(highlighted, factId)}
                       >
-                        {value.value}. <SourceText source={value} />
+                        {formatRecorded(value.value, i18n.language)}. <SourceText source={value} />
                       </li>
                     );
                   })}
@@ -312,7 +313,7 @@ export function CaseScreen({ id }: { id: string }) {
               {person.person_id ? (
                 <p>
                   <Link href={`/people/${person.person_id}`} className="underline">
-                    {t("cases.open")}
+                    {t("cases.openPerson")}
                   </Link>
                 </p>
               ) : null}
@@ -416,7 +417,7 @@ export function CaseScreen({ id }: { id: string }) {
         <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5">
           {overview.timeline.map((event, index) => (
             <li key={`${event.kind}-${event.document_id ?? event.audit_id ?? index}`}>
-              {formatWhen(event.at, i18n.language) || t("documents.notYet")}.{" "}
+              {shownWhen(event.kind, event.at, i18n.language) || t("documents.notYet")}.{" "}
               {t(`cases.events.${event.kind}`)}
               {event.document_id ? (
                 <>
@@ -456,6 +457,15 @@ export function CaseScreen({ id }: { id: string }) {
       </section>
     </article>
   );
+}
+
+const RECORDED_KINDS = new Set(["offence_at", "registered_at", "seizure_at"]);
+
+function shownWhen(kind: string, value: string | null, language: string): string {
+  if (RECORDED_KINDS.has(kind)) {
+    return formatRecorded(value, language);
+  }
+  return formatWhen(value, language);
 }
 
 function SourceText({ source }: { source: FactSource }) {

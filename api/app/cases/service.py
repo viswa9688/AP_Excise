@@ -557,13 +557,7 @@ def _missing(included: list[tuple[Document, dict]]) -> list[str]:
             present.add("offence_at")
         if facts.get("registered_at"):
             present.add("registered_at")
-        dated = any(
-            path.startswith("seizures.") and path.endswith(".date") and facts[path]
-            for path in facts
-        )
-        if dated:
-            present.add("seizure_at")
-    return [key for key in ("offence_at", "registered_at", "seizure_at") if key not in present]
+    return [key for key in ("offence_at", "registered_at") if key not in present]
 
 
 def _linked(db: Session, user: User, case: Case, people: list[dict]) -> dict:
