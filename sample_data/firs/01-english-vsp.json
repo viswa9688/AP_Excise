@@ -1,0 +1,36 @@
+{
+  "fir_number": "VSP/EX/2024/0142",
+  "occurred_at": "2024-03-12T21:40:00",
+  "station": "Visakhapatnam Excise Station",
+  "district": "Visakhapatnam",
+  "accused": [
+    {
+      "name": "Ramesh Babu",
+      "aliases": [
+        "Ramu"
+      ],
+      "father_name": "Venkata Rao",
+      "age": 34,
+      "address": "Dwaraka Nagar, Visakhapatnam",
+      "phone": "9848012345"
+    }
+  ],
+  "vehicles": [
+    {
+      "number": "AP31AB1234",
+      "description": "white goods auto"
+    }
+  ],
+  "seizures": [
+    {
+      "item": "illicit liquor",
+      "quantity": 24,
+      "unit": "bottles"
+    }
+  ],
+  "place_of_offence": "Near MVP Colony main road",
+  "sections": [
+    "34(a) AP Excise Act"
+  ],
+  "complainant_or_officer": "SI K. Prasad"
+}

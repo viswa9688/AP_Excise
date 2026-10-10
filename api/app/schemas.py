@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field
@@ -41,3 +42,51 @@ class PreferencesUpdate(BaseModel):
     locale: Literal["en", "te"]
     font_scale: Literal["sm", "md", "lg"]
     high_contrast: bool
+
+
+class CaseOut(BaseModel):
+    id: uuid.UUID
+    district_id: uuid.UUID
+    fir_number: str
+    title: str | None
+
+    model_config = {"from_attributes": True}
+
+
+class DocumentStepOut(BaseModel):
+    id: uuid.UUID
+    attempt_number: int
+    step: Literal["ocr", "extract"]
+    status: Literal["running", "done", "failed"]
+    provider: str
+    model_name: str
+    started_at: datetime | None
+    finished_at: datetime | None
+    duration_ms: int | None
+    error_message: str | None
+    plain_text: str | None
+    raw_output: dict | None
+    spans: list
+
+    model_config = {"from_attributes": True}
+
+
+class DocumentOut(BaseModel):
+    id: uuid.UUID
+    filename: str
+    content_type: str
+    byte_size: int
+    district: DistrictOut
+    case_id: uuid.UUID | None
+    processing_status: Literal["queued", "running", "failed", "done"]
+    error_message: str | None
+    attempt_count: int
+    started_at: datetime | None
+    finished_at: datetime | None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class DocumentDetailOut(DocumentOut):
+    steps: list[DocumentStepOut]

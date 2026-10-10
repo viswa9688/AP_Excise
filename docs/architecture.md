@@ -17,9 +17,14 @@ Container packaging (Dockerfiles, compose) is deferred to production hardening.
 
 ## Background work
 
-Document processing will use FastAPI `BackgroundTasks`. Those tasks run inside the API process. If the process stops, unfinished work is lost. A document left in `running` is marked `failed` on the next startup, with an error message that it is safe to retry. `attempt_count` is not increased again during that recovery, because the attempt was already counted when it started.
+Document processing uses FastAPI `BackgroundTasks`. Those tasks run inside the API process. If the process stops, unfinished work is lost. On the next startup, before any new upload, leftover rows are marked `failed` so an officer can retry:
 
-There is no separate queue. Do not add Celery or Redis for this.
+- `running` means the process died mid-attempt. The message says the job was interrupted and is safe to retry. `attempt_count` stays as it was, because the attempt was already counted when it started.
+- `queued` means the file was stored and the task never started. The message says processing never started because the server restarted, and that it is safe to retry. `attempt_count` is not increased, because an attempt never began.
+
+This runs only at process start. It is not a timer. A document uploaded after startup stays `queued` until its own task runs. One API process is assumed: a second process starting later would treat the first process's fresh queue as abandoned.
+
+There is no separate queue. Do not add Celery or Redis for this. OCR and extraction providers are selected by environment. `mock` returns canned text and never calls the network. `sarvam` stays unimplemented.
 
 ## Login limits
 

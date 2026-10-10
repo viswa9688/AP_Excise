@@ -12,7 +12,11 @@ Requires-Dist: pydantic-settings>=2.6
 Requires-Dist: pyjwt>=2.10
 Requires-Dist: pwdlib[argon2]>=0.2
 Requires-Dist: email-validator>=2.2
+Requires-Dist: python-multipart>=0.0.20
 Provides-Extra: dev
 Requires-Dist: pytest>=8.3; extra == "dev"
 Requires-Dist: httpx>=0.28; extra == "dev"
 Requires-Dist: ruff>=0.8; extra == "dev"
+Provides-Extra: samples
+Requires-Dist: pillow>=10; extra == "samples"
+Requires-Dist: reportlab>=4; extra == "samples"

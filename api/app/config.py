@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     sarvam_llm_model: str = ""
     sarvam_embedding_model: str = ""
     sarvam_speech_model: str = ""
+    max_upload_bytes: int = 15 * 1024 * 1024
+    mock_ocr_model: str = "mock-ocr"
+    mock_llm_model: str = "mock-extract"
+    mock_step_delay_seconds: float = 0.8
 
     @property
     def cors_origin_list(self) -> list[str]:

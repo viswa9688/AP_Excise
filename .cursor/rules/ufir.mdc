@@ -9,6 +9,7 @@ alwaysApply: true
 
 - Web: `web/` — Next.js, TypeScript, Tailwind, shadcn/Radix, i18next (English and Telugu).
 - API: `api/` — Python, FastAPI, sync SQLAlchemy, Alembic. Background work uses FastAPI `BackgroundTasks` only.
+- On startup, mark leftover `running` and `queued` documents `failed` so they can be retried. Do not increase `attempt_count` during that recovery. Assume one API process.
 - Database: Homebrew PostgreSQL 17 with pgvector. Dev database `ufir`, test database `ufir_test`. Apps run on the host.
 - Do not add Docker, Kubernetes, Celery, Redis, Neo4j, or Keycloak. Container packaging is deferred.
 
@@ -26,6 +27,7 @@ alwaysApply: true
 ## Audit and users
 
 - Record every mutation, including preference changes, through `api/app/audit/service.py`.
+- Document upload, retry, and each processing step are audited. Step detail includes provider, model, attempt, duration, and error. The document text stays on `document_steps`.
 - Record `auth.login` and `auth.login_failed`. Failed-login detail includes the email and never the password.
 - Later AI calls log model, prompt version, input, and output in `audit_log.detail`.
 - `audit_log` is append-only. Users are deactivated (`is_active = false`), never deleted.

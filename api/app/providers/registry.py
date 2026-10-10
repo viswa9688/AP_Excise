@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from app.config import Settings
 from app.providers.base import EmbeddingProvider, LlmProvider, OcrProvider, SpeechProvider
+from app.providers.mock import MockLlm, MockOcr
 from app.providers.sarvam import SarvamEmbeddings, SarvamLlm, SarvamOcr, SarvamSpeech
 
 
@@ -23,8 +24,15 @@ def build_providers(settings: Settings) -> Providers:
 
 
 def _build(name: str, kind: str, settings: Settings):
+    if name == "mock":
+        if kind == "ocr":
+            return MockOcr(settings)
+        if kind == "llm":
+            return MockLlm(settings)
+        raise ValueError(f"Mock {kind} is not implemented. Use 'sarvam'.")
     if name != "sarvam":
-        raise ValueError(f"Unknown {kind} provider '{name}'. Supported providers: sarvam.")
+        supported = "sarvam, mock" if kind in {"ocr", "llm"} else "sarvam"
+        raise ValueError(f"Unknown {kind} provider '{name}'. Supported providers: {supported}.")
     if kind == "ocr":
         return SarvamOcr(settings)
     if kind == "llm":

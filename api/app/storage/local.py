@@ -23,6 +23,9 @@ class LocalStorage:
         if path.exists():
             path.unlink()
 
+    def path(self, key: str) -> Path:
+        return self._path(key)
+
     def _path(self, key: str) -> Path:
         if not key or ".." in Path(key).parts:
             raise ValueError("Storage key is not allowed.")

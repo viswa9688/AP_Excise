@@ -1,0 +1,36 @@
+{
+  "fir_number": "GNT/EX/2024/0088",
+  "occurred_at": "2024-04-02T18:15:00",
+  "station": "గుంటూరు ఎక్సైజ్ స్టేషన్",
+  "district": "గుంటూరు",
+  "accused": [
+    {
+      "name": "శ్రీనివాస్ రెడ్డి",
+      "aliases": [
+        "శ్రీను"
+      ],
+      "father_name": "వెంకటరెడ్డి",
+      "age": 41,
+      "address": "బ్రాడీపేట, గుంటూరు",
+      "phone": "9908011122"
+    }
+  ],
+  "vehicles": [
+    {
+      "number": "AP07T4410",
+      "description": "ఆటో"
+    }
+  ],
+  "seizures": [
+    {
+      "item": "ఇల్లిసిట్ లిక్కర్",
+      "quantity": 18,
+      "unit": "సీసాలు"
+    }
+  ],
+  "place_of_offence": "కంకర రోడ్డు, గుంటూరు",
+  "sections": [
+    "34(a)"
+  ],
+  "complainant_or_officer": "SI లక్ష్మీ"
+}

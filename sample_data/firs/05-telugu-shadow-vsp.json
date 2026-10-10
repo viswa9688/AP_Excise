@@ -1,0 +1,36 @@
+{
+  "fir_number": "VSP/EX/2024/0177",
+  "occurred_at": "2024-06-14T16:45:00",
+  "station": "విశాఖపట్నం ఎక్సైజ్ స్టేషన్",
+  "district": "విశాఖపట్నం",
+  "accused": [
+    {
+      "name": "నాగేశ్వరరావు",
+      "aliases": [
+        "నాగు"
+      ],
+      "father_name": "రామయ్య",
+      "age": 45,
+      "address": "మధురవాడ",
+      "phone": "9700012345"
+    }
+  ],
+  "vehicles": [
+    {
+      "number": "AP31Q1008",
+      "description": "కారు"
+    }
+  ],
+  "seizures": [
+    {
+      "item": "గంజాయి",
+      "quantity": 1.5,
+      "unit": "కిలోలు"
+    }
+  ],
+  "place_of_offence": "మధురవాడ బైపాస్",
+  "sections": [
+    "NDPS 20(b)"
+  ],
+  "complainant_or_officer": "SI ప్రసాద్"
+}

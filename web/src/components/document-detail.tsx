@@ -1,0 +1,175 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { Button } from "@/components/ui/button";
+import { ApiError, getDocument, retryDocument } from "@/lib/api";
+import { readToken } from "@/lib/auth-storage";
+import {
+  districtLabel,
+  documentError,
+  documentMessage,
+  formatWhen,
+  type DocumentDetail,
+} from "@/lib/documents";
+
+export function DocumentDetailView({ id }: { id: string }) {
+  const { t, i18n } = useTranslation();
+  const [document, setDocument] = useState<DocumentDetail | null>(null);
+  const [error, setError] = useState("");
+  const [retrying, setRetrying] = useState(false);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    const token = readToken();
+    if (!token) {
+      return;
+    }
+    let cancelled = false;
+    let timer = 0;
+
+    async function load() {
+      try {
+        const next = await getDocument(token as string, id);
+        if (cancelled) {
+          return;
+        }
+        setDocument(next);
+        setError("");
+        if (next.processing_status === "queued" || next.processing_status === "running") {
+          timer = window.setTimeout(() => {
+            void load();
+          }, 1000);
+        }
+      } catch (caught: unknown) {
+        if (!cancelled) {
+          setError(documentError(caught instanceof ApiError ? caught.code : "request_failed", t));
+        }
+      }
+    }
+
+    void load();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [id, reload, t]);
+
+  async function onRetry() {
+    const token = readToken();
+    if (!token) {
+      return;
+    }
+    setRetrying(true);
+    setError("");
+    try {
+      await retryDocument(token, id);
+      setReload((value) => value + 1);
+    } catch (caught: unknown) {
+      setError(documentError(caught instanceof ApiError ? caught.code : "request_failed", t));
+    } finally {
+      setRetrying(false);
+    }
+  }
+
+  const busy =
+    document?.processing_status === "queued" || document?.processing_status === "running";
+  const reason = documentMessage(document?.error_message ?? null, t);
+
+  return (
+    <>
+      <p>
+        <Link href="/upload" className="underline">
+          {t("documents.back")}
+        </Link>
+      </p>
+      <h1 className="mt-4 text-2xl font-semibold">
+        {document?.filename ?? t("documents.loading")}
+      </h1>
+      {!document && !error ? <p className="mt-3">{t("documents.loading")}</p> : null}
+      {error ? (
+        <p role="alert" className="mt-4 max-w-prose">
+          {error}
+        </p>
+      ) : null}
+      {document ? (
+        <>
+          <p className="mt-3">
+            {t("documents.district")}: {districtLabel(document.district, i18n.language)}
+          </p>
+          <p role="status" aria-live="polite" aria-busy={busy} className="mt-3">
+            {t("documents.statusLabel")}: {t(`documents.status.${document.processing_status}`)}
+          </p>
+          <dl className="mt-4 grid max-w-xl gap-2">
+            <div>
+              <dt className="font-semibold">{t("documents.attempt")}</dt>
+              <dd>{document.attempt_count}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold">{t("documents.started")}</dt>
+              <dd>{formatWhen(document.started_at, i18n.language) || t("documents.notYet")}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold">{t("documents.finished")}</dt>
+              <dd>{formatWhen(document.finished_at, i18n.language) || t("documents.notYet")}</dd>
+            </div>
+          </dl>
+          {reason ? (
+            <p role="alert" className="mt-4 max-w-prose">
+              {t("documents.error")}: {reason}
+            </p>
+          ) : null}
+          {document.processing_status === "failed" ? (
+            <Button
+              type="button"
+              className="mt-4 h-11 min-h-11 px-4"
+              onClick={() => void onRetry()}
+              disabled={retrying}
+            >
+              {retrying ? t("documents.retrying") : t("documents.retry")}
+            </Button>
+          ) : null}
+          <h2 className="mt-8 text-xl font-semibold">{t("documents.steps")}</h2>
+          {document.steps.length === 0 ? <p className="mt-3">{t("documents.notYet")}</p> : null}
+          <ol className="mt-4 grid gap-6">
+            {document.steps.map((step) => (
+              <li key={step.id} className="border-border max-w-3xl border-b pb-4">
+                <h3 className="font-semibold">
+                  {step.step === "ocr" ? t("documents.stepOcr") : t("documents.stepExtract")}
+                </h3>
+                <p className="mt-2">
+                  {t("documents.statusLabel")}: {t(`documents.status.${step.status}`)}
+                </p>
+                <p>
+                  {t("documents.provider")}: {step.provider}
+                </p>
+                <p>
+                  {t("documents.model")}: {step.model_name}
+                </p>
+                <p>
+                  {t("documents.duration")}: {step.duration_ms ?? 0} {t("documents.milliseconds")}
+                </p>
+                {step.error_message ? (
+                  <p>
+                    {t("documents.error")}: {documentMessage(step.error_message, t)}
+                  </p>
+                ) : null}
+                {step.plain_text ? (
+                  <>
+                    <h4 className="mt-3 font-semibold">{t("documents.plainText")}</h4>
+                    <pre className="mt-2 max-w-full whitespace-pre-wrap">{step.plain_text}</pre>
+                  </>
+                ) : null}
+                {step.spans.length === 0 ? (
+                  <p className="mt-2">{t("documents.noPositions")}</p>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : null}
+    </>
+  );
+}

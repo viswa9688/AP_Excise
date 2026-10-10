@@ -1,0 +1,427 @@
+[
+  {
+    "filename": "01-english-vsp.pdf",
+    "ocr_text": "FIR VSP/EX/2024/0142. 12 Mar 2024 21:40. Visakhapatnam Excise Station.\nAccused Ramessh Babu alias Ramu, father Venkata Rao, age 34, Dwaraka Nagar.\nPhone not readable. Vehicle AP31AB1234 white goods auto.\nSeizure illicit liquor 24 bottles. Near MVP Colony main road. Section 34(a). SI K. Prasad.",
+    "extraction": {
+      "fir_number": "VSP/EX/2024/0142",
+      "occurred_at": "2024-03-12T21:40:00",
+      "station": "Visakhapatnam Excise Station",
+      "district": "Visakhapatnam",
+      "accused": [
+        {
+          "name": "Ramessh Babu",
+          "aliases": [
+            "Ramu"
+          ],
+          "father_name": "Venkata Rao",
+          "age": 34,
+          "address": "Dwaraka Nagar, Visakhapatnam",
+          "phone": null
+        }
+      ],
+      "vehicles": [
+        {
+          "number": "AP31AB1234",
+          "description": "white goods auto"
+        }
+      ],
+      "seizures": [
+        {
+          "item": "illicit liquor",
+          "quantity": 24,
+          "unit": "bottles"
+        }
+      ],
+      "place_of_offence": "Near MVP Colony main road",
+      "sections": [
+        "34(a) AP Excise Act"
+      ],
+      "complainant_or_officer": "SI K. Prasad"
+    }
+  },
+  {
+    "filename": "02-telugu-gnt.pdf",
+    "ocr_text": "ఎఫ్.ఐ.ఆర్ GNT/EX/2024/0088. 02-04-2024 18:15. గుంటూరు ఎక్సైజ్ స్టేషన్.\nనిందితుడు శ్రీనివాసరెడ్డి, మారుపేరు శ్రీను, తండ్రి వెంకటరెడ్డి, వయస్సు 41.\nస్వాధీనం ఇల్లిసిట్ లిక్కర్ 18. కొలత కనబడలేదు. వాహనం AP07T4410.",
+    "extraction": {
+      "fir_number": "GNT/EX/2024/0088",
+      "occurred_at": "2024-04-02T18:15:00",
+      "station": "గుంటూరు ఎక్సైజ్ స్టేషన్",
+      "district": "గుంటూరు",
+      "accused": [
+        {
+          "name": "శ్రీనివాసరెడ్డి",
+          "aliases": [
+            "శ్రీను"
+          ],
+          "father_name": "వెంకటరెడ్డి",
+          "age": 41,
+          "address": "బ్రాడీపేట, గుంటూరు",
+          "phone": "9908011122"
+        }
+      ],
+      "vehicles": [
+        {
+          "number": "AP07T4410",
+          "description": "ఆటో"
+        }
+      ],
+      "seizures": [
+        {
+          "item": "ఇల్లిసిట్ లిక్కర్",
+          "quantity": 18,
+          "unit": null
+        }
+      ],
+      "place_of_offence": "కంకర రోడ్డు, గుంటూరు",
+      "sections": [
+        "34(a)"
+      ],
+      "complainant_or_officer": "SI లక్ష్మీ"
+    }
+  },
+  {
+    "filename": "03-mixed-vsp.pdf",
+    "ocr_text": "FIR VSP/EX/2024/0201. 19 May 2024 23:05. Visakhapatnam Excise Station.\nAccused Venkatesh s/o Narayana, age 29, Gajuwaka. Alias line covered.\nVehicle AP39R2201 motorcycle. Arrack 40 litres. Pedagantyada. ASI Ravi.",
+    "extraction": {
+      "fir_number": "VSP/EX/2024/0201",
+      "occurred_at": "2024-05-19T23:05:00",
+      "station": "Visakhapatnam Excise Station",
+      "district": "Visakhapatnam",
+      "accused": [
+        {
+          "name": "Venkatesh",
+          "aliases": [],
+          "father_name": "Narayana",
+          "age": 29,
+          "address": "Gajuwaka",
+          "phone": "9848099001"
+        }
+      ],
+      "vehicles": [
+        {
+          "number": "AP39R2201",
+          "description": "motorcycle"
+        }
+      ],
+      "seizures": [
+        {
+          "item": "arrack",
+          "quantity": 40,
+          "unit": "litres"
+        }
+      ],
+      "place_of_offence": "Pedagantyada",
+      "sections": [
+        "34(a) AP Excise Act",
+        "7-B"
+      ],
+      "complainant_or_officer": "ASI Ravi"
+    }
+  },
+  {
+    "filename": "04-english-warp-gnt.jpg",
+    "ocr_text": "FIR GNT/EX/2024/0110. Page photographed at an angle.\nAccused Suresh Kumr alias Suri. Vehicle looks like AP07BX909O.\nIMFL 10 bottles. Brodipet lane. CI Naidu.",
+    "extraction": {
+      "fir_number": "GNT/EX/2024/0110",
+      "occurred_at": "2024-06-01T20:10:00",
+      "station": "Guntur Excise Station",
+      "district": "Guntur",
+      "accused": [
+        {
+          "name": "Suresh Kumr",
+          "aliases": [
+            "Suri"
+          ],
+          "father_name": "Anjaneyulu",
+          "age": 38,
+          "address": "Arundelpet, Guntur",
+          "phone": "9988776655"
+        }
+      ],
+      "vehicles": [
+        {
+          "number": "AP07BX909O",
+          "description": "goods van"
+        }
+      ],
+      "seizures": [
+        {
+          "item": "IMFL",
+          "quantity": 10,
+          "unit": "bottles"
+        }
+      ],
+      "place_of_offence": "Brodipet lane",
+      "sections": [
+        "34(a) AP Excise Act"
+      ],
+      "complainant_or_officer": "CI Naidu"
+    }
+  },
+  {
+    "filename": "05-telugu-shadow-vsp.jpg",
+    "ocr_text": "ఎఫ్.ఐ.ఆర్ VSP/EX/2024/0177. నీడ పడిన పేజీ.\nనిందితుడు నాగేశ్వరరావు. స్వాధీనం గంజాయి 15 కిలోలు అని అనిపించింది.\nవాహనం AP31Q1008. మధురవాడ బైపాస్.",
+    "extraction": {
+      "fir_number": "VSP/EX/2024/0177",
+      "occurred_at": "2024-06-14T16:45:00",
+      "station": "విశాఖపట్నం ఎక్సైజ్ స్టేషన్",
+      "district": "విశాఖపట్నం",
+      "accused": [
+        {
+          "name": "నాగేశ్వరరావు",
+          "aliases": [
+            "నాగు"
+          ],
+          "father_name": "రామయ్య",
+          "age": 45,
+          "address": "మధురవాడ",
+          "phone": "9700012345"
+        }
+      ],
+      "vehicles": [
+        {
+          "number": "AP31Q1008",
+          "description": "కారు"
+        }
+      ],
+      "seizures": [
+        {
+          "item": "గంజాయి",
+          "quantity": 15,
+          "unit": "కిలోలు"
+        }
+      ],
+      "place_of_offence": "మధురవాడ బైపాస్",
+      "sections": [
+        "NDPS 20(b)"
+      ],
+      "complainant_or_officer": "SI ప్రసాద్"
+    }
+  },
+  {
+    "filename": "06-mixed-stamp-gnt.jpg",
+    "ocr_text": "FIR GNT/EX/2024/0302. A red stamp covers the accused name.\nName reads Mahe. Father Krishna, age 27, Patnam Bazaar.\nVehicle AP07C3301. Illicit liquor 30 bottles. HC Babu.",
+    "extraction": {
+      "fir_number": "GNT/EX/2024/0302",
+      "occurred_at": "2024-07-03T19:20:00",
+      "station": "Guntur Excise Station",
+      "district": "Guntur",
+      "accused": [
+        {
+          "name": "Mahe",
+          "aliases": [],
+          "father_name": "Krishna",
+          "age": 27,
+          "address": "Patnam Bazaar, Guntur",
+          "phone": "9123456780"
+        }
+      ],
+      "vehicles": [
+        {
+          "number": "AP07C3301",
+          "description": "scooter"
+        }
+      ],
+      "seizures": [
+        {
+          "item": "illicit liquor",
+          "quantity": 30,
+          "unit": "bottles"
+        }
+      ],
+      "place_of_offence": "Patnam Bazaar",
+      "sections": [
+        "34(a) AP Excise Act"
+      ],
+      "complainant_or_officer": "HC Babu"
+    }
+  },
+  {
+    "filename": "07-english-aliases-vsp.pdf",
+    "ocr_text": "FIR VSP/EX/2024/0255. Anakapalle Excise Station. 21 Jul 2024 22:00.\nAccused Pothina Appala Naidu alias Pappu. The other alias is smudged.\nFather Pothina Ramu, age 36. Tractor AP31TT7781. Jaggery wash 200 litres. SI Devi.",
+    "extraction": {
+      "fir_number": "VSP/EX/2024/0255",
+      "occurred_at": "2024-07-21T22:00:00",
+      "station": "Anakapalle Excise Station",
+      "district": "Visakhapatnam",
+      "accused": [
+        {
+          "name": "Pothina Appala Naidu",
+          "aliases": [
+            "Pappu"
+          ],
+          "father_name": "Pothina Ramu",
+          "age": 36,
+          "address": "Anakapalle",
+          "phone": "9848112233"
+        }
+      ],
+      "vehicles": [
+        {
+          "number": "AP31TT7781",
+          "description": "tractor"
+        }
+      ],
+      "seizures": [
+        {
+          "item": "jaggery wash",
+          "quantity": 200,
+          "unit": "litres"
+        }
+      ],
+      "place_of_offence": "Anakapalle outskirts",
+      "sections": [
+        "34(a) AP Excise Act"
+      ],
+      "complainant_or_officer": "SI Devi"
+    }
+  },
+  {
+    "filename": "08-telugu-missing-gnt.pdf",
+    "ocr_text": "ఎఫ్.ఐ.ఆర్ GNT/EX/2024/0419. తెనాలి ఎక్సైజ్ స్టేషన్.\nనిందితుడు రాజు, మారుపేరు రాజన్న, తండ్రి సాంబయ్య. వయస్సు ఖాళీగా కనిపించింది.\nఫోన్ లేదు. వాహనం లేదు. లిక్కర్ 8 సీసాలు. తెనాలి బస్టాండ్.",
+    "extraction": {
+      "fir_number": "GNT/EX/2024/0419",
+      "occurred_at": "2024-08-09T17:30:00",
+      "station": "తెనాలి ఎక్సైజ్ స్టేషన్",
+      "district": "గుంటూరు",
+      "accused": [
+        {
+          "name": "రాజు",
+          "aliases": [
+            "రాజన్న"
+          ],
+          "father_name": "సాంబయ్య",
+          "age": null,
+          "address": "తెనాలి",
+          "phone": null
+        }
+      ],
+      "vehicles": [],
+      "seizures": [
+        {
+          "item": "లిక్కర్",
+          "quantity": 8,
+          "unit": "సీసాలు"
+        }
+      ],
+      "place_of_offence": "తెనాలి బస్టాండ్",
+      "sections": [
+        "34(a)"
+      ],
+      "complainant_or_officer": "ASI కుమార్"
+    }
+  },
+  {
+    "filename": "09-mixed-missing-sections-vsp.jpg",
+    "ocr_text": "FIR VSP/EX/2024/0288. Gopalapatnam Excise Outpost.\nAccused K. Lakshmi alias Lucky, father K. Rao, age 31. Phone 9000011111.\nSections box is blank on the page. Beer 48 cans. Car AP31K5544. WSI Anitha.",
+    "extraction": {
+      "fir_number": "VSP/EX/2024/0288",
+      "occurred_at": "2024-08-18T21:12:00",
+      "station": "Gopalapatnam Excise Outpost",
+      "district": "Visakhapatnam",
+      "accused": [
+        {
+          "name": "K. Lakshmi",
+          "aliases": [
+            "Lucky"
+          ],
+          "father_name": "K. Rao",
+          "age": 31,
+          "address": "Gopalapatnam",
+          "phone": "9000011111"
+        }
+      ],
+      "vehicles": [
+        {
+          "number": "AP31K5544",
+          "description": "car"
+        }
+      ],
+      "seizures": [
+        {
+          "item": "beer",
+          "quantity": 48,
+          "unit": "cans"
+        }
+      ],
+      "place_of_offence": "Gopalapatnam",
+      "sections": [
+        "34(a) AP Excise Act"
+      ],
+      "complainant_or_officer": "WSI Anitha"
+    }
+  },
+  {
+    "filename": "10-english-noise-gnt.jpg",
+    "ocr_text": "Very poor scan. FIR GNT/EX/2024/0501 is partly visible.\nAccused name unreadable. Some bottles. The rest of the page is noise.",
+    "extraction": {
+      "fir_number": "GNT/EX/2024/0501",
+      "occurred_at": null,
+      "station": null,
+      "district": "Guntur",
+      "accused": [],
+      "vehicles": [],
+      "seizures": [
+        {
+          "item": "bottles",
+          "quantity": null,
+          "unit": null
+        }
+      ],
+      "place_of_offence": null,
+      "sections": [],
+      "complainant_or_officer": null
+    }
+  },
+  {
+    "filename": "11-telugu-poor-vsp.jpg",
+    "ocr_text": "చదవలేని పేజీ. FIR VSP/EX/2024/0330 మాత్రమే కనిపించింది.\nమిగతా పాఠ్యం నీడ, గీతలు మరియు మసకతో పోయింది.",
+    "extraction": {
+      "fir_number": "VSP/EX/2024/0330",
+      "occurred_at": null,
+      "station": null,
+      "district": "విశాఖపట్నం",
+      "accused": [],
+      "vehicles": [],
+      "seizures": [],
+      "place_of_offence": null,
+      "sections": [],
+      "complainant_or_officer": null
+    }
+  },
+  {
+    "filename": "12-english-missing-date-gnt.pdf",
+    "ocr_text": "FIR GNT/EX/2024/0606. Date and station were left blank on the form.\nAccused B. Naresh alias Nari, father B. Raju, age 22, Mangalagiri, phone 9811112222.\nVehicle line is smudged. ID liquor 6 bottles. Mangalagiri bus stand. SI Rao.",
+    "extraction": {
+      "fir_number": "GNT/EX/2024/0606",
+      "occurred_at": null,
+      "station": null,
+      "district": "Guntur",
+      "accused": [
+        {
+          "name": "B. Naresh",
+          "aliases": [
+            "Nari"
+          ],
+          "father_name": "B. Raju",
+          "age": 22,
+          "address": "Mangalagiri",
+          "phone": "9811112222"
+        }
+      ],
+      "vehicles": [],
+      "seizures": [
+        {
+          "item": "ID liquor",
+          "quantity": 6,
+          "unit": "bottles"
+        }
+      ],
+      "place_of_offence": "Mangalagiri bus stand",
+      "sections": [
+        "34(a) AP Excise Act"
+      ],
+      "complainant_or_officer": "SI Rao"
+    }
+  }
+]

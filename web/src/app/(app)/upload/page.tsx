@@ -1,5 +1,5 @@
-import { PlaceholderPage } from "@/components/placeholder-page";
+import { DocumentUpload } from "@/components/document-upload";
 
 export default function UploadPage() {
-  return <PlaceholderPage titleKey="pages.upload.title" bodyKey="pages.upload.body" />;
+  return <DocumentUpload />;
 }

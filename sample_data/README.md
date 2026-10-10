@@ -1,5 +1,52 @@
-# Sample data
+# Practice FIRs
 
-Put future sample FIRs, diary notes, and scanned documents in this folder.
+Twelve fictional excise FIRs for the offline document pipeline. They are not real cases and not real people.
 
-Do not commit passwords, API keys, or real case files that contain personal data. Demo users are created by `python -m app.seed`, not by files here.
+`generate_firs.py` draws each page from the ground-truth fields, then writes:
+
+- `firs/*.pdf` and `firs/*.jpg` — the pages an officer uploads
+- `firs/*.json` — the ground truth for that page
+- `catalog.json` — the canned OCR text and canned extraction the mock providers return
+
+The mock text is deliberately worse than the ground truth: a misspelled name, a dropped phone, a wrong quantity, a blank that the mock fills in, or a page so damaged that only the FIR number survives. Do not treat `catalog.json` as the answer key.
+
+## How the pages were made
+
+Printed text uses Noto Sans and Noto Sans Telugu. The script downloads those fonts into `sample_data/fonts/` on the first run. That folder is not part of the app.
+
+This machine has no Telugu handwriting font, and Noto Sans Telugu is a print font. The pages are degraded prints, not handwriting. A phone photo of a handwritten Telugu FIR would be harder than these files.
+
+The photo samples add, on top of one another where the story asks for it:
+
+- a few degrees of rotation
+- a perspective warp, so the page is a skewed quadrilateral
+- a soft shadow that darkens one corner
+- speckle noise
+- a red EXCISE stamp over the accused line
+- JPEG compression, including two very poor scans saved at a low quality
+
+Regenerate from the repo root:
+
+```bash
+api/.venv/bin/pip install -e "./api[samples]"
+api/.venv/bin/python sample_data/generate_firs.py
+```
+
+The first run needs a network connection to fetch the fonts. After that, generation stays on this machine.
+
+## The twelve files
+
+| File | Language | What is messy |
+| --- | --- | --- |
+| `01-english-vsp.pdf` | English | Name spelled Ramessh; phone unreadable to the mock |
+| `02-telugu-gnt.pdf` | Telugu | Name run together; seizure unit missed |
+| `03-mixed-vsp.pdf` | Mixed | Alias line missed |
+| `04-english-warp-gnt.jpg` | English | Warp, shadow, rotation, JPEG; vehicle number misread |
+| `05-telugu-shadow-vsp.jpg` | Telugu | Shadow, noise, JPEG; 1.5 kg read as 15 |
+| `06-mixed-stamp-gnt.jpg` | Mixed | Stamp over the name, warp, JPEG |
+| `07-english-aliases-vsp.pdf` | English | One of two aliases smudged |
+| `08-telugu-missing-gnt.pdf` | Telugu | No phone and no vehicle; mock also drops the age |
+| `09-mixed-missing-sections-vsp.jpg` | Mixed | Sections blank on the page; mock invents one |
+| `10-english-noise-gnt.jpg` | English | Heavy blur, noise, warp, shadow, low-quality JPEG |
+| `11-telugu-poor-vsp.jpg` | Telugu | The poorest scan; stamp, blur, noise, JPEG |
+| `12-english-missing-date-gnt.pdf` | English | Date and station blank; mock also drops the vehicle |

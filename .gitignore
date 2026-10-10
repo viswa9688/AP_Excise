@@ -13,6 +13,7 @@ dist/
 coverage/
 data/uploads/*
 !data/uploads/.gitkeep
+sample_data/fonts/
 .DS_Store
 *.tsbuildinfo
 web/test-results/

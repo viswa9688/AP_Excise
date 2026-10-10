@@ -1,0 +1,38 @@
+{
+  "fir_number": "VSP/EX/2024/0201",
+  "occurred_at": "2024-05-19T23:05:00",
+  "station": "Visakhapatnam Excise Station",
+  "district": "Visakhapatnam",
+  "accused": [
+    {
+      "name": "Venkatesh",
+      "aliases": [
+        "వెంకటేష్",
+        "Venky"
+      ],
+      "father_name": "Narayana",
+      "age": 29,
+      "address": "Gajuwaka",
+      "phone": "9848099001"
+    }
+  ],
+  "vehicles": [
+    {
+      "number": "AP39R2201",
+      "description": "motorcycle"
+    }
+  ],
+  "seizures": [
+    {
+      "item": "arrack",
+      "quantity": 40,
+      "unit": "litres"
+    }
+  ],
+  "place_of_offence": "Pedagantyada",
+  "sections": [
+    "34(a) AP Excise Act",
+    "7-B"
+  ],
+  "complainant_or_officer": "ASI Ravi"
+}

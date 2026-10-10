@@ -10,7 +10,7 @@ from app.errors import APIError
 from app.models import District, Document, User, UserDistrict
 from app.providers.registry import build_providers
 from app.seed import require_dev
-from app.startup import INTERRUPTED_MESSAGE, mark_interrupted_documents
+from app.startup import INTERRUPTED_MESSAGE, QUEUED_ABANDONED_MESSAGE, mark_interrupted_documents
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
@@ -223,7 +223,10 @@ def test_startup_marks_running_documents_failed(db):
     assert running.error_message == INTERRUPTED_MESSAGE
     assert running.attempt_count == 1
     assert running.finished_at is not None
-    assert queued.processing_status == "queued"
+    assert queued.processing_status == "failed"
+    assert queued.error_message == QUEUED_ABANDONED_MESSAGE
+    assert queued.attempt_count == 0
+    assert queued.finished_at is not None
 
 
 def test_validation_error_shape(client):

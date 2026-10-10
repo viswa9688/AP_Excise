@@ -1,5 +1,6 @@
+import type { CaseSummary, DocumentDetail, DocumentSummary } from "@/lib/documents";
 import type { Preferences } from "@/lib/preferences";
-import type { User } from "@/lib/types";
+import type { District, User } from "@/lib/types";
 
 export class ApiError extends Error {
   constructor(
@@ -25,12 +26,14 @@ function apiUrl(): string {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers);
+  const isForm = typeof FormData !== "undefined" && options.body instanceof FormData;
+  if (!isForm && options.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
   const response = await fetch(`${apiUrl()}${path}`, {
     ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers ?? {}),
-    },
+    headers,
   });
   const body = (await response.json().catch(() => null)) as {
     error?: { code?: string };
@@ -51,6 +54,42 @@ export function login(email: string, password: string): Promise<TokenResponse> {
 export function currentUser(token: string): Promise<User> {
   return request<User>("/auth/me", {
     headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+function authHeaders(token: string): HeadersInit {
+  return { Authorization: `Bearer ${token}` };
+}
+
+export function listDistricts(token: string): Promise<District[]> {
+  return request<District[]>("/districts", { headers: authHeaders(token) });
+}
+
+export function listCases(token: string, districtId: string): Promise<CaseSummary[]> {
+  const query = new URLSearchParams({ district_id: districtId });
+  return request<CaseSummary[]>(`/cases?${query}`, { headers: authHeaders(token) });
+}
+
+export function listDocuments(token: string): Promise<DocumentSummary[]> {
+  return request<DocumentSummary[]>("/documents", { headers: authHeaders(token) });
+}
+
+export function getDocument(token: string, id: string): Promise<DocumentDetail> {
+  return request<DocumentDetail>(`/documents/${id}`, { headers: authHeaders(token) });
+}
+
+export function uploadDocument(token: string, body: FormData): Promise<DocumentDetail> {
+  return request<DocumentDetail>("/documents", {
+    method: "POST",
+    headers: authHeaders(token),
+    body,
+  });
+}
+
+export function retryDocument(token: string, id: string): Promise<DocumentDetail> {
+  return request<DocumentDetail>(`/documents/${id}/retry`, {
+    method: "POST",
+    headers: authHeaders(token),
   });
 }
 

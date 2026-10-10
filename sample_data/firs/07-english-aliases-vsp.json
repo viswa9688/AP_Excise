@@ -1,0 +1,37 @@
+{
+  "fir_number": "VSP/EX/2024/0255",
+  "occurred_at": "2024-07-21T22:00:00",
+  "station": "Anakapalle Excise Station",
+  "district": "Visakhapatnam",
+  "accused": [
+    {
+      "name": "Pothina Appala Naidu",
+      "aliases": [
+        "Appala",
+        "Pappu"
+      ],
+      "father_name": "Pothina Ramu",
+      "age": 36,
+      "address": "Anakapalle",
+      "phone": "9848112233"
+    }
+  ],
+  "vehicles": [
+    {
+      "number": "AP31TT7781",
+      "description": "tractor"
+    }
+  ],
+  "seizures": [
+    {
+      "item": "jaggery wash",
+      "quantity": 200,
+      "unit": "litres"
+    }
+  ],
+  "place_of_offence": "Anakapalle outskirts",
+  "sections": [
+    "34(a) AP Excise Act"
+  ],
+  "complainant_or_officer": "SI Devi"
+}

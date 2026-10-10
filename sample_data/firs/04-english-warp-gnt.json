@@ -1,0 +1,36 @@
+{
+  "fir_number": "GNT/EX/2024/0110",
+  "occurred_at": "2024-06-01T20:10:00",
+  "station": "Guntur Excise Station",
+  "district": "Guntur",
+  "accused": [
+    {
+      "name": "Suresh Kumar",
+      "aliases": [
+        "Suri"
+      ],
+      "father_name": "Anjaneyulu",
+      "age": 38,
+      "address": "Arundelpet, Guntur",
+      "phone": "9988776655"
+    }
+  ],
+  "vehicles": [
+    {
+      "number": "AP07BX9090",
+      "description": "goods van"
+    }
+  ],
+  "seizures": [
+    {
+      "item": "IMFL",
+      "quantity": 10,
+      "unit": "bottles"
+    }
+  ],
+  "place_of_offence": "Brodipet lane",
+  "sections": [
+    "34(a) AP Excise Act"
+  ],
+  "complainant_or_officer": "CI Naidu"
+}

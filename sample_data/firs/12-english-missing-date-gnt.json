@@ -1,0 +1,36 @@
+{
+  "fir_number": "GNT/EX/2024/0606",
+  "occurred_at": null,
+  "station": null,
+  "district": "Guntur",
+  "accused": [
+    {
+      "name": "B. Naresh",
+      "aliases": [
+        "Nari"
+      ],
+      "father_name": "B. Raju",
+      "age": 22,
+      "address": "Mangalagiri",
+      "phone": "9811112222"
+    }
+  ],
+  "vehicles": [
+    {
+      "number": "AP07Z1010",
+      "description": "bike"
+    }
+  ],
+  "seizures": [
+    {
+      "item": "ID liquor",
+      "quantity": 6,
+      "unit": "bottles"
+    }
+  ],
+  "place_of_offence": "Mangalagiri bus stand",
+  "sections": [
+    "34(a) AP Excise Act"
+  ],
+  "complainant_or_officer": "SI Rao"
+}

@@ -1,0 +1,31 @@
+{
+  "fir_number": "GNT/EX/2024/0419",
+  "occurred_at": "2024-08-09T17:30:00",
+  "station": "తెనాలి ఎక్సైజ్ స్టేషన్",
+  "district": "గుంటూరు",
+  "accused": [
+    {
+      "name": "రాజు",
+      "aliases": [
+        "రాజన్న"
+      ],
+      "father_name": "సాంబయ్య",
+      "age": 32,
+      "address": "తెనాలి",
+      "phone": null
+    }
+  ],
+  "vehicles": [],
+  "seizures": [
+    {
+      "item": "లిక్కర్",
+      "quantity": 8,
+      "unit": "సీసాలు"
+    }
+  ],
+  "place_of_offence": "తెనాలి బస్టాండ్",
+  "sections": [
+    "34(a)"
+  ],
+  "complainant_or_officer": "ASI కుమార్"
+}

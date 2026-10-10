@@ -1,0 +1,36 @@
+{
+  "fir_number": "GNT/EX/2024/0501",
+  "occurred_at": "2024-09-02T01:10:00",
+  "station": "Guntur Excise Station",
+  "district": "Guntur",
+  "accused": [
+    {
+      "name": "D. Venkata Rao",
+      "aliases": [
+        "Venkat"
+      ],
+      "father_name": "D. Subba Rao",
+      "age": 44,
+      "address": "Nallapadu, Guntur",
+      "phone": "9949001122"
+    }
+  ],
+  "vehicles": [
+    {
+      "number": "AP07M8080",
+      "description": "lorry"
+    }
+  ],
+  "seizures": [
+    {
+      "item": "illicit liquor",
+      "quantity": 120,
+      "unit": "bottles"
+    }
+  ],
+  "place_of_offence": "Nallapadu check post",
+  "sections": [
+    "34(a) AP Excise Act"
+  ],
+  "complainant_or_officer": "CI Farooq"
+}

@@ -102,6 +102,10 @@ class Document(Base):
             "processing_status IN ('queued', 'running', 'failed', 'done')",
             name="ck_documents_processing_status",
         ),
+        CheckConstraint(
+            "simulate_failure IS NULL OR simulate_failure IN ('ocr', 'extract')",
+            name="ck_documents_simulate_failure",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -119,11 +123,41 @@ class Document(Base):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT")
     )
     processing_status: Mapped[str] = mapped_column(Text, default="queued")
+    simulate_failure: Mapped[str | None] = mapped_column(Text, nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     attempt_count: Mapped[int] = mapped_column(Integer, default=0)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class DocumentStep(Base):
+    __tablename__ = "document_steps"
+    __table_args__ = (
+        UniqueConstraint("document_id", "attempt_number", "step", name="uq_document_steps_attempt"),
+        CheckConstraint("step IN ('ocr', 'extract')", name="ck_document_steps_step"),
+        CheckConstraint(
+            "status IN ('running', 'done', 'failed')",
+            name="ck_document_steps_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("documents.id", ondelete="RESTRICT")
+    )
+    attempt_number: Mapped[int] = mapped_column(Integer)
+    step: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    provider: Mapped[str] = mapped_column(Text)
+    model_name: Mapped[str] = mapped_column(Text, default="")
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    plain_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    raw_output: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    spans: Mapped[list] = mapped_column(JSONB, default=list)
 
 
 class AuditLog(Base):

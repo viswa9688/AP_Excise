@@ -1,0 +1,34 @@
+{
+  "fir_number": "VSP/EX/2024/0288",
+  "occurred_at": "2024-08-18T21:12:00",
+  "station": "Gopalapatnam Excise Outpost",
+  "district": "Visakhapatnam",
+  "accused": [
+    {
+      "name": "K. Lakshmi",
+      "aliases": [
+        "Lucky"
+      ],
+      "father_name": "K. Rao",
+      "age": 31,
+      "address": "Gopalapatnam",
+      "phone": "9000011111"
+    }
+  ],
+  "vehicles": [
+    {
+      "number": "AP31K5544",
+      "description": "car"
+    }
+  ],
+  "seizures": [
+    {
+      "item": "beer",
+      "quantity": 48,
+      "unit": "cans"
+    }
+  ],
+  "place_of_offence": "Gopalapatnam",
+  "sections": [],
+  "complainant_or_officer": "WSI Anitha"
+}

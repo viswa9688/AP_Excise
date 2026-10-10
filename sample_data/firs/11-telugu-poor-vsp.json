@@ -1,0 +1,36 @@
+{
+  "fir_number": "VSP/EX/2024/0330",
+  "occurred_at": "2024-09-15T20:40:00",
+  "station": "విశాఖపట్నం ఎక్సైజ్ స్టేషన్",
+  "district": "విశాఖపట్నం",
+  "accused": [
+    {
+      "name": "అప్పారావు",
+      "aliases": [
+        "అప్పు"
+      ],
+      "father_name": "సత్యం",
+      "age": 39,
+      "address": "గాజువాక",
+      "phone": "9866123400"
+    }
+  ],
+  "vehicles": [
+    {
+      "number": "AP31Z4545",
+      "description": "ఆటో"
+    }
+  ],
+  "seizures": [
+    {
+      "item": "అర్రాక్",
+      "quantity": 60,
+      "unit": "లీటర్లు"
+    }
+  ],
+  "place_of_offence": "గాజువాక కూడలి",
+  "sections": [
+    "34(a)"
+  ],
+  "complainant_or_officer": "SI రమేష్"
+}

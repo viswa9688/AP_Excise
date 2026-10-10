@@ -51,6 +51,12 @@ Demo accounts (dev seed only), password `Demo@12345`:
 - `supervisor@example.com` — supervisor, Visakhapatnam and Guntur
 - `admin@example.com` — admin, all districts
 
+## Documents
+
+Dev `.env` sets `OCR_PROVIDER=mock` and `LLM_PROVIDER=mock`. Sign in, open Upload, and choose a file from `sample_data/firs/`. The file is stored locally, then a fake OCR step and a fake extraction step run in the API process. No API key and no network call. A failed document can be retried from its page.
+
+The demo failure control on the upload form forces the next attempt to fail once, so the error and the retry button can be checked.
+
 ## Web
 
 ```bash
@@ -79,7 +85,7 @@ API tests migrate `ufir_test` themselves. They do not delete users or audit rows
 ```
 plans/          project plan
 docs/           how later features plug in
-sample_data/    future sample FIRs
+sample_data/    fictional practice FIRs and their ground truth
 scripts/        local database helper
 api/            FastAPI application
 web/            Next.js application

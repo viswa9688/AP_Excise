@@ -15,6 +15,9 @@ os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["JWT_SECRET"] = "test-secret-not-the-dev-default-32b"
 os.environ["LOGIN_RATE_LIMIT_PER_IP"] = "1000"
 os.environ["LOGIN_RATE_LIMIT_PER_EMAIL"] = "1000"
+os.environ["OCR_PROVIDER"] = "mock"
+os.environ["LLM_PROVIDER"] = "mock"
+os.environ["MOCK_STEP_DELAY_SECONDS"] = "0"
 
 import pytest
 from alembic import command
@@ -50,6 +53,7 @@ def db() -> Generator[Session, None, None]:
         yield session
     finally:
         session.rollback()
+        session.execute(text("DELETE FROM document_steps"))
         session.execute(text("DELETE FROM documents"))
         session.execute(text("DELETE FROM cases"))
         session.execute(text("DELETE FROM user_districts"))
