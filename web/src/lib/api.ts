@@ -1,4 +1,4 @@
-import type { CaseSummary, DocumentDetail, DocumentSummary } from "@/lib/documents";
+import type { CaseSummary, DocumentDetail, DocumentSummary, ProviderStatus } from "@/lib/documents";
 import type { Preferences } from "@/lib/preferences";
 import type { District, User } from "@/lib/types";
 
@@ -72,6 +72,10 @@ export function listCases(token: string, districtId: string): Promise<CaseSummar
 
 export function listDocuments(token: string): Promise<DocumentSummary[]> {
   return request<DocumentSummary[]>("/documents", { headers: authHeaders(token) });
+}
+
+export function providerStatus(token: string): Promise<ProviderStatus> {
+  return request<ProviderStatus>("/providers", { headers: authHeaders(token) });
 }
 
 export function getDocument(token: string, id: string): Promise<DocumentDetail> {

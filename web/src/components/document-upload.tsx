@@ -7,7 +7,14 @@ import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { ApiError, listCases, listDistricts, listDocuments, uploadDocument } from "@/lib/api";
+import {
+  ApiError,
+  listCases,
+  listDistricts,
+  listDocuments,
+  providerStatus,
+  uploadDocument,
+} from "@/lib/api";
 import { readToken } from "@/lib/auth-storage";
 import {
   districtLabel,
@@ -15,6 +22,7 @@ import {
   formatWhen,
   type CaseSummary,
   type DocumentSummary,
+  type ProviderStatus,
 } from "@/lib/documents";
 import type { District } from "@/lib/types";
 
@@ -28,6 +36,7 @@ export function DocumentUpload() {
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
   const [cases, setCases] = useState<CaseSummary[]>([]);
   const [districtId, setDistrictId] = useState("");
+  const [providers, setProviders] = useState<ProviderStatus | null>(null);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -38,13 +47,14 @@ export function DocumentUpload() {
       return;
     }
     let cancelled = false;
-    Promise.all([listDistricts(token), listDocuments(token)])
-      .then(([nextDistricts, nextDocuments]) => {
+    Promise.all([listDistricts(token), listDocuments(token), providerStatus(token)])
+      .then(([nextDistricts, nextDocuments, nextProviders]) => {
         if (cancelled) {
           return;
         }
         setDistricts(nextDistricts);
         setDocuments(nextDocuments);
+        setProviders(nextProviders);
         if (nextDistricts.length === 1) {
           const only = nextDistricts[0].id;
           setDistrictId(only);
@@ -112,7 +122,7 @@ export function DocumentUpload() {
   return (
     <>
       <h1 className="text-2xl font-semibold">{t("documents.title")}</h1>
-      <p className="mt-3 max-w-prose">{t("documents.intro")}</p>
+      {providers ? <ProviderCopy status={providers} /> : null}
       <form className="mt-6 grid max-w-xl gap-4" onSubmit={onSubmit}>
         <div className="grid gap-2">
           <Label htmlFor="file">{t("documents.file")}</Label>
@@ -217,6 +227,32 @@ export function DocumentUpload() {
       </table>
       {!loading && documents.length === 0 ? <p className="mt-4">{t("documents.empty")}</p> : null}
       {loading ? <p className="mt-4">{t("documents.loading")}</p> : null}
+    </>
+  );
+}
+
+function ProviderCopy({ status }: { status: ProviderStatus }) {
+  const { t } = useTranslation();
+  const external = status.ocr === "sarvam" || status.llm === "sarvam";
+  const ocrKey =
+    status.ocr_notice === "missing"
+      ? "documents.fallbackOcrMissing"
+      : status.ocr_notice === "unrecognised"
+        ? "documents.fallbackOcrUnknown"
+        : "";
+  const llmKey =
+    status.llm_notice === "missing"
+      ? "documents.fallbackLlmMissing"
+      : status.llm_notice === "unrecognised"
+        ? "documents.fallbackLlmUnknown"
+        : "";
+  return (
+    <>
+      <p className="mt-3 max-w-prose">
+        {external ? t("documents.externalNotice") : t("documents.intro")}
+      </p>
+      {ocrKey ? <p className="mt-3 max-w-prose">{t(ocrKey)}</p> : null}
+      {llmKey ? <p className="mt-3 max-w-prose">{t(llmKey)}</p> : null}
     </>
   );
 }

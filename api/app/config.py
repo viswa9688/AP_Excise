@@ -25,14 +25,15 @@ class Settings(BaseSettings):
     login_rate_limit_per_email: int = 10
     storage_backend: str = "local"
     storage_local_path: str = "data/uploads"
-    ocr_provider: str = "sarvam"
-    llm_provider: str = "sarvam"
+    ocr_provider: str = ""
+    llm_provider: str = ""
     embedding_provider: str = "sarvam"
     speech_provider: str = "sarvam"
     sarvam_api_key: str = ""
     sarvam_base_url: str = "https://api.sarvam.ai"
     sarvam_ocr_model: str = ""
     sarvam_llm_model: str = ""
+    sarvam_llm_max_tokens: int = 4096
     sarvam_embedding_model: str = ""
     sarvam_speech_model: str = ""
     max_upload_bytes: int = 15 * 1024 * 1024

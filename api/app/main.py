@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from app.config import assert_production_safe, get_settings
 from app.database import SessionLocal
 from app.errors import APIError, error_body
-from app.providers.registry import build_providers
+from app.providers.registry import resolve_providers
 from app.routers import auth, documents, health
 from app.startup import mark_interrupted_documents
 from app.storage.local import build_storage
@@ -19,7 +19,14 @@ async def lifespan(app: FastAPI):
     settings = get_settings()
     assert_production_safe(settings)
     app.state.storage = build_storage(settings)
-    app.state.providers = build_providers(settings)
+    resolved = resolve_providers(settings)
+    app.state.providers = resolved.providers
+    app.state.provider_status = {
+        "ocr": resolved.ocr,
+        "llm": resolved.llm,
+        "ocr_notice": resolved.ocr_notice,
+        "llm_notice": resolved.llm_notice,
+    }
     db = SessionLocal()
     try:
         mark_interrupted_documents(db)

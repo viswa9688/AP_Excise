@@ -261,11 +261,13 @@ def test_seed_refuses_production():
         require_dev(settings)
 
 
-def test_unknown_provider_is_rejected():
+def test_unknown_embedding_provider_is_rejected():
     settings = Settings(
         app_env="dev",
         database_url="postgresql+psycopg://ufir:ufir@localhost:5432/ufir_test",
-        ocr_provider="unknown-vendor",
+        ocr_provider="mock",
+        llm_provider="mock",
+        embedding_provider="unknown-vendor",
     )
     with pytest.raises(ValueError):
         build_providers(settings)

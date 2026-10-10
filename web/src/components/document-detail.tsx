@@ -8,11 +8,17 @@ import { Button } from "@/components/ui/button";
 import { ApiError, getDocument, retryDocument } from "@/lib/api";
 import { readToken } from "@/lib/auth-storage";
 import {
+  confidenceWord,
   districtLabel,
   documentError,
   documentMessage,
+  droppedCount,
+  extractedFields,
+  fieldLabel,
   formatWhen,
+  validationNote,
   type DocumentDetail,
+  type DocumentStep,
 } from "@/lib/documents";
 
 export function DocumentDetailView({ id }: { id: string }) {
@@ -162,7 +168,8 @@ export function DocumentDetailView({ id }: { id: string }) {
                     <pre className="mt-2 max-w-full whitespace-pre-wrap">{step.plain_text}</pre>
                   </>
                 ) : null}
-                {step.spans.length === 0 ? (
+                {step.step === "extract" ? <ExtractedTable step={step} /> : null}
+                {step.step === "ocr" && step.spans.length === 0 ? (
                   <p className="mt-2">{t("documents.noPositions")}</p>
                 ) : null}
               </li>
@@ -171,5 +178,78 @@ export function DocumentDetailView({ id }: { id: string }) {
         </>
       ) : null}
     </>
+  );
+}
+
+function ExtractedTable({ step }: { step: DocumentStep }) {
+  const { t } = useTranslation();
+  const fields = extractedFields(step);
+  const dropped = droppedCount(step);
+  if (fields.length === 0 && dropped === 0) {
+    return null;
+  }
+  return (
+    <div className="mt-4">
+      {fields.length > 0 ? (
+        <table className="w-full border-collapse text-left">
+          <caption className="sr-only">{t("documents.fieldsCaption")}</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="border-border border-b py-2 pr-3 font-semibold">
+                {t("documents.field")}
+              </th>
+              <th scope="col" className="border-border border-b py-2 pr-3 font-semibold">
+                {t("documents.value")}
+              </th>
+              <th scope="col" className="border-border border-b py-2 pr-3 font-semibold">
+                {t("documents.confidence")}
+              </th>
+              <th scope="col" className="border-border border-b py-2 font-semibold">
+                {t("documents.source")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {fields.map((field) => {
+              const word = confidenceWord(field.confidence);
+              const wordKey =
+                word === "high"
+                  ? "documents.confidenceHigh"
+                  : word === "medium"
+                    ? "documents.confidenceMedium"
+                    : "documents.confidenceLow";
+              return (
+                <tr key={field.path}>
+                  <th scope="row" className="border-border border-b py-2 pr-3 font-semibold">
+                    {fieldLabel(field.path, t)}
+                  </th>
+                  <td className="border-border border-b py-2 pr-3">
+                    <p>{field.value}</p>
+                    {field.normalised && field.normalised !== field.value ? (
+                      <p>
+                        {t("documents.normalised")}: {field.normalised}
+                      </p>
+                    ) : null}
+                    {field.transliteration ? (
+                      <p>
+                        {t("documents.machineGenerated")}: {field.transliteration}
+                      </p>
+                    ) : null}
+                    {field.validation === "flagged" && field.validation_note ? (
+                      <p>{validationNote(field.validation_note, t)}</p>
+                    ) : null}
+                  </td>
+                  <td className="border-border border-b py-2 pr-3">
+                    {t(wordKey)} ({field.confidence.toFixed(2)})
+                  </td>
+                  <td className="border-border border-b py-2">{field.source}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      ) : null}
+      {dropped > 0 ? <p className="mt-3">{t("documents.dropped", { count: dropped })}</p> : null}
+    </div>
   );
 }

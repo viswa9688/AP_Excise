@@ -15,7 +15,11 @@ class OcrProvider(Protocol):
 
 class LlmProvider(Protocol):
     def complete(
-        self, *, messages: list[dict[str, str]], model: str | None = None
+        self,
+        *,
+        messages: list[dict[str, str]],
+        model: str | None = None,
+        response_format: dict | None = None,
     ) -> ProviderResult: ...
 
 

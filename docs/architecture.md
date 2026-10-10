@@ -24,7 +24,9 @@ Document processing uses FastAPI `BackgroundTasks`. Those tasks run inside the A
 
 This runs only at process start. It is not a timer. A document uploaded after startup stays `queued` until its own task runs. One API process is assumed: a second process starting later would treat the first process's fresh queue as abandoned.
 
-There is no separate queue. Do not add Celery or Redis for this. OCR and extraction providers are selected by environment. `mock` returns canned text and never calls the network. `sarvam` stays unimplemented.
+There is no separate queue. Do not add Celery or Redis for this. OCR and the language model are chosen separately by environment. An empty or unrecognised `OCR_PROVIDER` or `LLM_PROVIDER` uses `mock`, and the upload screen says which setting was missing or unrecognised. `mock` returns canned text and never calls the network. `OCR_PROVIDER=sarvam` is the only way to select Sarvam OCR, and that call is still unimplemented. `LLM_PROVIDER=sarvam` calls Sarvam chat to fill FIR fields. The key, base URL, and model name come from the environment.
+
+Sarvam's chat docs (read 10 October 2026) describe strict `json_schema` output and token counts on a non-streaming response: `prompt_tokens`, `completion_tokens`, and `total_tokens`, plus optional cached and reasoning counts. This code asks for that and still checks the JSON locally. A live call has not confirmed that the gateway enforces the schema, which of `api-subscription-key` or `Authorization: Bearer` it accepts, or which published price is billed. The pricing page lists ₹15 / ₹5 / ₹60 per million tokens (input / cached input / output) for `sarvam-105b`. The 18 August 2026 changelog lists ₹29.28 / ₹10.98 / ₹73.20.
 
 ## Login limits
 

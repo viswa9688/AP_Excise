@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, UploadFile
 from sqlalchemy import false
 from sqlalchemy.orm import Session
 
@@ -12,7 +12,15 @@ from app.errors import APIError
 from app.files import validate_upload
 from app.models import Case, District, Document, DocumentStep, User
 from app.processing import process_document
-from app.schemas import CaseOut, DistrictOut, DocumentDetailOut, DocumentOut, DocumentStepOut
+from app.providers.registry import resolve_providers
+from app.schemas import (
+    CaseOut,
+    DistrictOut,
+    DocumentDetailOut,
+    DocumentOut,
+    DocumentStepOut,
+    ProviderStatusOut,
+)
 from app.storage.local import build_storage
 
 router = APIRouter(tags=["documents"])
@@ -40,6 +48,23 @@ def list_cases(
 ) -> list[Case]:
     assert_district_access(db, user, district_id)
     return db.query(Case).filter(Case.district_id == district_id).order_by(Case.fir_number).all()
+
+
+@router.get("/providers", response_model=ProviderStatusOut)
+def read_provider_status(
+    request: Request,
+    _user: User = Depends(get_current_user),
+) -> dict:
+    status = getattr(request.app.state, "provider_status", None)
+    if status is None:
+        resolved = resolve_providers(get_settings())
+        status = {
+            "ocr": resolved.ocr,
+            "llm": resolved.llm,
+            "ocr_notice": resolved.ocr_notice,
+            "llm_notice": resolved.llm_notice,
+        }
+    return status
 
 
 @router.get("/documents", response_model=list[DocumentOut])

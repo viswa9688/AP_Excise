@@ -90,3 +90,10 @@ class DocumentOut(BaseModel):
 
 class DocumentDetailOut(DocumentOut):
     steps: list[DocumentStepOut]
+
+
+class ProviderStatusOut(BaseModel):
+    ocr: Literal["mock", "sarvam"]
+    llm: Literal["mock", "sarvam"]
+    ocr_notice: Literal["missing", "unrecognised"] | None
+    llm_notice: Literal["missing", "unrecognised"] | None

@@ -49,7 +49,11 @@ class MockLlm:
         self.model = settings.mock_llm_model
 
     def complete(
-        self, *, messages: list[dict[str, str]], model: str | None = None
+        self,
+        *,
+        messages: list[dict[str, str]],
+        model: str | None = None,
+        response_format: dict | None = None,
     ) -> ProviderResult:
         filename = _filename_from_messages(messages)
         story = _story(filename) if filename else None

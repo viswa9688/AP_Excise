@@ -59,6 +59,16 @@ const ERROR_KEYS: Record<string, string> = {
   invalid_case: "documents.errors.invalidCase",
 };
 
+const VALIDATION_KEYS: Record<string, string> = {
+  "vehicle registration was not recognised": "documents.validation.vehicle",
+  "phone number was not recognised": "documents.validation.phone",
+  "date was not recognised": "documents.validation.date",
+  "unit was not recognised": "documents.validation.unit",
+  "quantity was not recognised": "documents.validation.quantity",
+  "age was not recognised": "documents.validation.age",
+  "section has no number": "documents.validation.section",
+};
+
 const MESSAGE_KEYS: Record<string, string> = {
   "This scan could not be read. Try a clearer image.": "documents.messages.scanUnreadable",
   "The text could not be turned into fields.": "documents.messages.extractFailed",
@@ -66,12 +76,23 @@ const MESSAGE_KEYS: Record<string, string> = {
   "Processing never started because the server restarted. Safe to retry.":
     "documents.messages.neverStarted",
   "The stored file could not be opened.": "documents.messages.fileMissing",
+  "The reading service is busy. Try again.": "documents.messages.serviceBusy",
+  "The reading service is not configured.": "documents.messages.notConfigured",
+  "The reading service rejected the key.": "documents.messages.keyRejected",
 };
 
 type Translate = (key: string) => string;
 
 export function documentError(code: string, t: Translate): string {
   return t(ERROR_KEYS[code] ?? "documents.errors.requestFailed");
+}
+
+export function validationNote(note: string | null | undefined, t: Translate): string {
+  if (!note) {
+    return "";
+  }
+  const key = VALIDATION_KEYS[note];
+  return key ? t(key) : note;
 }
 
 export function documentMessage(message: string | null, t: Translate): string {
@@ -84,6 +105,84 @@ export function documentMessage(message: string | null, t: Translate): string {
 
 export function districtLabel(district: District, language: string): string {
   return language.startsWith("te") ? district.name_te : district.name_en;
+}
+
+export type ExtractedField = {
+  path: string;
+  value: string;
+  confidence: number;
+  source: string;
+  normalised?: string | null;
+  validation?: string;
+  validation_note?: string | null;
+  transliteration?: string | null;
+};
+
+export type ProviderStatus = {
+  ocr: "mock" | "sarvam";
+  llm: "mock" | "sarvam";
+  ocr_notice: "missing" | "unrecognised" | null;
+  llm_notice: "missing" | "unrecognised" | null;
+};
+
+const FIELD_GROUPS: Record<string, string> = {
+  accused: "documents.fieldNames.accused",
+  vehicles: "documents.fieldNames.vehicle",
+  seizures: "documents.fieldNames.seizure",
+  sections: "documents.fieldNames.sectionGroup",
+};
+
+export function extractedFields(step: DocumentStep): ExtractedField[] {
+  const fields = step.raw_output?.fields;
+  if (!Array.isArray(fields)) {
+    return [];
+  }
+  return fields.filter((item): item is ExtractedField => {
+    if (!item || typeof item !== "object") {
+      return false;
+    }
+    const row = item as ExtractedField;
+    return (
+      typeof row.path === "string" &&
+      typeof row.value === "string" &&
+      typeof row.source === "string"
+    );
+  });
+}
+
+export function droppedCount(step: DocumentStep): number {
+  const dropped = step.raw_output?.dropped;
+  return Array.isArray(dropped) ? dropped.length : 0;
+}
+
+export function confidenceWord(value: number): "high" | "medium" | "low" {
+  if (value >= 0.8) {
+    return "high";
+  }
+  if (value >= 0.5) {
+    return "medium";
+  }
+  return "low";
+}
+
+export function fieldLabel(path: string, t: Translate): string {
+  const parts = path.split(".");
+  const leaf = [...parts].reverse().find((part) => !/^\d+$/.test(part)) ?? path;
+  const leafLabel = t(`documents.fieldNames.${leaf}`);
+  const group = FIELD_GROUPS[parts[0] ?? ""];
+  const index = parts[1];
+  if (group && index !== undefined && /^\d+$/.test(index)) {
+    const prefix = `${t(group)} ${Number(index) + 1}, ${leafLabel}`;
+    const aliasIndex = parts[3];
+    if (leaf === "aliases" && aliasIndex && /^\d+$/.test(aliasIndex)) {
+      return `${prefix} ${Number(aliasIndex) + 1}`;
+    }
+    return prefix;
+  }
+  if (parts[0] === "complainant") {
+    return `${t("documents.fieldNames.complainant")}, ${leafLabel}`;
+  }
+  return leafLabel;
 }
 
 export function formatWhen(value: string | null, language: string): string {

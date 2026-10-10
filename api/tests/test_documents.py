@@ -172,8 +172,14 @@ def test_upload_reaches_done_and_is_audited(client, db):
     assert steps["ocr"]["spans"] == []
     assert "Demo Rao" in steps["ocr"]["plain_text"]
     assert steps["extract"]["model_name"] == "mock-extract"
-    assert steps["extract"]["raw_output"]["fir_number"] == "VSP/EX/2099/0001"
-    assert steps["extract"]["raw_output"]["accused"][0]["phone"] is None
+    extracted = {item["path"]: item for item in steps["extract"]["raw_output"]["fields"]}
+    assert extracted["fir_number"]["value"] == "VSP/EX/2099/0001"
+    assert extracted["fir_number"]["source"] == "VSP/EX/2099/0001"
+    assert "accused.0.phone" not in extracted
+    dropped = [item["path"] for item in steps["extract"]["raw_output"]["dropped"]]
+    assert "accused.0.address" in dropped
+    assert steps["extract"]["raw_output"]["prompt_version"] == "extract-v1"
+    assert any(span["path"] == "fir_number" for span in steps["extract"]["spans"])
 
     actions = (
         db.execute(
@@ -204,6 +210,22 @@ def test_upload_reaches_done_and_is_audited(client, db):
     assert finished["attempt"] == 1
     assert "duration_ms" in finished
     assert "Demo Rao" not in str(finished)
+    extract_finished = db.execute(
+        text(
+            "SELECT detail FROM audit_log "
+            "WHERE entity_id = :id AND action = 'document.step_finished' "
+            "ORDER BY id DESC LIMIT 1"
+        ),
+        {"id": body["id"]},
+    ).scalar_one()
+    assert extract_finished["step"] == "extract"
+    assert extract_finished["provider"] == "mock"
+    assert extract_finished["model"] == "mock-extract"
+    assert extract_finished["prompt_version"] == "extract-v1"
+    assert extract_finished["prompt_tokens"] == 0
+    assert extract_finished["completion_tokens"] == 0
+    assert "untrusted_document" not in json.dumps(extract_finished)
+    assert "api-subscription-key" not in json.dumps(extract_finished)
 
 
 def test_forced_ocr_failure_can_be_retried(client, db):
@@ -394,5 +416,23 @@ def test_known_sample_text_differs_from_ground_truth(client, db):
     ocr = next(step for step in detail["steps"] if step["step"] == "ocr")
     extracted = next(step for step in detail["steps"] if step["step"] == "extract")
     assert "Ramessh" in ocr["plain_text"]
-    assert extracted["raw_output"]["accused"][0]["name"] == "Ramessh Babu"
-    assert extracted["spans"] == []
+    fields = {item["path"]: item for item in extracted["raw_output"]["fields"]}
+    assert fields["accused.0.name"]["value"] == "Ramessh Babu"
+    assert "accused.0.phone" not in fields
+    assert any(span["path"] == "accused.0.name" for span in extracted["spans"])
+
+
+def test_provider_status_requires_login(client, db):
+    anonymous = client.get("/providers")
+    assert anonymous.status_code == 401
+    district = _district(db)
+    officer = _user(db, role="officer", district=district)
+    db.commit()
+    token = _token(client, officer)
+    response = client.get("/providers", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body) == {"ocr", "llm", "ocr_notice", "llm_notice"}
+    assert body["ocr"] == "mock"
+    assert body["llm"] == "mock"
+    assert "sarvam_api" not in json.dumps(body)

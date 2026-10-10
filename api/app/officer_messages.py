@@ -1,0 +1,6 @@
+SCAN_UNREADABLE = "This scan could not be read. Try a clearer image."
+EXTRACT_FAILED = "The text could not be turned into fields."
+FILE_MISSING = "The stored file could not be opened."
+SERVICE_BUSY = "The reading service is busy. Try again."
+NOT_CONFIGURED = "The reading service is not configured."
+KEY_REJECTED = "The reading service rejected the key."

@@ -5,23 +5,35 @@ from uuid import UUID
 from app.audit.service import record
 from app.config import get_settings
 from app.database import SessionLocal
+from app.extract.errors import ExtractError
+from app.extract.service import extract_fields
 from app.models import Document, DocumentStep
-from app.providers.registry import build_providers
+from app.officer_messages import EXTRACT_FAILED, FILE_MISSING, SCAN_UNREADABLE
+from app.providers.registry import resolve_providers
+from app.providers.sarvam import SarvamCallError
+from app.redact import redact
 from app.storage.local import build_storage
 
-SCAN_UNREADABLE = "This scan could not be read. Try a clearer image."
-EXTRACT_FAILED = "The text could not be turned into fields."
-FILE_MISSING = "The stored file could not be opened."
+_AUDIT_KEYS = ("prompt_version", "prompt_tokens", "completion_tokens", "technical")
 
 
 class ProcessingError(Exception):
-    def __init__(self, message: str) -> None:
+    def __init__(
+        self,
+        message: str,
+        technical: str | None = None,
+        audit_extra: dict | None = None,
+    ) -> None:
         self.message = message
+        self.technical = technical
+        self.audit_extra = audit_extra or {}
+        self.stored = None
         super().__init__(message)
 
 
 def process_document(document_id: UUID, actor_user_id: UUID) -> None:
     settings = get_settings()
+    resolved = resolve_providers(settings)
     db = SessionLocal()
     try:
         document = db.get(Document, document_id)
@@ -38,14 +50,14 @@ def process_document(document_id: UUID, actor_user_id: UUID) -> None:
         db.commit()
         attempt = document.attempt_count
         try:
-            ocr_text = _run_step(
+            ocr_result = _run_step(
                 db,
                 document,
                 actor_user_id=actor_user_id,
                 attempt=attempt,
                 step="ocr",
-                provider_name=settings.ocr_provider,
-                model_name=_model_name(settings, "ocr"),
+                provider_name=resolved.ocr,
+                model_name=_model_name(resolved.ocr, settings, "ocr"),
                 forced=forced == "ocr",
                 forced_message=SCAN_UNREADABLE,
             )
@@ -55,11 +67,12 @@ def process_document(document_id: UUID, actor_user_id: UUID) -> None:
                 actor_user_id=actor_user_id,
                 attempt=attempt,
                 step="extract",
-                provider_name=settings.llm_provider,
-                model_name=_model_name(settings, "llm"),
+                provider_name=resolved.llm,
+                model_name=_model_name(resolved.llm, settings, "llm"),
                 forced=forced == "extract",
                 forced_message=EXTRACT_FAILED,
-                ocr_text=ocr_text,
+                ocr_text=ocr_result.text,
+                ocr_spans=ocr_result.spans,
             )
         except ProcessingError as exc:
             document.processing_status = "failed"
@@ -75,12 +88,12 @@ def process_document(document_id: UUID, actor_user_id: UUID) -> None:
         db.close()
 
 
-def _model_name(settings, kind: str) -> str:
+def _model_name(provider_name: str, settings, kind: str) -> str:
     if kind == "ocr":
-        if settings.ocr_provider == "mock":
+        if provider_name == "mock":
             return settings.mock_ocr_model
         return settings.sarvam_ocr_model or "unset"
-    if settings.llm_provider == "mock":
+    if provider_name == "mock":
         return settings.mock_llm_model
     return settings.sarvam_llm_model or "unset"
 
@@ -97,7 +110,8 @@ def _run_step(
     forced: bool,
     forced_message: str,
     ocr_text: str | None = None,
-) -> str:
+    ocr_spans: list[dict] | None = None,
+):
     settings = get_settings()
     started = datetime.now(UTC)
     clock = time.perf_counter()
@@ -128,10 +142,49 @@ def _run_step(
             time.sleep(settings.mock_step_delay_seconds)
         if forced:
             raise ProcessingError(forced_message)
-        text = _call_provider(settings, document, step, ocr_text)
+        text = _call_provider(settings, document, step, model_name, ocr_text, ocr_spans)
     except ProcessingError as exc:
-        _finish_failed(db, document, row, actor_user_id, clock, exc.message, step, attempt)
+        _finish_failed(
+            db,
+            document,
+            row,
+            actor_user_id,
+            clock,
+            exc.message,
+            step,
+            attempt,
+            technical=exc.technical,
+            audit_extra=exc.audit_extra,
+        )
         raise
+    except ExtractError as exc:
+        _finish_failed(
+            db,
+            document,
+            row,
+            actor_user_id,
+            clock,
+            exc.message,
+            step,
+            attempt,
+            technical=exc.technical,
+            audit_extra=exc.audit_extra,
+            stored=exc.stored,
+        )
+        raise ProcessingError(exc.message, technical=exc.technical) from exc
+    except SarvamCallError as exc:
+        _finish_failed(
+            db,
+            document,
+            row,
+            actor_user_id,
+            clock,
+            exc.officer_message,
+            step,
+            attempt,
+            technical=exc.technical,
+        )
+        raise ProcessingError(exc.officer_message, technical=exc.technical) from exc
     except Exception as exc:
         message = FILE_MISSING if step == "ocr" else EXTRACT_FAILED
         if str(exc):
@@ -156,32 +209,58 @@ def _run_step(
         step,
         attempt,
         duration_ms=row.duration_ms,
+        extra=_audit_extra_from_raw(text.raw),
     )
-    return text.text
+    return text
 
 
-def _call_provider(settings, document: Document, step: str, ocr_text: str | None):
-    providers = build_providers(settings)
+def _call_provider(settings, document: Document, step: str, model_name: str, ocr_text, ocr_spans):
+    resolved = resolve_providers(settings)
     if step == "ocr":
         path = build_storage(settings).path(document.storage_key)
         if not path.exists():
             raise ProcessingError(FILE_MISSING)
-        return providers.ocr.extract_text(file_path=str(path), language=None)
-    messages = [
-        {
-            "role": "user",
-            "content": f"filename: {document.filename}\n\n{ocr_text or ''}",
-        }
-    ]
-    return providers.llm.complete(messages=messages)
+        return resolved.providers.ocr.extract_text(file_path=str(path), language=None)
+
+    def chat(messages, response_format=None):
+        return resolved.providers.llm.complete(messages=messages, response_format=response_format)
+
+    return extract_fields(
+        ocr_text=ocr_text or "",
+        filename=document.filename,
+        chat=chat,
+        model_name=model_name,
+        ocr_spans=ocr_spans,
+    )
 
 
-def _finish_failed(db, document, row, actor_user_id, clock, message, step, attempt) -> None:
+def _finish_failed(
+    db,
+    document,
+    row,
+    actor_user_id,
+    clock,
+    message,
+    step,
+    attempt,
+    technical: str | None = None,
+    audit_extra: dict | None = None,
+    stored: dict | None = None,
+) -> None:
+    secret = get_settings().sarvam_api_key
+    cleaned = redact(technical, secret)[:2000] if technical else None
     row.status = "failed"
     row.error_message = message
     row.finished_at = datetime.now(UTC)
     row.duration_ms = _elapsed(clock)
+    if stored or cleaned:
+        row.raw_output = dict(stored or {})
+        if cleaned:
+            row.raw_output["technical"] = cleaned
     db.commit()
+    extra = dict(audit_extra or {})
+    if cleaned:
+        extra["technical"] = cleaned
     _audit(
         db,
         document,
@@ -193,11 +272,23 @@ def _finish_failed(db, document, row, actor_user_id, clock, message, step, attem
         attempt,
         duration_ms=row.duration_ms,
         error=message,
+        extra=extra,
     )
 
 
 def _elapsed(clock: float) -> int:
     return int((time.perf_counter() - clock) * 1000)
+
+
+def _audit_extra_from_raw(raw: dict) -> dict:
+    extra: dict = {}
+    if raw.get("prompt_version"):
+        extra["prompt_version"] = raw["prompt_version"]
+    usage = raw.get("usage") if isinstance(raw.get("usage"), dict) else {}
+    for key in ("prompt_tokens", "completion_tokens"):
+        if usage.get(key) is not None:
+            extra[key] = usage[key]
+    return extra
 
 
 def _audit(
@@ -211,6 +302,7 @@ def _audit(
     attempt: int,
     duration_ms: int | None = None,
     error: str | None = None,
+    extra: dict | None = None,
 ) -> None:
     detail: dict = {
         "provider": provider,
@@ -222,6 +314,9 @@ def _audit(
         detail["duration_ms"] = duration_ms
     if error is not None:
         detail["error"] = error
+    for key in _AUDIT_KEYS:
+        if extra and extra.get(key) is not None:
+            detail[key] = extra[key]
     record(
         db,
         actor_user_id=actor_user_id,

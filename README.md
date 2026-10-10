@@ -53,7 +53,9 @@ Demo accounts (dev seed only), password `Demo@12345`:
 
 ## Documents
 
-Dev `.env` sets `OCR_PROVIDER=mock` and `LLM_PROVIDER=mock`. Sign in, open Upload, and choose a file from `sample_data/firs/`. The file is stored locally, then a fake OCR step and a fake extraction step run in the API process. No API key and no network call. A failed document can be retried from its page.
+Dev `.env` sets `OCR_PROVIDER=mock` and `LLM_PROVIDER=mock`. Sign in, open Upload, and choose a file from `sample_data/firs/`. The file is stored locally, then a fake OCR step and a fake extraction step run in the API process. No API key and no network call. The document page lists each kept field with a confidence word, the number, and the source words. A failed document can be retried from its page.
+
+If either provider setting is missing or unrecognised, that side stays on mock and the upload page says so. `LLM_PROVIDER=sarvam` is the only way to send text to Sarvam chat. Set `SARVAM_API_KEY` and `SARVAM_LLM_MODEL` (for example `sarvam-105b`) in the environment. `OCR_PROVIDER=sarvam` still has no vision call. The upload page warns that a Sarvam selection sends the file to an outside service, so only the fictional samples should be uploaded.
 
 The demo failure control on the upload form forces the next attempt to fail once, so the error and the retry button can be checked.
 
