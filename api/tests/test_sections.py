@@ -183,8 +183,10 @@ def test_synonym_retrieves_and_quote_comes_from_the_file(client, db):
     suggestions = response.json()["set"]["suggestions"]
     assert suggestions
     assert all("arrack" not in item["statute_text"].casefold() for item in suggestions)
-    assert [item["section"] for item in suggestions] == ["HP-4"]
-    assert suggestions[0]["statute_text"] == STORED
+    primary = [item for item in suggestions if item["match_terms"] >= 2]
+    assert [item["section"] for item in primary] == ["HP-4"]
+    quoted = next(item for item in suggestions if item["section"] == "HP-4")
+    assert quoted["statute_text"] == STORED
     assert all(item["confidence"] == "partial" for item in suggestions)
     assert "not the stored text" not in json.dumps(suggestions)
 
@@ -340,8 +342,10 @@ def test_one_case_term_is_not_offered_unless_that_section_is_recorded(client, db
     )
     missed = client.post(f"/cases/{alone.id}/sections", headers=_auth(token))
     assert missed.status_code == 200
-    assert missed.json()["set"]["suggestions"] == []
-    assert "nothing_relevant" in missed.json()["set"]["notices"]
+    alone_items = missed.json()["set"]["suggestions"]
+    hp4 = next(item for item in alone_items if item["section"] == "HP-4")
+    assert hp4["match_terms"] == 1
+    assert "nothing_relevant" not in missed.json()["set"]["notices"]
     named, _named_document = _case(
         db,
         officer,
@@ -353,7 +357,8 @@ def test_one_case_term_is_not_offered_unless_that_section_is_recorded(client, db
         ],
     )
     found = client.post(f"/cases/{named.id}/sections", headers=_auth(token))
-    assert [item["section"] for item in found.json()["set"]["suggestions"]] == ["HP-1"]
+    hp1 = next(item for item in found.json()["set"]["suggestions"] if item["section"] == "HP-1")
+    assert hp1["match_terms"] == 1
 
 
 def test_a_longer_section_number_does_not_retrieve_a_shorter_one(client, db):

@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { HistoryStrip } from "@/components/history-strip";
 import { PeopleNav, PeopleNotices, ReasonList } from "@/components/people-shared";
 import { Button } from "@/components/ui/button";
-import { ApiError, getPerson, listPeople, postPeopleAction } from "@/lib/api";
+import { ApiError, getPerson, getPersonHistory, listPeople, postPeopleAction } from "@/lib/api";
 import { readToken } from "@/lib/auth-storage";
+import type { PersonHistory } from "@/lib/graph";
 import type { PeopleList, PersonDetail } from "@/lib/people";
 
 export function PersonScreen({ id }: { id: string }) {
@@ -95,6 +97,12 @@ export function PersonScreen({ id }: { id: string }) {
   return (
     <section className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">{[...names].join(", ") || t("people.personTitle")}</h1>
+      <p>
+        <Link href={`/people/${id}/network`} className="underline">
+          {t("people.network")}
+        </Link>
+      </p>
+      <PersonHistory id={id} />
       <PeopleNav />
       <PeopleNotices status={person.status} />
       {message ? <p tabIndex={-1}>{message}</p> : null}
@@ -217,4 +225,29 @@ export function PersonScreen({ id }: { id: string }) {
       </ul>
     </section>
   );
+}
+
+function PersonHistory({ id }: { id: string }) {
+  const [history, setHistory] = useState<PersonHistory | null>(null);
+  useEffect(() => {
+    const token = readToken();
+    if (!token) {
+      return;
+    }
+    let cancelled = false;
+    getPersonHistory(token, id)
+      .then((next) => {
+        if (!cancelled) {
+          setHistory(next);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+  if (!history) {
+    return null;
+  }
+  return <HistoryStrip history={history} />;
 }

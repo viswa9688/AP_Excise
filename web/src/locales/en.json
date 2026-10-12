@@ -126,6 +126,7 @@
       "partial": "Partial",
       "weak": "Weak",
       "weaker": "Show weaker matches",
+      "oneTerm": "Matched on one term only",
       "elements": "Elements",
       "shown": "Shown in the recorded facts",
       "notShown": "Not shown in the recorded facts",
@@ -251,7 +252,7 @@
     },
     "graph": {
       "title": "Graph",
-      "body": "The relationship graph will appear here."
+      "body": "Open a person and choose Network to see the phones, vehicles, and cases recorded with them."
     },
     "settings": {
       "title": "Settings",
@@ -511,6 +512,8 @@
     "autolinkOff": "Automatic linking is off. A person confirms every link.",
     "back": "Back to people",
     "personTitle": "Person",
+    "network": "Network",
+    "history": "Cases in date order",
     "why": "Why these cases are linked",
     "for": "Evidence for",
     "against": "Evidence against",
@@ -542,6 +545,47 @@
       "age_conflict": "Age gap is too large for the time between the cases",
       "address_overlap": "Address words overlap",
       "contradicts": "Another case already on this person contradicts this one"
+    }
+  },
+  "graph": {
+    "notice": "These connections are what the reviewed documents record. They are not proof of a relationship or of wrongdoing.",
+    "picture": "Network picture",
+    "textTitle": "Connections as text",
+    "empty": "No other connections are recorded.",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit",
+    "showMore": "Show more",
+    "omitted": "{{count}} more connections not shown",
+    "filters": "Show",
+    "phones": "Phones",
+    "vehicles": "Vehicles",
+    "cases": "Cases",
+    "possible": "Possible links",
+    "legend": "Legend",
+    "person": "Person",
+    "phone": "Phone number",
+    "vehicle": "Vehicle",
+    "case": "Case",
+    "possibleLine": "Possible link, not confirmed",
+    "widelyShared": "Widely shared",
+    "expand": "Show people who share this",
+    "mostConnected": "Most connected",
+    "connections": "{{count}} people reached through a shared phone or vehicle",
+    "selected": "Selected: {{label}}. {{reason}}",
+    "sources": "Reviewed documents",
+    "noSources": "No reviewed document you can open records this.",
+    "hidden_one": "Also recorded in {{count}} case in {{districts}}.",
+    "hidden_other": "Also recorded in {{count}} cases in {{districts}}.",
+    "unconfirmed": "Not confirmed",
+    "reasons": {
+      "uses_phone": "This phone number is recorded for this person.",
+      "uses_vehicle": "This vehicle is recorded for this person.",
+      "same_phone": "Same phone number recorded in two cases.",
+      "same_vehicle": "Same vehicle recorded in two cases.",
+      "appears_in": "This person is recorded in this case.",
+      "possible_same_person": "Possibly the same person. This link is not confirmed.",
+      "person": "This is the person at the centre of the network."
     }
   }
 }

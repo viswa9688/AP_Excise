@@ -10,6 +10,7 @@ from app.models import StatuteAct, StatuteProvision
 _WORD = re.compile(r"[A-Za-z0-9]{3,}")
 _DATE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
 OFFER_LIMIT = 3
+ONE_TERM_LIMIT = 3
 MIN_CASE_TERMS = 2
 
 
@@ -45,7 +46,7 @@ def search_provisions(
     facts: list[dict],
     *,
     limit: int = OFFER_LIMIT,
-) -> list[StatuteProvision]:
+) -> list[tuple[StatuteProvision, int]]:
     act_ids = [act.id for act in acts]
     if not act_ids:
         return []
@@ -67,7 +68,12 @@ def search_provisions(
     ]
     ranked = rank_provisions(candidates, facts, limit=limit)
     by_id = {str(row.id): row for row in rows}
-    return [by_id[item["id"]] for item, _hits in ranked if item["id"] in by_id]
+    found = []
+    for item, hits in ranked:
+        provision = by_id.get(item["id"])
+        if provision is not None:
+            found.append((provision, int(item.get("match_terms") or len(hits))))
+    return found
 
 
 def rank_provisions(
@@ -76,17 +82,27 @@ def rank_provisions(
     *,
     limit: int = OFFER_LIMIT,
 ) -> list[tuple[dict, list[dict]]]:
-    scored = []
+    primary = []
+    single = []
     for item in candidates:
         if item.get("subsection"):
             continue
         text = f"{item.get('heading') or ''} {item.get('body') or ''}"
         hits = term_hits(text, facts, item.get("synonyms") or [])
-        if not _offered(hits, str(item.get("section") or ""), facts):
-            continue
-        scored.append((len(hits), str(item.get("section") or ""), item, hits))
-    scored.sort(key=lambda row: (-row[0], row[1]))
-    return [(item, hits) for _count, _section, item, hits in scored[:limit]]
+        count = len(hits)
+        section = str(item.get("section") or "")
+        if count < MIN_CASE_TERMS and section_mentioned(section, facts):
+            count = 1
+        tagged = {**item, "match_terms": count}
+        row = (count, section, tagged, hits)
+        if count >= MIN_CASE_TERMS:
+            primary.append(row)
+        elif count == 1:
+            single.append(row)
+    primary.sort(key=lambda row: (-row[0], row[1]))
+    single.sort(key=lambda row: (-row[0], row[1]))
+    chosen = primary[:limit] + single[:ONE_TERM_LIMIT]
+    return [(item, hits) for _count, _section, item, hits in chosen]
 
 
 def term_hits(text: str, facts: list[dict], synonyms: list) -> list[dict]:
@@ -115,12 +131,6 @@ def term_hits(text: str, facts: list[dict], synonyms: list) -> list[dict]:
     return hits
 
 
-def _offered(hits: list[dict], section: str, facts: list[dict]) -> bool:
-    if len(hits) >= MIN_CASE_TERMS:
-        return True
-    return len(hits) >= 1 and section_mentioned(section, facts)
-
-
 def _covers(act: StatuteAct, day: date) -> bool:
     if day < act.commencement:
         return False
@@ -142,6 +152,8 @@ def _case_words(facts: list[dict]) -> list[str]:
 
 
 def section_mentioned(section: str, facts: list[dict]) -> bool:
+    if not section:
+        return False
     pattern = re.compile(rf"(?<![a-z0-9]){re.escape(section.casefold())}(?![a-z0-9])")
     for fact in facts:
         if fact.get("kind") != "section" or not fact.get("value"):

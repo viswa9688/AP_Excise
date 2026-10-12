@@ -172,7 +172,7 @@ export function CaseSections({
             <p>{t("cases.suggested.nothingRelevant")}</p>
           ) : null}
           <SuggestionList
-            items={current.suggestions.filter((item) => item.confidence !== "weak")}
+            items={current.suggestions.filter((item) => !weakerSuggestion(item))}
             facts={facts}
             language={language}
             stale={current.stale}
@@ -183,13 +183,13 @@ export function CaseSections({
             onDecide={(id, decision) => void onDecide(id, decision)}
             onShowFact={onShowFact}
           />
-          {current.suggestions.some((item) => item.confidence === "weak") ? (
+          {current.suggestions.some((item) => weakerSuggestion(item)) ? (
             <details>
               <summary className="w-fit cursor-pointer rounded-sm py-1 underline focus-visible:outline-2 focus-visible:outline-offset-2">
                 {t("cases.suggested.weaker")}
               </summary>
               <SuggestionList
-                items={current.suggestions.filter((item) => item.confidence === "weak")}
+                items={current.suggestions.filter((item) => weakerSuggestion(item))}
                 facts={facts}
                 language={language}
                 stale={current.stale}
@@ -398,6 +398,7 @@ function Suggestion({
       <p>
         {t("cases.suggested.confidence")}: {t(`cases.suggested.${item.confidence}`)}
       </p>
+      {item.match_terms === 1 ? <p>{t("cases.suggested.oneTerm")}</p> : null}
       {stale ? null : (
         <form
           className="mt-2 flex flex-col gap-2"
@@ -432,6 +433,10 @@ function Suggestion({
       )}
     </li>
   );
+}
+
+function weakerSuggestion(item: SectionSuggestionItem): boolean {
+  return item.confidence === "weak" || item.match_terms === 1;
 }
 
 function ElementIcon({ state }: { state: SectionElement["state"] }) {

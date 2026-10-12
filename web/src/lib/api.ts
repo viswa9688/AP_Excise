@@ -6,6 +6,7 @@ import type {
   StatuteCorpusView,
 } from "@/lib/cases";
 import type { CaseSummary, DocumentDetail, DocumentSummary, ProviderStatus } from "@/lib/documents";
+import type { PersonHistory, PersonNetwork } from "@/lib/graph";
 import type { PeopleList, PersonDetail, QueueList } from "@/lib/people";
 import type { Preferences } from "@/lib/preferences";
 import type { ReviewView } from "@/lib/review";
@@ -326,6 +327,26 @@ export function listPeople(token: string, query: string): Promise<PeopleList> {
 
 export function getPerson(token: string, id: string): Promise<PersonDetail> {
   return request<PersonDetail>(`/people/${id}`, { headers: authHeaders(token) });
+}
+
+export function getPersonHistory(token: string, id: string): Promise<PersonHistory> {
+  return request<PersonHistory>(`/people/${id}/history`, { headers: authHeaders(token) });
+}
+
+export function getPersonNetwork(
+  token: string,
+  id: string,
+  options: { limit?: number; expand?: string[] } = {},
+): Promise<PersonNetwork> {
+  const params = new URLSearchParams();
+  if (options.limit) {
+    params.set("limit", String(options.limit));
+  }
+  if (options.expand && options.expand.length > 0) {
+    params.set("expand", options.expand.join(","));
+  }
+  const suffix = params.toString() ? `?${params}` : "";
+  return request<PersonNetwork>(`/people/${id}/network${suffix}`, { headers: authHeaders(token) });
 }
 
 export function listPeopleQueue(token: string): Promise<QueueList> {

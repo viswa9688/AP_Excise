@@ -1,6 +1,6 @@
 # Current state
 
-Facts from the code, the test run on 10 October 2026, and `sample_data/reports/resolution.md` produced that day. Alembic revisions present: `0001_initial`, `0002_document_steps`, `0003_review`, `0004_resolution`, `0005_case_status`, `0006_case_summaries`, `0007_statutes`.
+Facts from the code, the test run on 12 October 2026, and `sample_data/reports/resolution.md`, `sections.md`, and `graph.md`. Alembic revisions present: `0001_initial`, `0002_document_steps`, `0003_review`, `0004_resolution`, `0005_case_status`, `0006_case_summaries`, `0007_statutes`, `0008_graph_indexes`.
 
 ## Features that exist
 
@@ -10,7 +10,8 @@ Facts from the code, the test run on 10 October 2026, and `sample_data/reports/r
 - Extraction: `mock` returns canned fields. `sarvam` calls chat completions. `sarvam-105b` uses `/v1/chat/completions`. The request sets `reasoning_effort` to null. Empty or unrecognised `LLM_PROVIDER` uses mock. An empty key or an empty model does not call the network.
 - Review of a finished document: correct, confirm, revert, add a row, remove a row, complete, and reopen. Retry is refused once review has started. Completing a review queues resolution of that document after commit.
 - Entity resolution of reviewed accused appearances: offline transliteration, a weighted scorer, a human queue, and People search, person, and queue screens. `RESOLUTION_AUTOLINK` defaults to false, so pairs that would auto-link wait on the queue. `TRANSLITERATION_PROVIDER=sarvam` stays on the offline transliterator and does not call the network.
-- Cases: list, create, edit, status, attach and detach documents, and one overview built from reviewed values. A case summary is a draft of cited sentences, checked locally, and approved by a supervisor or admin. Suggested sections are read from an admin-loaded statute corpus, checked locally against that text, and accepted, rejected, or marked as needing legal advice by anyone who can see the case. Home, Graph, and Settings are placeholder pages. The statute list is an admin page.
+- Cases: list, create, edit, status, attach and detach documents, and one overview built from reviewed values. A case summary is a draft of cited sentences, checked locally, and approved by a supervisor or admin. Suggested sections are read from an admin-loaded statute corpus, checked locally against that text, and accepted, rejected, or marked as needing legal advice by anyone who can see the case. One-term matches are kept and shown under weaker matches. Home and Settings are placeholder pages. The statute list is an admin page.
+- Person network: from a person, Network shows reviewed phones, vehicles, cases, and an unconfirmed possible-match link. The same facts are listed as text. History lists that person's cases by offence date on the person page and on the network page. The Graph page links to People when no person is selected.
 
 ## API endpoints
 
@@ -63,6 +64,8 @@ All routes except `GET /health` require a bearer token.
 - `POST /people/{person_id}/merge`
 - `POST /people/appearances/{appearance_id}/split`
 - `POST /people/decisions/{decision_id}/undo`
+- `GET /people/{person_id}/history`
+- `GET /people/{person_id}/network` (optional `limit`, `expand`)
 
 ## Environment variables
 
@@ -103,6 +106,10 @@ Defaults are the values in `api/app/config.py` when the variable is unset. The A
 | `RESOLUTION_AUTO_MIN` | `85` |
 | `RESOLUTION_REVIEW_MIN` | `45` |
 | `TRANSLITERATION_PROVIDER` | `offline` |
+| `GRAPH_NODE_CAP` | `40` |
+| `GRAPH_NODE_STEP` | `40` |
+| `GRAPH_DEPTH` | `2` |
+| `GRAPH_WIDELY_SHARED` | `5` |
 
 `APP_ENV=production` refuses to start when `JWT_SECRET` is empty or `dev-only-change-me`. The web app reads `NEXT_PUBLIC_API_URL` from `web/.env.local`. That name is not an API setting.
 
@@ -129,15 +136,15 @@ PostgreSQL database `ufir` for the app and `ufir_test` for tests. Tables:
 - `section_decisions`: append-only accept, reject, or needs-legal-advice, tied to a suggestion and a corpus version
 - `audit_log`: append-only action rows
 
-There is no embeddings table. The embedding and speech providers raise `NotImplementedError`. A provision is offered when two case terms match, or one term matches a section already on the case. The top three are sent to the model.
+There is no embeddings table and no graph table. The embedding and speech providers raise `NotImplementedError`. Migration `0008_graph_indexes` adds `appearances(status, person_id)` and `documents(case_id)`. The top three provisions with two or more case terms are offered, plus up to three that match on one term. One-term suggestions are shown under weaker matches. On 12 October 2026 the offline section evaluation, using the fictional Harbour Practice texts, recorded precision 0.52 and recall 1.00. The extra suggestions are listed in `sample_data/reports/sections.md`. The same day's network check passed 6 of 6 and is in `sample_data/reports/graph.md`.
 
 ## Tests
 
-On 11 October 2026, `pytest` in `api/` reported 95 passed. `vitest` in `web/` reported 6 passed (locale key parity, shell controls, copying a text selection into a new review row, and date display).
+On 12 October 2026, `pytest` in `api/` reported 106 passed. `vitest` in `web/` reported 7 passed (locale key parity, shell controls, copying a text selection into a new review row, date display, and the network text list).
 
 ## Known gaps and unverified
 
-- `sample_data/reports/` contains `resolution.md`, a mock `summary.md`, and a mock `sections.md`. `evaluate_ocr.py` and `evaluate_extraction.py` have not left a report there. The summary and section scripts were not run against live Sarvam. The section report uses the fictional Harbour Practice texts and does not claim legal accuracy.
+- `sample_data/reports/` contains `resolution.md`, a mock `summary.md`, a mock `sections.md`, and `graph.md`. `evaluate_ocr.py` and `evaluate_extraction.py` have not left a report there. The summary and section scripts were not run against live Sarvam. The section report uses the fictional Harbour Practice texts and does not claim legal accuracy. Recall is 1.00 because one-term matches are now offered. Precision is 0.52 because those extra sections are counted as wrong when the case expected a narrower set. The previous two-term run on 11 October 2026 was precision 0.92 and recall 0.69.
 - Real statute PDFs were not available. `python -m app.statutes.draft` extracts page text into a draft file and does not load it. Footnotes and amendment notes are not separated. The loader only stores checked text that splits on `Section <number> — <heading>` lines.
 - Sarvam's public API index on 10 October 2026 has no embeddings endpoint. `EMBEDDING_PROVIDER` stays unused for section search.
 - One uploaded file, `04-english-warp-gnt.jpg`, was sent to live Sarvam digitise and chat during development. The digitise JSON for that file had page text and no bounding boxes. The other eleven practice files were not scored against the live service in a saved report.
@@ -146,5 +153,5 @@ On 11 October 2026, `pytest` in `api/` reported 95 passed. `vitest` in `web/` re
 - The Sarvam transliteration HTTP API is not called. Embeddings and speech are not implemented.
 - People search, the queue, and a person page have no recorded browser pass for keyboard use, Telugu, a narrow width, or 200% zoom.
 - After the review control was changed to copy selected words into the new-row inputs, that path was covered by the web unit test. It was not clicked in a browser.
-- Home, Graph, and Settings render placeholder text. The case list, case page, Suggest sections, citation, Accept, and the admin statute page were not clicked in a browser in this pass. Hidden-district linked cases and hidden similar cases are covered by the API test.
+- Home and Settings render placeholder text. The Graph page links to People. The network picture was not clicked in a browser in this pass, including Telugu labels, high contrast, and 200% zoom. The case list, case page, Suggest sections, citation, Accept, and the admin statute page were not clicked in a browser in this pass. Hidden-district linked cases and hidden similar cases are covered by the API test.
 - The resolution report scores the offline scorer with automatic linking forced on. It does not open the People screens or the database.

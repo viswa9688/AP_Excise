@@ -142,6 +142,7 @@ export type SectionSuggestionItem = {
   elements: SectionElement[];
   considerations: string[];
   confidence: "strong" | "partial" | "weak";
+  match_terms?: number;
   translation: SectionTranslation | null;
 };
 

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.auth.permissions import get_current_user
 from app.database import get_db
 from app.models import User
+from app.graph.service import person_history, person_network
 from app.resolve.service import (
     confirm_link,
     get_person,
@@ -44,6 +45,26 @@ def get_people(
 @router.get("/people/queue")
 def get_queue(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
     return list_queue(db, user)
+
+
+@router.get("/people/{person_id}/history")
+def get_history(
+    person_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return person_history(db, user, person_id)
+
+
+@router.get("/people/{person_id}/network")
+def get_network(
+    person_id: uuid.UUID,
+    limit: int | None = None,
+    expand: str | None = None,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return person_network(db, user, person_id, limit=limit, expand=expand)
 
 
 @router.get("/people/{person_id}")

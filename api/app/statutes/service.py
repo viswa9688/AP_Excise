@@ -171,6 +171,7 @@ def generate_sections(
                 talk = chat or resolved.providers.llm.complete
                 raw, prompt, output, usage = _from_model(talk, facts, catalog)
             kept, dropped = settle(raw, facts, catalog)
+            _attach_match_terms(kept, catalog)
             if should_translate and kept:
                 try:
                     talk = chat or resolved.providers.llm.complete
@@ -473,9 +474,9 @@ def _similar(db: Session, user: User, case_id: uuid.UUID, facts: list[dict]) -> 
     }
 
 
-def _catalog(db: Session, provisions: list[StatuteProvision]) -> list[dict]:
+def _catalog(db: Session, provisions: list[tuple[StatuteProvision, int]]) -> list[dict]:
     catalog = []
-    for provision in provisions:
+    for provision, match_terms in provisions:
         act = db.get(StatuteAct, provision.act_id)
         if act is None:
             continue
@@ -489,9 +490,20 @@ def _catalog(db: Session, provisions: list[StatuteProvision]) -> list[dict]:
                 "body": provision.body,
                 "source": act.source,
                 "as_of": act.as_of.isoformat(),
+                "match_terms": match_terms,
             }
         )
     return catalog
+
+
+def _attach_match_terms(kept: list[dict], catalog: list[dict]) -> None:
+    counts = {
+        (item["short_name"].casefold(), item["section"].casefold()): item.get("match_terms", 0)
+        for item in catalog
+    }
+    for suggestion in kept:
+        key = (str(suggestion.get("act") or "").casefold(), str(suggestion.get("section") or "").casefold())
+        suggestion["match_terms"] = counts.get(key, 0)
 
 
 def _model_provisions(catalog: list[dict]) -> list[dict]:

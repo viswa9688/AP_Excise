@@ -58,7 +58,7 @@ The row stores the fact pack, its hash, the claims, the dropped claims, the prom
 
 ## Suggested sections
 
-`POST /cases/{case_id}/sections` reads the same overview fact pack as the summary. It does not read OCR text, extract output, or unreviewed documents. Linked cases stay out of the pack. Search compares seizure words (including quantity and unit), the place of offence, and section numbers already on the case with each provision. An admin synonym counts as the case word it expands. A provision is offered only when at least two distinct case terms match, or one term matches and that section is already on the case. Those provisions are ranked by how many case terms match, and only the top three are sent to the model. There is no embeddings call. Sarvam's public API index, read on 10 October 2026, lists speech, translation, chat, and document intelligence, and no embeddings endpoint.
+`POST /cases/{case_id}/sections` reads the same overview fact pack as the summary. It does not read OCR text, extract output, or unreviewed documents. Linked cases stay out of the pack. Search compares seizure words (including quantity and unit), the place of offence, and section numbers already on the case with each provision. An admin synonym counts as the case word it expands. The top three provisions with two or more case terms are offered first. Up to three more provisions that match on exactly one case term are offered as well, including a section already written on the case when it has fewer than two lexical hits. One-term suggestions are tagged and the case page shows them under weaker matches, including when the element check would otherwise call them strong or partial. Confidence stays based on elements. Those provisions are ranked by how many case terms match. There is no embeddings call. Sarvam's public API index, read on 10 October 2026, lists speech, translation, chat, and document intelligence, and no embeddings endpoint.
 
 An Act whose commencement is after the offence date, or whose repeal is on or before that date, is left out. A missing offence date keeps every loaded Act and adds the notice `act_undetermined`. Two Acts that both cover the date are both kept, with `act_choice`. Zero hits store an empty set and do not call the model. No loaded corpus returns `no_statutes` and stores nothing.
 
@@ -67,6 +67,18 @@ The wording on screen is the stored provision body. The model's passage is disca
 Anyone who can see the case can generate and decide. A decision is `accept`, `reject`, or `needs_legal_advice`, stored append-only against that suggestion, set, corpus, and fact-pack hash. Accept does not change the reviewed record or the case sections. A decision on a stale set returns 409 `out_of_date`. Accepted sections stay on the case after the facts or the corpus change, marked for a re-check. Similar past cases match a shared seizure item and an accepted section. Cases outside the caller's districts contribute a count and district names only.
 
 Statute text is loaded by an admin with `python -m app.statutes.load`. Each load is a new corpus. `python -m app.statutes.draft` writes a PDF extract beside the file and does not insert a corpus. `GET /statutes` is admin-only. Audit detail for generate, decide, failure, and load stores ids and counts, not statute text, reasons, or case sentences.
+
+## Person network
+
+`GET /people/{person_id}/history` and `GET /people/{person_id}/network` read active appearances on reviewed documents. Provisional, superseded, and unreviewed documents add nothing. A person with no appearance in a district the caller can access is 404, including when that person exists only in another district. Opening the network writes `people.network_open` with the person id and depth only.
+
+The neighbourhood is two hops by default: the person, a phone or vehicle, then another person. Each of those people's visible cases is attached and does not use a hop. Phones match on the last 10 digits after a leading 91 or 0 is dropped. Vehicles match with spaces and letter case removed. An open possible-match pair is one dashed link. A phone or vehicle they also share is not drawn between them, and that pair is left out of the connection count. A phone or vehicle used by five or more visible people stays on the picture, labelled widely shared, until the caller expands it. Hidden-district people are not counted toward that label. A co-user the caller cannot see is never a node. The visible person carries a count and district names only, and the shared number is omitted when every other user is hidden. The response keeps the nearest nodes first, up to `GRAPH_NODE_CAP`, and says how many connections were left out.
+
+The picture is Cytoscape in the browser, breadth-first from the focus person. The same facts are listed as text under the picture. The Graph page, with no person selected, links to People.
+
+`python -m app.resolve.load` also loads `sample_data/resolution/network.json` when `APP_ENV=dev`. That file does not change the resolution ground truth. Shared phones that the sample treats as different people are rejected in the queue. One pair stays queued.
+
+Indexes `appearances(status, person_id)` and `documents(case_id)` are migration `0008_graph_indexes`. There is no graph table.
 
 ## Login limits
 

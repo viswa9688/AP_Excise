@@ -248,7 +248,8 @@ def _retrieve(
     for item, hits in ranked:
         act = item["_act"]
         found.append(_catalog_row(act, item))
-        reasons[(act.short_name, item["section"])] = _why(hits)
+        count = int(item.get("match_terms") or len(hits) or 1)
+        reasons[(act.short_name, item["section"])] = f"matched on {count} term(s): {_why(hits)}"
     if not found and "nothing_relevant" not in notices:
         notices = [*notices, "nothing_relevant"]
     return found, notices, reasons

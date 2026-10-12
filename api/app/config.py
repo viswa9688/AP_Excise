@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     resolution_auto_min: int = 85
     resolution_review_min: int = 45
     transliteration_provider: str = "offline"
+    graph_node_cap: int = 40
+    graph_node_step: int = 40
+    graph_depth: int = 2
+    graph_widely_shared: int = 5
 
     @property
     def cors_origin_list(self) -> list[str]:
