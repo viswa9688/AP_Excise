@@ -62,10 +62,12 @@ def _hidden_district() -> dict:
     graph = _graph("a", rows, cases)
     dumped = str(graph)
     focus = next(node for node in graph["nodes"] if node["id"] == "person:a")
+    phone = next(node for node in graph["nodes"] if node["kind"] == "phone")
     ok = (
         "S. Babu" not in dumped
         and "NET-31" not in dumped
-        and "7012345678" not in dumped
+        and phone["id"] == "phone:7012345678"
+        and phone["reason"] == "uses_phone"
         and focus["hidden"]["count"] == 1
         and focus["hidden"]["districts"][0]["name_en"] == "Guntur"
         and _graph("secret", rows, cases) is None

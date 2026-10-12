@@ -356,6 +356,41 @@ def test_officer_cannot_see_other_district_facts(db: Session, client: TestClient
     assert len(found.json()["people"]) == 1
     queue = client.get("/people/queue", headers={"Authorization": f"Bearer {token}"})
     assert queue.status_code == 200
+    db.add(
+        ResolutionDecision(
+            kind="reject",
+            score=-40,
+            reason_codes=["father_conflict"],
+            against_codes=[],
+            pair=[],
+            moved=[],
+            left_appearance_id=left.id,
+            right_appearance_id=right.id,
+            actor_user_id=admin.id,
+        )
+    )
+    db.commit()
+    decided = client.get(f"/people/{person_id}", headers=headers)
+    history = next(item for item in decided.json()["decisions"] if item["kind"] == "reject")
+    assert history["kind"] == "reject"
+    assert history["score"] is None
+    assert history["left"] == {"hidden": False, "name": "Visible Rao"}
+    assert history["right"] == {"hidden": True}
+    assert history["actor_name"] == "admin"
+    assert history["created_at"]
+    assert "9222222222" not in json.dumps(decided.json())
+    admin_token = _token(client, admin)
+    admin_history = next(
+        item
+        for item in client.get(
+            f"/people/{person_id}",
+            headers={"Authorization": f"Bearer {admin_token}"},
+        ).json()["decisions"]
+        if item["kind"] == "reject"
+    )
+    assert admin_history["score"] == -40
+    assert admin_history["right"]["hidden"] is False
+    assert admin_history["right"]["name"] == "Visible Rao"
 
 
 def test_officer_cannot_confirm_across_districts(db: Session, client: TestClient) -> None:

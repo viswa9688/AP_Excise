@@ -5,7 +5,13 @@ import { useTranslation } from "react-i18next";
 
 import type { PeopleStatus } from "@/lib/people";
 
-export function PeopleNotices({ status }: { status: PeopleStatus | null }) {
+export function PeopleNotices({
+  status,
+  showMachine = true,
+}: {
+  status: PeopleStatus | null;
+  showMachine?: boolean;
+}) {
   const { t } = useTranslation();
   if (!status) {
     return null;
@@ -13,9 +19,9 @@ export function PeopleNotices({ status }: { status: PeopleStatus | null }) {
   return (
     <div className="flex flex-col gap-2">
       {status.autolink ? null : <p>{t("people.autolinkOff")}</p>}
-      <p>{t("people.machine")}</p>
+      {showMachine ? <p>{t("people.machine")}</p> : null}
       {status.include_unreviewed ? <p>{t("people.unreviewed")}</p> : null}
-      {status.transliteration_notice ? <p>{status.transliteration_notice}</p> : null}
+      {showMachine && status.transliteration_notice ? <p>{status.transliteration_notice}</p> : null}
     </div>
   );
 }

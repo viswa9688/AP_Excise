@@ -10,8 +10,10 @@ import { PeopleNav, PeopleNotices, ReasonList } from "@/components/people-shared
 import { Button } from "@/components/ui/button";
 import { ApiError, getPerson, getPersonHistory, listPeople, postPeopleAction } from "@/lib/api";
 import { readToken } from "@/lib/auth-storage";
+import { formatWhen } from "@/lib/dates";
 import type { PersonHistory } from "@/lib/graph";
-import type { PeopleList, PersonDetail } from "@/lib/people";
+import { formatPhone, formatVehicle } from "@/lib/identifiers";
+import type { PeopleList, PersonAppearance, PersonDecision, PersonDetail } from "@/lib/people";
 
 export function PersonScreen({ id }: { id: string }) {
   const { t } = useTranslation();
@@ -86,10 +88,10 @@ export function PersonScreen({ id }: { id: string }) {
       names.add(name);
     }
     for (const phone of appearance.facts.phones ?? []) {
-      phones.add(phone);
+      phones.add(formatPhone(phone));
     }
     for (const vehicle of appearance.facts.vehicles ?? []) {
-      vehicles.add(vehicle);
+      vehicles.add(formatVehicle(vehicle));
     }
   }
   const choices = (others?.people ?? []).filter((item) => item.id !== person.id);
@@ -104,7 +106,7 @@ export function PersonScreen({ id }: { id: string }) {
       </p>
       <PersonHistory id={id} />
       <PeopleNav />
-      <PeopleNotices status={person.status} />
+      <PeopleNotices status={person.status} showMachine={hasTeluguName(person.appearances)} />
       {message ? <p tabIndex={-1}>{message}</p> : null}
       {error ? <p role="alert">{error}</p> : null}
       <h2 className="text-xl font-semibold">{t("people.names")}</h2>
@@ -132,6 +134,13 @@ export function PersonScreen({ id }: { id: string }) {
         {person.appearances.map((appearance) => (
           <li key={appearance.id} className="rounded-md border border-border p-3">
             <p>{appearance.facts.names?.join(", ")}</p>
+            {appearance.case_id && appearance.fir_number ? (
+              <p>
+                <Link href={`/cases/${appearance.case_id}`} className="underline">
+                  {appearance.fir_number}
+                </Link>
+              </p>
+            ) : null}
             <p>
               {appearance.district}
               {appearance.facts.father ? ` · ${appearance.facts.father}` : ""}
@@ -161,17 +170,21 @@ export function PersonScreen({ id }: { id: string }) {
           })}
         </p>
       ) : null}
-      <h2 className="text-xl font-semibold">{t("people.why")}</h2>
-      {person.link_reasons.length === 0 ? <p>{t("people.noReasons")}</p> : null}
-      <ul className="flex list-none flex-col gap-3 p-0">
-        {person.link_reasons.map((reason) => (
-          <li key={`${reason.left_id}-${reason.right_id}`} className="flex flex-col gap-2">
-            <p>{t("people.score", { score: reason.score })}</p>
-            <ReasonList codes={reason.reasons_for} label={t("people.for")} />
-            <ReasonList codes={reason.reasons_against} label={t("people.against")} />
-          </li>
-        ))}
-      </ul>
+      {person.appearances.length > 1 ? (
+        <div className="flex flex-col gap-3">
+          <h2 className="text-xl font-semibold">{t("people.why")}</h2>
+          {person.link_reasons.length === 0 ? <p>{t("people.noReasons")}</p> : null}
+          <ul className="flex list-none flex-col gap-3 p-0">
+            {person.link_reasons.map((reason) => (
+              <li key={`${reason.left_id}-${reason.right_id}`} className="flex flex-col gap-2">
+                <p>{t("people.score", { score: reason.score })}</p>
+                <ReasonList codes={reason.reasons_for} label={t("people.for")} />
+                <ReasonList codes={reason.reasons_against} label={t("people.against")} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {person.can_merge && choices.length > 0 ? (
         <form
           className="flex flex-col gap-3 sm:flex-row sm:items-end"
@@ -202,29 +215,70 @@ export function PersonScreen({ id }: { id: string }) {
           </Button>
         </form>
       ) : null}
-      <h2 className="text-xl font-semibold">{t("people.decision")}</h2>
-      <ul className="flex list-none flex-col gap-2 p-0">
-        {person.decisions.map((decision) => (
-          <li key={decision.id}>
-            <span>
-              {decision.kind}
-              {decision.score != null ? ` · ${t("people.score", { score: decision.score })}` : ""}
-            </span>
-            {decision.can_undo ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="ms-3 h-11 min-h-11 px-4"
-                onClick={() => run(`/people/decisions/${decision.id}/undo`)}
-              >
-                {t("people.undo")}
-              </Button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      {person.decisions.length > 0 ? (
+        <details>
+          <summary className="w-fit cursor-pointer rounded-sm py-1 text-xl font-semibold underline focus-visible:outline-2 focus-visible:outline-offset-2">
+            {t("people.decisionHistory")}
+          </summary>
+          <ul className="mt-3 flex list-none flex-col gap-3 p-0">
+            {person.decisions.map((decision) => (
+              <li key={decision.id}>
+                <DecisionText decision={decision} />
+                {decision.can_undo ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-2 h-11 min-h-11 px-4"
+                    onClick={() => run(`/people/decisions/${decision.id}/undo`)}
+                  >
+                    {t("people.undo")}
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </section>
   );
+}
+
+function DecisionText({ decision }: { decision: PersonDecision }) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.language.startsWith("te") ? "te" : "en";
+  const kind = t(`people.decisionKinds.${decision.kind}`, { defaultValue: decision.kind });
+  const left = sideLabel(decision.left, t);
+  const right = decision.right ? sideLabel(decision.right, t) : "";
+  const when = formatWhen(decision.created_at, language);
+  return (
+    <p>
+      {right
+        ? t("people.decisionBetween", { decision: kind, left, right })
+        : t("people.decisionOne", { decision: kind, left })}{" "}
+      {t("people.decisionMeta", { when, actor: decision.actor_name })}
+    </p>
+  );
+}
+
+function sideLabel(
+  side: PersonDecision["left"],
+  t: (key: string) => string,
+): string {
+  if (!side || side.hidden) {
+    return t("people.otherDistrict");
+  }
+  return side.name || t("people.otherDistrict");
+}
+
+function hasTeluguName(appearances: PersonAppearance[]): boolean {
+  const text = appearances
+    .flatMap((appearance) => [
+      ...(appearance.facts.names ?? []),
+      ...(appearance.facts.aliases ?? []),
+      appearance.facts.father ?? "",
+    ])
+    .join(" ");
+  return /[\u0C00-\u0C7F]/.test(text);
 }
 
 function PersonHistory({ id }: { id: string }) {

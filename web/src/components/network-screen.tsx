@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError, getPersonNetwork } from "@/lib/api";
 import { readToken } from "@/lib/auth-storage";
 import type { GraphEdge, GraphNode, PersonNetwork } from "@/lib/graph";
+import { formatPhone, formatVehicle } from "@/lib/identifiers";
 
 const NetworkCanvas = dynamic(
   () => import("@/components/network-canvas").then((mod) => mod.NetworkCanvas),
@@ -82,7 +83,7 @@ export function NetworkScreen({ id }: { id: string }) {
     return ids;
   }, [showCases, showPhones, showPossible, showVehicles, view]);
 
-  const nodes = view?.nodes ?? [];
+  const nodes = displayNodes(view?.nodes ?? []);
   const edges = view?.edges ?? [];
   const focus = nodes.find((node) => node.distance === 0);
   const currentNode = nodes.find((node) => node.id === selected);
@@ -305,6 +306,18 @@ function TextView({
       </ul>
     </section>
   );
+}
+
+function displayNodes(nodes: GraphNode[]): GraphNode[] {
+  return nodes.map((node) => ({
+    ...node,
+    label:
+      node.kind === "phone"
+        ? formatPhone(node.label)
+        : node.kind === "vehicle"
+          ? formatVehicle(node.label)
+          : node.label,
+  }));
 }
 
 function nodeLabel(nodes: GraphNode[], id: string): string {

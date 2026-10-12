@@ -33,6 +33,7 @@ export type PersonAppearance = {
   id: string;
   document_id: string;
   case_id: string | null;
+  fir_number: string | null;
   accused_path: string;
   district: string;
   facts: AppearanceFacts;
@@ -46,12 +47,21 @@ export type LinkReason = {
   reasons_against: string[];
 };
 
+export type DecisionSide = {
+  hidden: boolean;
+  name?: string;
+};
+
 export type PersonDecision = {
   id: string;
   kind: string;
   score: number | null;
   reason_codes: string[];
   can_undo: boolean;
+  left: DecisionSide | null;
+  right: DecisionSide | null;
+  created_at: string | null;
+  actor_name: string;
 };
 
 export type PersonDetail = {

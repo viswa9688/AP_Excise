@@ -7,6 +7,7 @@ import { PeopleNav, PeopleNotices, ReasonList } from "@/components/people-shared
 import { Button } from "@/components/ui/button";
 import { listPeopleQueue, postPeopleAction } from "@/lib/api";
 import { readToken } from "@/lib/auth-storage";
+import { formatPhone, formatVehicle } from "@/lib/identifiers";
 import type { QueueItem, QueueList, QueueSide } from "@/lib/people";
 
 function Side({ side }: { side: QueueSide }) {
@@ -26,10 +27,10 @@ function Side({ side }: { side: QueueSide }) {
       {facts.father ? <p>{facts.father}</p> : null}
       {facts.age != null ? <p>{facts.age}</p> : null}
       {(facts.phones ?? []).map((phone) => (
-        <p key={phone}>{phone}</p>
+        <p key={phone}>{formatPhone(phone)}</p>
       ))}
       {(facts.vehicles ?? []).map((vehicle) => (
-        <p key={vehicle}>{vehicle}</p>
+        <p key={vehicle}>{formatVehicle(vehicle)}</p>
       ))}
       {facts.address ? <p>{facts.address}</p> : null}
       {side.accused_path ? <p>{side.accused_path}</p> : null}

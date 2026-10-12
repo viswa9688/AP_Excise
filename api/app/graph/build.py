@@ -127,7 +127,7 @@ def _walk_identifiers(
     include_others: bool,
 ) -> None:
     for kind, index in (("phone", phones), ("vehicle", vehicles)):
-        for key in _keys_for(focus, by_person, kind):
+        for key in _visible_keys_for(focus, by_person, kind, allowed):
             users = index[key]
             visible = _visible_users(users, by_person, allowed)
             others = [
@@ -135,13 +135,15 @@ def _walk_identifiers(
                 for person in visible
                 if person != focus and frozenset((focus, person)) not in pairs
             ]
-            hidden_only = [person for person in users if person not in visible]
             partners_here = [
                 person
                 for person in visible
                 if person != focus and frozenset((focus, person)) in pairs
             ]
-            if not others and (hidden_only or partners_here):
+            # A number recorded on the focus person's own visible case stays on the
+            # picture. A hidden-district co-user is not drawn. An open possible
+            # match still suppresses the shared number.
+            if not others and partners_here:
                 continue
             node_id = f"{kind}:{key}"
             collapsed = (kind, key) in wide and node_id not in expand
@@ -395,6 +397,20 @@ def _case_node(case, distance) -> dict:
         "district_name_te": case["district_name_te"],
         "hidden": {"count": 0, "districts": []},
     }
+
+
+def _visible_keys_for(person_id, by_person, kind, allowed) -> set[str]:
+    found = set()
+    field = "phones" if kind == "phone" else "vehicles"
+    normalise = phone_key if kind == "phone" else vehicle_key
+    for row in by_person[person_id]:
+        if not _allowed(allowed, row["district_id"]):
+            continue
+        for value in row.get(field) or []:
+            key = normalise(str(value))
+            if key:
+                found.add(key)
+    return found
 
 
 def _keys_for(person_id, by_person, kind) -> set[str]:

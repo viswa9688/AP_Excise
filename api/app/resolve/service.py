@@ -12,7 +12,7 @@ from app.auth.permissions import assigned_district_ids
 from app.config import get_settings
 from app.database import SessionLocal
 from app.errors import APIError
-from app.models import Appearance, District, Document, Person, ResolutionDecision, User
+from app.models import Appearance, Case, District, Document, Person, ResolutionDecision, User
 from app.resolve.score import Judgement, Thresholds, choose_person, judge_person, score_pair
 
 _lock = threading.Lock()
@@ -162,7 +162,13 @@ def get_person(db: Session, user: User, person_id: uuid.UUID) -> dict:
         .filter(Document.id.in_([row.document_id for row in visible]))
         .all()
     }
-    shown = [_public_appearance(row, districts, documents) for row in visible]
+    case_ids = [document.case_id for document in documents.values() if document.case_id]
+    cases = (
+        {case.id: case for case in db.query(Case).filter(Case.id.in_(case_ids)).all()}
+        if case_ids
+        else {}
+    )
+    shown = [_public_appearance(row, districts, documents, cases) for row in visible]
     reasons = _visible_reasons(visible)
     hidden_districts = sorted(
         {districts[row.district_id].name_en for row in hidden if row.district_id in districts}
@@ -864,13 +870,17 @@ def _matches(rows: list[Appearance], needle: str) -> bool:
     return False
 
 
-def _public_appearance(row: Appearance, districts, documents) -> dict:
+def _public_appearance(row: Appearance, districts, documents, cases) -> dict:
     document = documents.get(row.document_id)
     district = districts.get(row.district_id)
+    case = None
+    if document is not None and document.case_id:
+        case = cases.get(document.case_id)
     return {
         "id": str(row.id),
         "document_id": str(row.document_id),
         "case_id": str(document.case_id) if document is not None and document.case_id else None,
+        "fir_number": None if case is None else case.fir_number,
         "accused_path": row.accused_path,
         "district": district.name_en if district is not None else "",
         "facts": row.facts,
@@ -938,13 +948,31 @@ def _person_decisions(db: Session, user: User, rows: list[Appearance]) -> list[d
                 appearance = db.get(Appearance, uuid.UUID(item["appearance_id"]))
                 if appearance is None or not _allowed(scope, appearance.district_id):
                     can_undo = False
+        score = decision.score
+        if user.role == "officer" and score is not None and score < 0:
+            score = None
+        actor = db.get(User, decision.actor_user_id) if decision.actor_user_id else None
         found.append(
             {
                 "id": str(decision.id),
                 "kind": decision.kind,
-                "score": decision.score,
+                "score": score,
                 "reason_codes": list(decision.reason_codes or []),
                 "can_undo": can_undo,
+                "left": _decision_side(db, decision.left_appearance_id, scope),
+                "right": _decision_side(db, decision.right_appearance_id, scope),
+                "created_at": None if decision.created_at is None else decision.created_at.isoformat(),
+                "actor_name": "" if actor is None else actor.full_name,
             }
         )
     return found
+
+
+def _decision_side(db: Session, appearance_id: uuid.UUID | None, scope) -> dict | None:
+    if appearance_id is None:
+        return None
+    appearance = db.get(Appearance, appearance_id)
+    if appearance is None or not _allowed(scope, appearance.district_id):
+        return {"hidden": True}
+    names = [str(name) for name in (appearance.facts or {}).get("names") or [] if name]
+    return {"hidden": False, "name": names[0] if names else ""}

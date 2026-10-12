@@ -120,11 +120,28 @@ def test_hidden_district_leaks_no_name_number_or_case():
     dumped = str(graph)
     assert "Godavari Prasad" not in dumped
     assert "FIR-SECRET" not in dumped
-    assert "9111222333" not in dumped
+    assert "person:secret" not in {node["id"] for node in graph["nodes"]}
+    phone = next(node for node in graph["nodes"] if node["kind"] == "phone")
+    assert phone["id"] == "phone:9111222333"
+    assert phone["reason"] == "uses_phone"
     focus = next(node for node in graph["nodes"] if node["id"] == "person:a")
     assert focus["hidden"]["count"] == 1
     assert focus["hidden"]["districts"][0]["name_en"] == "Guntur"
     assert _graph("secret", rows, cases) is None
+
+
+def test_a_phone_recorded_only_in_a_hidden_district_stays_off_the_network():
+    rows = [
+        _row("a", VSP, phones=["1111111111"], names=["Ravi"], case_id="home"),
+        _row("a", GNT, phones=["2222222222"], names=["Secret Ravi"], case_id="secret"),
+    ]
+    cases = [_case("home", VSP, "FIR-HOME"), _case("secret", GNT, "FIR-SECRET")]
+    graph = _graph("a", rows, cases)
+    dumped = str(graph)
+    assert "phone:1111111111" in {node["id"] for node in graph["nodes"]}
+    assert "2222222222" not in dumped
+    assert "Secret Ravi" not in dumped
+    assert "FIR-SECRET" not in dumped
 
 
 def test_cap_keeps_a_direct_link_and_counts_the_rest():
