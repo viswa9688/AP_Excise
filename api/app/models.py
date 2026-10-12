@@ -432,6 +432,44 @@ class SectionDecision(Base):
     decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class CaseDraft(Base):
+    __tablename__ = "case_drafts"
+    __table_args__ = (
+        UniqueConstraint("case_id", "kind", "version", name="uq_case_drafts_version"),
+        CheckConstraint("kind IN ('chargesheet', 'diary')", name="ck_case_drafts_kind"),
+        CheckConstraint("status IN ('draft', 'approved')", name="ck_case_drafts_status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    case_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cases.id", ondelete="RESTRICT")
+    )
+    kind: Mapped[str] = mapped_column(Text)
+    version: Mapped[int] = mapped_column(Integer)
+    template_id: Mapped[str] = mapped_column(Text)
+    template_version: Mapped[str] = mapped_column(Text)
+    input_hash: Mapped[str] = mapped_column(Text)
+    input_facts: Mapped[list] = mapped_column(JSONB)
+    blocks: Mapped[list] = mapped_column(JSONB)
+    checklist: Mapped[list] = mapped_column(JSONB)
+    dropped: Mapped[list] = mapped_column(JSONB)
+    provider: Mapped[str] = mapped_column(Text)
+    model_name: Mapped[str] = mapped_column(Text, default="")
+    prompt_version: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(Text, default="draft")
+    created_by: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    approved_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True
+    )
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    supersedes_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("case_drafts.id", ondelete="RESTRICT"), nullable=True
+    )
+
+
 class AuditLog(Base):
     __tablename__ = "audit_log"
 

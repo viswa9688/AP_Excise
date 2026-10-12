@@ -6,6 +6,7 @@ import type {
   StatuteCorpusView,
 } from "@/lib/cases";
 import type { CaseSummary, DocumentDetail, DocumentSummary, ProviderStatus } from "@/lib/documents";
+import type { DraftList } from "@/lib/drafts";
 import type { PersonHistory, PersonNetwork } from "@/lib/graph";
 import type { PeopleList, PersonDetail, QueueList } from "@/lib/people";
 import type { Preferences } from "@/lib/preferences";
@@ -351,6 +352,81 @@ export function getPersonNetwork(
 
 export function listPeopleQueue(token: string): Promise<QueueList> {
   return request<QueueList>("/people/queue", { headers: authHeaders(token) });
+}
+
+export function listDrafts(token: string, caseId: string, kind: "chargesheet" | "diary"): Promise<DraftList> {
+  return request<DraftList>(`/cases/${caseId}/drafts?kind=${kind}`, { headers: authHeaders(token) });
+}
+
+export function createDraft(
+  token: string,
+  caseId: string,
+  kind: "chargesheet" | "diary",
+): Promise<DraftList> {
+  return request<DraftList>(`/cases/${caseId}/drafts`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({ kind }),
+  });
+}
+
+export function editDraftBlock(
+  token: string,
+  caseId: string,
+  draftId: string,
+  blockId: string,
+  text: string,
+): Promise<DraftList> {
+  return request<DraftList>(`/cases/${caseId}/drafts/${draftId}`, {
+    method: "PATCH",
+    headers: authHeaders(token),
+    body: JSON.stringify({ block_id: blockId, text }),
+  });
+}
+
+export function addDiaryEntry(
+  token: string,
+  caseId: string,
+  draftId: string,
+  entryDate: string,
+  text: string,
+): Promise<DraftList> {
+  return request<DraftList>(`/cases/${caseId}/drafts/${draftId}/entries`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({ entry_date: entryDate, text }),
+  });
+}
+
+export function approveDraft(token: string, caseId: string, draftId: string): Promise<DraftList> {
+  return request<DraftList>(`/cases/${caseId}/drafts/${draftId}/approve`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+}
+
+export function reopenDraft(token: string, caseId: string, draftId: string): Promise<DraftList> {
+  return request<DraftList>(`/cases/${caseId}/drafts/${draftId}/reopen`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+}
+
+export async function exportDraft(
+  token: string,
+  caseId: string,
+  draftId: string,
+  fileFormat: "docx" | "pdf",
+): Promise<Blob> {
+  const response = await fetch(
+    `${apiUrl()}/cases/${caseId}/drafts/${draftId}/export?file_format=${fileFormat}`,
+    { headers: authHeaders(token) },
+  );
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { error?: { code?: string } } | null;
+    throw new ApiError(body?.error?.code ?? "request_failed", response.status);
+  }
+  return response.blob();
 }
 
 export function postPeopleAction(

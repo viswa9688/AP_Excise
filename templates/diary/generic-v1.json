@@ -1,0 +1,12 @@
+{
+  "id": "generic",
+  "version": "v1",
+  "kind": "diary",
+  "blocks": [
+    {
+      "id": "timeline",
+      "source": "timeline",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+Write a neutral narrative of the recorded facts. Each sentence must say "the FIR records" or "it is alleged" and must cite the fact ids you used. Use only the facts below. Do not add names, numbers, dates, places, quantities, or registrations that are not in those facts. Do not say anyone is guilty. Do not recommend a charge, a punishment, or a conclusion. If a fact is missing, leave it out.
+
+Facts:
+{{facts}}

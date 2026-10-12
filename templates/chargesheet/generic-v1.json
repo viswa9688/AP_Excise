@@ -1,0 +1,75 @@
+{
+  "id": "generic",
+  "version": "v1",
+  "kind": "chargesheet",
+  "blocks": [
+    {
+      "id": "case",
+      "source": "fields",
+      "required": true,
+      "keys": ["fir_number", "station", "district", "place_of_offence"]
+    },
+    {
+      "id": "dates",
+      "source": "fields",
+      "required": true,
+      "keys": ["offence_at", "registered_at"]
+    },
+    {
+      "id": "accused",
+      "source": "people",
+      "required": true
+    },
+    {
+      "id": "vehicles",
+      "source": "vehicles",
+      "required": false
+    },
+    {
+      "id": "seizures",
+      "source": "seizures",
+      "required": true
+    },
+    {
+      "id": "complainant",
+      "source": "fields",
+      "required": false,
+      "keys": ["complainant.name", "complainant.designation"]
+    },
+    {
+      "id": "facts",
+      "source": "narrative",
+      "required": true
+    },
+    {
+      "id": "sections",
+      "source": "sections",
+      "required": true
+    },
+    {
+      "id": "documents",
+      "source": "documents",
+      "required": true
+    },
+    {
+      "id": "conclusion",
+      "source": "blank",
+      "required": true
+    },
+    {
+      "id": "prayer",
+      "source": "blank",
+      "required": true
+    },
+    {
+      "id": "charge",
+      "source": "blank",
+      "required": true
+    },
+    {
+      "id": "witnesses",
+      "source": "blank",
+      "required": true
+    }
+  ]
+}

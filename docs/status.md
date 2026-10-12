@@ -1,6 +1,6 @@
 # Current state
 
-Facts from the code, the test run on 12 October 2026, and `sample_data/reports/resolution.md`, `sections.md`, and `graph.md`. Alembic revisions present: `0001_initial`, `0002_document_steps`, `0003_review`, `0004_resolution`, `0005_case_status`, `0006_case_summaries`, `0007_statutes`, `0008_graph_indexes`.
+Facts from the code, the test run on 12 October 2026, and `sample_data/reports/resolution.md`, `sections.md`, `graph.md`, and `drafts.md`. Alembic revisions present: `0001_initial`, `0002_document_steps`, `0003_review`, `0004_resolution`, `0005_case_status`, `0006_case_summaries`, `0007_statutes`, `0008_graph_indexes`, `0009_drafts`.
 
 ## Features that exist
 
@@ -12,6 +12,7 @@ Facts from the code, the test run on 12 October 2026, and `sample_data/reports/r
 - Entity resolution of reviewed accused appearances: offline transliteration, a weighted scorer, a human queue, and People search, person, and queue screens. `RESOLUTION_AUTOLINK` defaults to false, so pairs that would auto-link wait on the queue. `TRANSLITERATION_PROVIDER=sarvam` stays on the offline transliterator and does not call the network.
 - Cases: list, create, edit, status, attach and detach documents, and one overview built from reviewed values. A case summary is a draft of cited sentences, checked locally, and approved by a supervisor or admin. Suggested sections are read from an admin-loaded statute corpus, checked locally against that text, and accepted, rejected, or marked as needing legal advice by anyone who can see the case. One-term matches are kept and shown under weaker matches. Home and Settings are placeholder pages. The statute list is an admin page.
 - Person network: from a person, Network shows reviewed phones, vehicles, cases, and an unconfirmed possible-match link. The same facts are listed as text. History lists that person's cases by offence date on the person page and on the network page. The Graph page links to People when no person is selected.
+- Chargesheet and case-diary drafts on the case page. They are filled from the reviewed overview and accepted sections, versioned, and exported as Word or PDF. The generic template is not an official format. Mock mode writes the narrative offline.
 
 ## API endpoints
 
@@ -66,6 +67,13 @@ All routes except `GET /health` require a bearer token.
 - `POST /people/decisions/{decision_id}/undo`
 - `GET /people/{person_id}/history`
 - `GET /people/{person_id}/network` (optional `limit`, `expand`)
+- `GET /cases/{case_id}/drafts` (optional `kind`)
+- `POST /cases/{case_id}/drafts`
+- `PATCH /cases/{case_id}/drafts/{draft_id}`
+- `POST /cases/{case_id}/drafts/{draft_id}/entries`
+- `POST /cases/{case_id}/drafts/{draft_id}/approve`
+- `POST /cases/{case_id}/drafts/{draft_id}/reopen`
+- `GET /cases/{case_id}/drafts/{draft_id}/export` (optional `file_format`)
 
 ## Environment variables
 
@@ -140,7 +148,7 @@ There is no embeddings table and no graph table. The embedding and speech provid
 
 ## Tests
 
-On 12 October 2026, `pytest` in `api/` reported 106 passed. `vitest` in `web/` reported 7 passed (locale key parity, shell controls, copying a text selection into a new review row, date display, and the network text list).
+On 12 October 2026, `pytest` in `api/` reported 112 passed. `vitest` in `web/` reported 12 passed (locale key parity, shell controls, copying a text selection into a new review row, date display, the network text list, and the drafts screen).
 
 ## Known gaps and unverified
 

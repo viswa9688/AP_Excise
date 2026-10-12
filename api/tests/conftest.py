@@ -59,6 +59,7 @@ def db() -> Generator[Session, None, None]:
         session.execute(text("DELETE FROM statute_acts"))
         session.execute(text("DELETE FROM statute_corpora"))
         session.execute(text("DELETE FROM case_summary_flags"))
+        session.execute(text("DELETE FROM case_drafts"))
         session.execute(text("DELETE FROM case_summaries"))
         session.execute(text("DELETE FROM resolution_decisions"))
         session.execute(text("DELETE FROM appearances"))

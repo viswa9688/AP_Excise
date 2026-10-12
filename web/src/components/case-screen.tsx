@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { CaseDrafts } from "@/components/case-drafts";
 import { CaseSections } from "@/components/case-sections";
 import { CaseSummary } from "@/components/case-summary";
 import { Button } from "@/components/ui/button";
@@ -181,6 +182,14 @@ export function CaseScreen({ id }: { id: string }) {
         }}
       />
       <CaseSections
+        caseId={id}
+        onShowFact={(factId, value) => {
+          setHighlighted(factId);
+          setShowing(value);
+          document.getElementById(factId)?.scrollIntoView({ block: "center" });
+        }}
+      />
+      <CaseDrafts
         caseId={id}
         onShowFact={(factId, value) => {
           setHighlighted(factId);

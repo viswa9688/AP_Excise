@@ -1,6 +1,8 @@
 import uuid
 
 from fastapi import APIRouter, Depends
+from fastapi.responses import Response
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.auth.permissions import get_current_user
@@ -13,6 +15,15 @@ from app.cases.service import (
     update_case,
 )
 from app.database import get_db
+from app.drafts.service import (
+    add_diary_entry,
+    approve_draft,
+    create_draft,
+    edit_block,
+    export_draft,
+    list_drafts,
+    reopen_draft,
+)
 from app.errors import APIError
 from app.models import User
 from app.schemas import (
@@ -27,6 +38,20 @@ from app.statutes.service import decide_section, generate_sections, get_sections
 from app.summaries.service import decide_summary, flag_summary, generate_summary, get_summary
 
 router = APIRouter(tags=["cases"])
+
+
+class DraftCreate(BaseModel):
+    kind: str
+
+
+class DraftEdit(BaseModel):
+    block_id: str
+    text: str = ""
+
+
+class DiaryEntryIn(BaseModel):
+    entry_date: str = Field(min_length=1)
+    text: str = Field(min_length=1)
 
 
 @router.get("/cases", response_model=list[CaseOut])
@@ -213,6 +238,84 @@ def post_document_case(
         case_id=body.case_id,
         document_id=document_id,
         confirm=body.confirm,
+    )
+
+
+@router.get("/cases/{case_id}/drafts")
+def get_drafts(
+    case_id: uuid.UUID,
+    kind: str = "chargesheet",
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return list_drafts(db, user, case_id, kind)
+
+
+@router.post("/cases/{case_id}/drafts", status_code=201)
+def post_draft(
+    case_id: uuid.UUID,
+    body: DraftCreate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return create_draft(db, user, case_id, body.kind)
+
+
+@router.patch("/cases/{case_id}/drafts/{draft_id}")
+def patch_draft(
+    case_id: uuid.UUID,
+    draft_id: uuid.UUID,
+    body: DraftEdit,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return edit_block(db, user, case_id, draft_id, body.block_id, body.text)
+
+
+@router.post("/cases/{case_id}/drafts/{draft_id}/entries", status_code=201)
+def post_diary_entry(
+    case_id: uuid.UUID,
+    draft_id: uuid.UUID,
+    body: DiaryEntryIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return add_diary_entry(db, user, case_id, draft_id, body.entry_date, body.text)
+
+
+@router.post("/cases/{case_id}/drafts/{draft_id}/approve")
+def post_draft_approve(
+    case_id: uuid.UUID,
+    draft_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return approve_draft(db, user, case_id, draft_id)
+
+
+@router.post("/cases/{case_id}/drafts/{draft_id}/reopen", status_code=201)
+def post_draft_reopen(
+    case_id: uuid.UUID,
+    draft_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return reopen_draft(db, user, case_id, draft_id)
+
+
+@router.get("/cases/{case_id}/drafts/{draft_id}/export")
+def get_draft_export(
+    case_id: uuid.UUID,
+    draft_id: uuid.UUID,
+    file_format: str = "pdf",
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    payload, media, filename = export_draft(db, user, case_id, draft_id, file_format)
+    return Response(
+        content=payload,
+        media_type=media,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 

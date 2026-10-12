@@ -1,6 +1,6 @@
 # u-FIR architecture
 
-This repository is the foundation for the AP Excise unified FIR prototype. Later features plug into the places below. They are not built yet.
+This repository is the AP Excise unified FIR prototype. The sections below describe what is built.
 
 Container packaging (Dockerfiles, compose) is deferred to production hardening.
 
@@ -79,6 +79,16 @@ The picture is Cytoscape in the browser, breadth-first from the focus person. Th
 `python -m app.resolve.load` also loads `sample_data/resolution/network.json` when `APP_ENV=dev`. That file does not change the resolution ground truth. Shared phones that the sample treats as different people are rejected in the queue. One pair stays queued.
 
 Indexes `appearances(status, person_id)` and `documents(case_id)` are migration `0008_graph_indexes`. There is no graph table.
+
+## Chargesheet and case diary
+
+A draft reads the case overview and the officer’s accepted sections. It does not read raw OCR, raw model output, unreviewed document bodies, or linked cases. `fact_pack()` is unchanged. The draft stores that pack plus particulars such as father’s name, age, address, and phone. The narrative is checked only against the pack, with the same verifier as the summary.
+
+Templates are JSON files in `templates/chargesheet/` and `templates/diary/`. They are not an official department format. Every draft and every export says the format is to be confirmed and names the template version. Statute wording is copied from the stored provision the officer accepted. Conclusion, prayer, charge decision, and witnesses stay blank.
+
+Versions are append-only rows in `case_drafts` (migration `0009_drafts`). An edit, a diary entry, a regenerate, and a reopen each add a version. Approval marks that one version. An officer cannot approve. A later edit leaves the approved row in place. When the fact list, the accepted sections, or the template version no longer match the stored hash, the version is shown as out of date. Regenerating keeps officer-written and officer-edited blocks and marks them when a cited fact changed.
+
+Word and PDF files are built in the request and not stored. The banner says DRAFT unless that version is approved, OUT OF DATE when the hash no longer matches, and the template version. An officer-edited block is followed by “edited by the officer, not machine-checked”. The PDF embeds Noto Sans and Noto Sans Telugu. The Word file names those fonts. Audit rows for drafts store ids, version, kind, and format only.
 
 ## Login limits
 
