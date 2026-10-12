@@ -1,0 +1,3 @@
+Translate each English reason, element label, and consideration into Telugu.
+Keep every digit in the same order. Do not add a number, a name, or a statute section.
+Do not translate the statute text. Return only a JSON object with a translations list.

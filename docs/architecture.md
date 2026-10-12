@@ -56,6 +56,18 @@ Telugu is a second chat call on the kept English sentences. A Telugu sentence wh
 
 The row stores the fact pack, its hash, the claims, the dropped claims, the prompt, and the model output. Audit detail stores ids, provider, model, prompt version, token counts, and duration. An officer can generate and flag a sentence. A supervisor or admin approves or rejects that exact row. A later change to the fact pack marks the row out of date. Approval does not carry over to a new draft.
 
+## Suggested sections
+
+`POST /cases/{case_id}/sections` reads the same overview fact pack as the summary. It does not read OCR text, extract output, or unreviewed documents. Linked cases stay out of the pack. Search compares seizure words (including quantity and unit), the place of offence, and section numbers already on the case with each provision. An admin synonym counts as the case word it expands. A provision is offered only when at least two distinct case terms match, or one term matches and that section is already on the case. Those provisions are ranked by how many case terms match, and only the top three are sent to the model. There is no embeddings call. Sarvam's public API index, read on 10 October 2026, lists speech, translation, chat, and document intelligence, and no embeddings endpoint.
+
+An Act whose commencement is after the offence date, or whose repeal is on or before that date, is left out. A missing offence date keeps every loaded Act and adds the notice `act_undetermined`. Two Acts that both cover the date are both kept, with `act_choice`. Zero hits store an empty set and do not call the model. No loaded corpus returns `no_statutes` and stores nothing.
+
+The wording on screen is the stored provision body. The model's passage is discarded. A suggestion whose act and section are not in that corpus is dropped. The same fact checks used for summaries apply to the reason and to elements marked shown, plus arrest and charge wording in the reason and considerations. An element marked shown with no fact ids is rewritten to unclear. Confidence is computed from those element states. Telugu translates the reason, element labels, and considerations only. Statute text is not translated. A digit-run mismatch hides that translation. Mock mode does not translate.
+
+Anyone who can see the case can generate and decide. A decision is `accept`, `reject`, or `needs_legal_advice`, stored append-only against that suggestion, set, corpus, and fact-pack hash. Accept does not change the reviewed record or the case sections. A decision on a stale set returns 409 `out_of_date`. Accepted sections stay on the case after the facts or the corpus change, marked for a re-check. Similar past cases match a shared seizure item and an accepted section. Cases outside the caller's districts contribute a count and district names only.
+
+Statute text is loaded by an admin with `python -m app.statutes.load`. Each load is a new corpus. `python -m app.statutes.draft` writes a PDF extract beside the file and does not insert a corpus. `GET /statutes` is admin-only. Audit detail for generate, decide, failure, and load stores ids and counts, not statute text, reasons, or case sentences.
+
 ## Login limits
 
 Login attempts are counted in memory for the current API process, per IP address and per email. The limits reset when the process restarts and are not shared across multiple processes.

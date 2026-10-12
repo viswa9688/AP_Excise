@@ -1,0 +1,2 @@
+liquor: intoxicant
+arrack: intoxicant

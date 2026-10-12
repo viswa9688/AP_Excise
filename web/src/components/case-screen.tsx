@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { CaseSections } from "@/components/case-sections";
 import { CaseSummary } from "@/components/case-summary";
 import { Button } from "@/components/ui/button";
 import {
@@ -172,6 +173,14 @@ export function CaseScreen({ id }: { id: string }) {
         {current.district ? districtLabel(current.district, i18n.language) : ""}
       </p>
       <CaseSummary
+        caseId={id}
+        onShowFact={(factId, value) => {
+          setHighlighted(factId);
+          setShowing(value);
+          document.getElementById(factId)?.scrollIntoView({ block: "center" });
+        }}
+      />
+      <CaseSections
         caseId={id}
         onShowFact={(factId, value) => {
           setHighlighted(factId);

@@ -104,6 +104,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 </li>
               );
             })}
+            {user?.role === "admin" ? (
+              <li>
+                <Link
+                  href="/statutes"
+                  aria-current={pathname.startsWith("/statutes") ? "page" : undefined}
+                >
+                  {t("nav.statutes")}
+                </Link>
+              </li>
+            ) : null}
           </ul>
         </nav>
       </header>

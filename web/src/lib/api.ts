@@ -1,4 +1,10 @@
-import type { CaseOverview, CaseStatus, CaseSummaryView } from "@/lib/cases";
+import type {
+  CaseOverview,
+  CaseStatus,
+  CaseSummaryView,
+  SectionSetView,
+  StatuteCorpusView,
+} from "@/lib/cases";
 import type { CaseSummary, DocumentDetail, DocumentSummary, ProviderStatus } from "@/lib/documents";
 import type { PeopleList, PersonDetail, QueueList } from "@/lib/people";
 import type { Preferences } from "@/lib/preferences";
@@ -192,6 +198,36 @@ export function flagCaseSummary(
     headers: authHeaders(token),
     body: JSON.stringify({ claim_id: claimId, comment: comment || null }),
   });
+}
+
+export function getCaseSections(token: string, id: string): Promise<SectionSetView> {
+  return request<SectionSetView>(`/cases/${id}/sections`, { headers: authHeaders(token) });
+}
+
+export function generateCaseSections(token: string, id: string): Promise<SectionSetView> {
+  return request<SectionSetView>(`/cases/${id}/sections`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+}
+
+export function decideCaseSection(
+  token: string,
+  caseId: string,
+  setId: string,
+  suggestionId: string,
+  decision: "accept" | "reject" | "needs_legal_advice",
+  reason: string,
+): Promise<SectionSetView> {
+  return request<SectionSetView>(`/cases/${caseId}/sections/${setId}/suggestions/${suggestionId}`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({ decision, reason: reason || null }),
+  });
+}
+
+export function listStatutes(token: string): Promise<{ corpora: StatuteCorpusView[] }> {
+  return request<{ corpora: StatuteCorpusView[] }>("/statutes", { headers: authHeaders(token) });
 }
 
 export function detachDocumentCase(

@@ -152,6 +152,11 @@ class SourceIn(BaseModel):
     end: int
 
 
+class SectionDecisionIn(BaseModel):
+    decision: Literal["accept", "reject", "needs_legal_advice"]
+    reason: str | None = None
+
+
 class AddRowIn(RevisionIn):
     group: Literal["accused", "vehicles", "seizures"]
     values: dict[str, str] = Field(default_factory=dict)

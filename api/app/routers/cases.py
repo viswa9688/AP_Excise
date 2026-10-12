@@ -15,7 +15,15 @@ from app.cases.service import (
 from app.database import get_db
 from app.errors import APIError
 from app.models import User
-from app.schemas import CaseAttach, CaseCreate, CaseOut, CaseWrite, SummaryFlag
+from app.schemas import (
+    CaseAttach,
+    CaseCreate,
+    CaseOut,
+    CaseWrite,
+    SectionDecisionIn,
+    SummaryFlag,
+)
+from app.statutes.service import decide_section, generate_sections, get_sections
 from app.summaries.service import decide_summary, flag_summary, generate_summary, get_summary
 
 router = APIRouter(tags=["cases"])
@@ -145,6 +153,38 @@ def post_case_summary_reject(
     db: Session = Depends(get_db),
 ) -> dict:
     return decide_summary(db, user, case_id, summary_id, "rejected")
+
+
+@router.get("/cases/{case_id}/sections")
+def get_case_sections(
+    case_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return get_sections(db, user, case_id)
+
+
+@router.post("/cases/{case_id}/sections")
+def post_case_sections(
+    case_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return generate_sections(db, user, case_id)
+
+
+@router.post("/cases/{case_id}/sections/{set_id}/suggestions/{suggestion_id}")
+def post_case_section_decision(
+    case_id: uuid.UUID,
+    set_id: uuid.UUID,
+    suggestion_id: str,
+    body: SectionDecisionIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return decide_section(
+        db, user, case_id, set_id, suggestion_id, body.decision, body.reason
+    )
 
 
 @router.post("/cases/{case_id}/summary/{summary_id}/flags")

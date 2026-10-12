@@ -114,6 +114,94 @@ export type SummaryFact = {
   document_id: string | null;
 };
 
+export type SectionElement = {
+  label: string;
+  state: "shown" | "not_shown" | "unclear";
+  fact_ids: string[];
+};
+
+export type SectionTranslation = {
+  suggestion_id: string;
+  reason: string;
+  elements: string[];
+  considerations: string[];
+  hidden: boolean;
+};
+
+export type SectionSuggestionItem = {
+  id: string;
+  act: string;
+  act_name: string;
+  section: string;
+  heading: string;
+  statute_text: string;
+  source: string;
+  as_of: string;
+  reason: string;
+  fact_ids: string[];
+  elements: SectionElement[];
+  considerations: string[];
+  confidence: "strong" | "partial" | "weak";
+  translation: SectionTranslation | null;
+};
+
+export type SectionDecisionRow = {
+  id: string;
+  suggestion_id: string;
+  set_id: string;
+  act: string;
+  section: string;
+  heading: string;
+  statute_text: string;
+  source: string;
+  as_of: string;
+  decided_at: string;
+  decided_by: string;
+  recheck: boolean;
+};
+
+export type SectionSetView = {
+  set: {
+    id: string;
+    stale: boolean;
+    display_status: "current" | "out_of_date";
+    generated_at: string;
+    notices: string[];
+    dropped_count: number;
+    provider: string;
+    corpus_id: string | null;
+    corpus_loaded_at: string | null;
+    translation_failed: boolean;
+    suggestions: SectionSuggestionItem[];
+    facts: SummaryFact[];
+  } | null;
+  decided: SectionDecisionRow[];
+  similar: {
+    cases: { case_id: string; fir_number: string; act: string; section: string }[];
+    hidden: { count: number; districts: { name_en: string; name_te: string }[] };
+  };
+  notice: "no_statutes" | null;
+  llm: string;
+  llm_notice: "missing" | "unrecognised" | null;
+};
+
+export type StatuteCorpusView = {
+  id: string;
+  loaded_at: string;
+  source_dir: string;
+  warnings: string[];
+  acts: {
+    short_name: string;
+    name: string;
+    as_of: string;
+    commencement: string;
+    repeal: string | null;
+    source: string;
+    provision_count: number;
+    synonym_count: number;
+  }[];
+};
+
 export type CaseSummaryView = {
   summary: {
     id: string;

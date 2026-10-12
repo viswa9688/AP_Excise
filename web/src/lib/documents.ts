@@ -80,6 +80,10 @@ const ERROR_KEYS: Record<string, string> = {
   invalid_status: "documents.errors.invalidStatus",
   summary_failed: "documents.errors.summaryFailed",
   unknown_claim: "documents.errors.unknownClaim",
+  sections_failed: "documents.errors.sectionsFailed",
+  unknown_suggestion: "documents.errors.unknownSuggestion",
+  out_of_date: "documents.errors.outOfDate",
+  invalid_decision: "documents.errors.invalidDecision",
 };
 
 const VALIDATION_KEYS: Record<string, string> = {

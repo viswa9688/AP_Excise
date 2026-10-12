@@ -1,10 +1,11 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Integer,
@@ -322,6 +323,113 @@ class CaseSummaryFlag(Base):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT")
     )
     flagged_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class StatuteCorpus(Base):
+    __tablename__ = "statute_corpora"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    loaded_by: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT")
+    )
+    source_dir: Mapped[str] = mapped_column(Text)
+    warnings: Mapped[list] = mapped_column(JSONB, default=list)
+    loaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class StatuteAct(Base):
+    __tablename__ = "statute_acts"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    corpus_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("statute_corpora.id", ondelete="RESTRICT")
+    )
+    slug: Mapped[str] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text)
+    short_name: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(Text)
+    as_of: Mapped[date] = mapped_column(Date)
+    commencement: Mapped[date] = mapped_column(Date)
+    repeal: Mapped[date | None] = mapped_column(Date, nullable=True)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    language: Mapped[str] = mapped_column(Text, default="en")
+    synonyms: Mapped[list] = mapped_column(JSONB, default=list)
+
+
+class StatuteProvision(Base):
+    __tablename__ = "statute_provisions"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    act_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("statute_acts.id", ondelete="RESTRICT")
+    )
+    section: Mapped[str] = mapped_column(Text)
+    subsection: Mapped[str] = mapped_column(Text, default="")
+    heading: Mapped[str] = mapped_column(Text, default="")
+    body: Mapped[str] = mapped_column(Text)
+    source_file: Mapped[str] = mapped_column(Text)
+    page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class SectionSuggestion(Base):
+    __tablename__ = "section_suggestions"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    case_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cases.id", ondelete="RESTRICT")
+    )
+    corpus_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("statute_corpora.id", ondelete="RESTRICT"), nullable=True
+    )
+    input_hash: Mapped[str] = mapped_column(Text)
+    input_facts: Mapped[list] = mapped_column(JSONB)
+    notices: Mapped[list] = mapped_column(JSONB, default=list)
+    suggestions: Mapped[list] = mapped_column(JSONB)
+    dropped: Mapped[list] = mapped_column(JSONB)
+    translations: Mapped[list] = mapped_column(JSONB, default=list)
+    translation_failed: Mapped[bool] = mapped_column(Boolean, default=False)
+    provider: Mapped[str] = mapped_column(Text)
+    model_name: Mapped[str] = mapped_column(Text, default="")
+    prompt_version: Mapped[str] = mapped_column(Text, default="")
+    prompt: Mapped[str] = mapped_column(Text, default="")
+    model_output: Mapped[str] = mapped_column(Text, default="")
+    usage: Mapped[dict] = mapped_column(JSONB, default=dict)
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    generated_by: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT")
+    )
+    generated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class SectionDecision(Base):
+    __tablename__ = "section_decisions"
+    __table_args__ = (
+        CheckConstraint(
+            "decision IN ('accept', 'reject', 'needs_legal_advice')",
+            name="ck_section_decisions_decision",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    case_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cases.id", ondelete="RESTRICT")
+    )
+    set_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("section_suggestions.id", ondelete="RESTRICT")
+    )
+    suggestion_id: Mapped[str] = mapped_column(Text)
+    corpus_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("statute_corpora.id", ondelete="RESTRICT"), nullable=True
+    )
+    input_hash: Mapped[str] = mapped_column(Text)
+    decision: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    decided_by: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT")
+    )
+    decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class AuditLog(Base):

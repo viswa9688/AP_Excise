@@ -1,6 +1,6 @@
 # Current state
 
-Facts from the code, the test run on 10 October 2026, and `sample_data/reports/resolution.md` produced that day. Alembic revisions present: `0001_initial`, `0002_document_steps`, `0003_review`, `0004_resolution`, `0005_case_status`, `0006_case_summaries`.
+Facts from the code, the test run on 10 October 2026, and `sample_data/reports/resolution.md` produced that day. Alembic revisions present: `0001_initial`, `0002_document_steps`, `0003_review`, `0004_resolution`, `0005_case_status`, `0006_case_summaries`, `0007_statutes`.
 
 ## Features that exist
 
@@ -10,7 +10,7 @@ Facts from the code, the test run on 10 October 2026, and `sample_data/reports/r
 - Extraction: `mock` returns canned fields. `sarvam` calls chat completions. `sarvam-105b` uses `/v1/chat/completions`. The request sets `reasoning_effort` to null. Empty or unrecognised `LLM_PROVIDER` uses mock. An empty key or an empty model does not call the network.
 - Review of a finished document: correct, confirm, revert, add a row, remove a row, complete, and reopen. Retry is refused once review has started. Completing a review queues resolution of that document after commit.
 - Entity resolution of reviewed accused appearances: offline transliteration, a weighted scorer, a human queue, and People search, person, and queue screens. `RESOLUTION_AUTOLINK` defaults to false, so pairs that would auto-link wait on the queue. `TRANSLITERATION_PROVIDER=sarvam` stays on the offline transliterator and does not call the network.
-- Cases: list, create, edit, status, attach and detach documents, and one overview built from reviewed values. A case summary is a draft of cited sentences, checked locally, and approved by a supervisor or admin. Home, Graph, and Settings are placeholder pages.
+- Cases: list, create, edit, status, attach and detach documents, and one overview built from reviewed values. A case summary is a draft of cited sentences, checked locally, and approved by a supervisor or admin. Suggested sections are read from an admin-loaded statute corpus, checked locally against that text, and accepted, rejected, or marked as needing legal advice by anyone who can see the case. Home, Graph, and Settings are placeholder pages. The statute list is an admin page.
 
 ## API endpoints
 
@@ -34,6 +34,10 @@ All routes except `GET /health` require a bearer token.
 - `POST /cases/{case_id}/summary/{summary_id}/approve`
 - `POST /cases/{case_id}/summary/{summary_id}/reject`
 - `POST /cases/{case_id}/summary/{summary_id}/flags`
+- `GET /cases/{case_id}/sections`
+- `POST /cases/{case_id}/sections`
+- `POST /cases/{case_id}/sections/{set_id}/suggestions/{suggestion_id}`
+- `GET /statutes` (admin)
 - `GET /providers`
 - `GET /documents`
 - `POST /documents` (multipart file, district, optional case, optional simulated failure)
@@ -118,22 +122,29 @@ PostgreSQL database `ufir` for the app and `ufir_test` for tests. Tables:
 - `resolution_decisions`: kind, score, reason codes, pair, moved ids, undo link
 - `case_summaries`: append-only draft, the fact pack and hash, claims, dropped claims, prompt, model output, usage
 - `case_summary_flags`: a flagged sentence and an optional comment
+- `statute_corpora`: one row per admin load, warnings, source folder
+- `statute_acts`: name, dates, source, synonym list
+- `statute_provisions`: section, subsection, heading, body, page
+- `section_suggestions`: one generation, fact pack and hash, suggestions, dropped rows, prompt, model output
+- `section_decisions`: append-only accept, reject, or needs-legal-advice, tied to a suggestion and a corpus version
 - `audit_log`: append-only action rows
 
-There is no embeddings table. The embedding and speech providers raise `NotImplementedError`.
+There is no embeddings table. The embedding and speech providers raise `NotImplementedError`. A provision is offered when two case terms match, or one term matches a section already on the case. The top three are sent to the model.
 
 ## Tests
 
-On 10 October 2026, `pytest` in `api/` reported 87 passed. `vitest` in `web/` reported 6 passed (locale key parity, shell controls, copying a text selection into a new review row, and date display).
+On 11 October 2026, `pytest` in `api/` reported 95 passed. `vitest` in `web/` reported 6 passed (locale key parity, shell controls, copying a text selection into a new review row, and date display).
 
 ## Known gaps and unverified
 
-- `sample_data/reports/` contains `resolution.md` and a mock `summary.md`. `evaluate_ocr.py` and `evaluate_extraction.py` have not left a report there. The summary script was not run against live Sarvam.
+- `sample_data/reports/` contains `resolution.md`, a mock `summary.md`, and a mock `sections.md`. `evaluate_ocr.py` and `evaluate_extraction.py` have not left a report there. The summary and section scripts were not run against live Sarvam. The section report uses the fictional Harbour Practice texts and does not claim legal accuracy.
+- Real statute PDFs were not available. `python -m app.statutes.draft` extracts page text into a draft file and does not load it. Footnotes and amendment notes are not separated. The loader only stores checked text that splits on `Section <number> — <heading>` lines.
+- Sarvam's public API index on 10 October 2026 has no embeddings endpoint. `EMBEDDING_PROVIDER` stays unused for section search.
 - One uploaded file, `04-english-warp-gnt.jpg`, was sent to live Sarvam digitise and chat during development. The digitise JSON for that file had page text and no bounding boxes. The other eleven practice files were not scored against the live service in a saved report.
 - Sending `model=sarvam-vision` to digitise was rejected by the live API with `MODEL_INVALID`. The current client does not send a model field.
 - With reasoning left at the service default, a live chat call for that JPEG's text used the token budget on reasoning and returned no message text. The client now sends `reasoning_effort` null. That one document then returned fields.
 - The Sarvam transliteration HTTP API is not called. Embeddings and speech are not implemented.
 - People search, the queue, and a person page have no recorded browser pass for keyboard use, Telugu, a narrow width, or 200% zoom.
 - After the review control was changed to copy selected words into the new-row inputs, that path was covered by the web unit test. It was not clicked in a browser.
-- Home, Graph, and Settings render placeholder text. The case list and case page were not clicked in a browser in this pass. Hidden-district linked cases are covered by the API test.
+- Home, Graph, and Settings render placeholder text. The case list, case page, Suggest sections, citation, Accept, and the admin statute page were not clicked in a browser in this pass. Hidden-district linked cases and hidden similar cases are covered by the API test.
 - The resolution report scores the offline scorer with automatic linking forced on. It does not open the People screens or the database.
