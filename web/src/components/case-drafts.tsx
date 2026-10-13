@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import {
   ApiError,
   addDiaryEntry,
@@ -100,7 +101,7 @@ export function CaseDrafts({
   return (
     <section className="flex flex-col gap-4">
       <h2 className="text-xl font-semibold">{t("cases.drafts.title")}</h2>
-      <p>{t("cases.drafts.notice")}</p>
+      <Notice>{t("cases.drafts.notice")}</Notice>
       <div className="flex gap-2">
         <Button
           type="button"

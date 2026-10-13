@@ -6,7 +6,8 @@
     "loading": "Loading",
     "logout": "Log out",
     "role": "Role",
-    "district": "District"
+    "district": "District",
+    "cancel": "Cancel"
   },
   "district": {
     "all": "All districts"
@@ -20,10 +21,13 @@
     "people": "People",
     "graph": "Graph",
     "settings": "Settings",
-    "statutes": "Statute texts"
+    "statutes": "Statute texts",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "auth": {
     "title": "Sign in",
+    "description": "Sign in to the excise case workspace.",
     "email": "Email",
     "password": "Password",
     "submit": "Sign in",
@@ -45,13 +49,30 @@
     "fontMedium": "A",
     "fontLarge": "A+",
     "highContrast": "High contrast",
+    "displayMenu": "Display and language",
+    "contrastStandard": "Standard",
+    "contrastHigh": "High",
+    "currentSize": "Text size: {{size}}",
+    "currentContrast": "Contrast: {{contrast}}",
+    "currentLanguage": "Language: {{language}}",
     "language": "Language",
     "english": "English",
     "telugu": "తెలుగు"
   },
   "dashboard": {
     "title": "Dashboard",
-    "empty": "No cases to show yet."
+    "empty": "No cases to show yet.",
+    "waiting": "Documents waiting for review",
+    "waitingEmpty": "No document is waiting for review.",
+    "cases": "Cases",
+    "casesEmpty": "No cases yet.",
+    "queue": "People matches waiting",
+    "queueEmpty": "No possible matches are waiting.",
+    "recent": "Recent activity",
+    "recentEmpty": "No recent uploads or reviews.",
+    "upload": "Uploaded",
+    "review": "Reviewed",
+    "openList": "Open the list"
   },
   "cases": {
     "title": "Cases",
@@ -64,6 +85,15 @@
     "search": "Search",
     "anyStatus": "Any status",
     "facts": "Reviewed facts",
+    "tabsLabel": "Case sections",
+    "tabs": {
+      "overview": "Overview",
+      "summary": "Summary",
+      "sections": "Suggested sections",
+      "drafts": "Drafts",
+      "documents": "Documents",
+      "timeline": "Timeline"
+    },
     "summary": {
       "title": "Summary",
       "generate": "Generate summary",

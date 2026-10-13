@@ -90,6 +90,10 @@ Versions are append-only rows in `case_drafts` (migration `0009_drafts`). An edi
 
 Word and PDF files are built in the request and not stored. The banner says DRAFT unless that version is approved, OUT OF DATE when the hash no longer matches, and the template version. An officer-edited block is followed by “edited by the officer, not machine-checked”. The PDF embeds Noto Sans and Noto Sans Telugu. The Word file names those fonts. Audit rows for drafts store ids, version, kind, and format only.
 
+## Home
+
+`GET /dashboard` is read-only. It is not audited. Waiting documents are finished and still `open` or `in_review`. Case counts and the people-queue length use the same district scope as those lists. Recent activity is the latest eight uploads and completed reviews, filenames only. See `docs/design.md` for the production note on filenames.
+
 ## Login limits
 
 Login attempts are counted in memory for the current API process, per IP address and per email. The limits reset when the process restarts and are not shared across multiple processes.

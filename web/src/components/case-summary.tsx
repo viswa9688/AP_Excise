@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Notice } from "@/components/ui/notice";
 import {
   ApiError,
   decideCaseSummary,
@@ -30,8 +32,6 @@ export function CaseSummary({
   const [busy, setBusy] = useState(false);
   const [language, setLanguage] = useState(i18n.language.startsWith("te") ? "te" : "en");
   const [comments, setComments] = useState<Record<string, string>>({});
-  const [flagging, setFlagging] = useState("");
-
   useEffect(() => {
     const token = readToken();
     if (!token) {
@@ -97,7 +97,6 @@ export function CaseSummary({
       setView(
         await flagCaseSummary(token, caseId, view.summary.id, claimId, comments[claimId] ?? ""),
       );
-      setFlagging("");
       setNotice(t("cases.summary.flagged"));
     } catch (caught: unknown) {
       setError(summaryError(caught, t));
@@ -109,11 +108,13 @@ export function CaseSummary({
   return (
     <section className="flex flex-col gap-3" aria-busy={busy}>
       <h2 className="text-xl font-semibold">{t("cases.summary.title")}</h2>
-      <p>{t("cases.summary.machine")}</p>
-      <p>{t("cases.summary.linkedOmitted")}</p>
-      {view?.llm === "sarvam" ? <p>{t("cases.summary.external")}</p> : null}
-      {view?.llm_notice === "missing" ? <p>{t("documents.fallbackLlmMissing")}</p> : null}
-      {view?.llm_notice === "unrecognised" ? <p>{t("documents.fallbackLlmUnknown")}</p> : null}
+      <Notice>{t("cases.summary.machine")}</Notice>
+      <Notice>{t("cases.summary.linkedOmitted")}</Notice>
+      {view?.llm === "sarvam" ? <Notice tone="warning">{t("cases.summary.external")}</Notice> : null}
+      {view?.llm_notice === "missing" ? <Notice tone="warning">{t("documents.fallbackLlmMissing")}</Notice> : null}
+      {view?.llm_notice === "unrecognised" ? (
+        <Notice tone="warning">{t("documents.fallbackLlmUnknown")}</Notice>
+      ) : null}
       <p role="status">{notice}</p>
       {error ? <p role="alert">{error}</p> : null}
       {!summary ? <p>{t("cases.summary.none")}</p> : null}
@@ -131,7 +132,9 @@ export function CaseSummary({
           {summary.stale ? <p>{t("cases.summary.outOfDateWhy")}</p> : null}
           <p>{t("cases.summary.dropped", { count: summary.dropped_count })}</p>
           <p>{t("cases.summary.excluded", { count: summary.excluded_count })}</p>
-          {summary.provider === "mock" ? <p>{t("cases.summary.practiceTranslation")}</p> : null}
+          {summary.provider === "mock" ? (
+            <Notice>{t("cases.summary.practiceTranslation")}</Notice>
+          ) : null}
           {summary.translation_failed ? (
             <p role="alert">{t("cases.summary.translationFailed")}</p>
           ) : null}
@@ -165,11 +168,7 @@ export function CaseSummary({
                   {language === "te" && claim.translation_hidden ? (
                     <p>{t("cases.summary.digitChanged")}</p>
                   ) : null}
-                  <details className="mt-2">
-                    <summary className="w-fit cursor-pointer rounded-sm py-1 underline focus-visible:outline-2 focus-visible:outline-offset-2">
-                      {t("cases.summary.sources")}
-                    </summary>
-                    <div>
+                  <Disclosure title={t("cases.summary.sources")}>
                       {claim.fact_ids.map((factId) => {
                         const fact = facts.get(factId);
                         const label = fact ? citedLabel(fact, t, i18n.language) : factId;
@@ -178,7 +177,7 @@ export function CaseSummary({
                             key={factId}
                             type="button"
                             size="sm"
-                            className="mr-2 mt-2"
+                            className="mr-2 mt-2 h-11 min-h-11"
                             onClick={() => onShowFact(factId, label)}
                           >
                             {label}
@@ -189,9 +188,8 @@ export function CaseSummary({
                         {t("cases.summary.cited")}:{" "}
                         {cited.map((fact) => citedLabel(fact, t, i18n.language)).join("; ")}
                       </p>
-                    </div>
-                  </details>
-                  {flagging === claim.id ? (
+                  </Disclosure>
+                  <Disclosure title={t("cases.summary.flag")}>
                     <form
                       className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-end"
                       onSubmit={(event) => {
@@ -216,15 +214,7 @@ export function CaseSummary({
                         {t("cases.summary.flag")}
                       </Button>
                     </form>
-                  ) : (
-                    <Button
-                      type="button"
-                      className="mt-2 h-11 min-h-11 px-4"
-                      onClick={() => setFlagging(claim.id)}
-                    >
-                      {t("cases.summary.flag")}
-                    </Button>
-                  )}
+                  </Disclosure>
                 </li>
               );
             })}

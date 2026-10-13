@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { ApiError, decideCaseSection, generateCaseSections, getCaseSections } from "@/lib/api";
 import { readToken } from "@/lib/auth-storage";
 import type {
@@ -111,11 +112,13 @@ export function CaseSections({
   return (
     <section className="flex flex-col gap-4" aria-busy={busy}>
       <h2 className="text-xl font-semibold">{t("cases.suggested.title")}</h2>
-      <p>{t("cases.suggested.machine")}</p>
-      {view?.llm === "sarvam" ? <p>{t("cases.suggested.external")}</p> : null}
-      {view?.llm_notice === "missing" ? <p>{t("cases.suggested.missingProvider")}</p> : null}
+      <Notice>{t("cases.suggested.machine")}</Notice>
+      {view?.llm === "sarvam" ? <Notice tone="warning">{t("cases.suggested.external")}</Notice> : null}
+      {view?.llm_notice === "missing" ? (
+        <Notice tone="warning">{t("cases.suggested.missingProvider")}</Notice>
+      ) : null}
       {view?.llm_notice === "unrecognised" ? (
-        <p>{t("cases.suggested.unrecognisedProvider")}</p>
+        <Notice tone="warning">{t("cases.suggested.unrecognisedProvider")}</Notice>
       ) : null}
       {notice ? <p role="status">{notice}</p> : null}
       {error ? <p role="alert">{error}</p> : null}
@@ -150,7 +153,9 @@ export function CaseSections({
             <p>{t("cases.suggested.actUndetermined")}</p>
           ) : null}
           {current.notices.includes("act_choice") ? <p>{t("cases.suggested.actChoice")}</p> : null}
-          {current.provider === "mock" ? <p>{t("cases.suggested.practiceTranslation")}</p> : null}
+          {current.provider === "mock" ? (
+            <Notice>{t("cases.suggested.practiceTranslation")}</Notice>
+          ) : null}
           {current.translation_failed ? (
             <p role="alert">{t("cases.suggested.translationFailed")}</p>
           ) : null}
@@ -243,7 +248,7 @@ export function CaseSections({
         ))}
       </ul>
       <h3 className="text-lg font-semibold">{t("cases.suggested.similarTitle")}</h3>
-      <p>{t("cases.suggested.similarRough")}</p>
+      <Notice>{t("cases.suggested.similarRough")}</Notice>
       {view && view.similar.cases.length === 0 ? <p>{t("cases.suggested.similarNone")}</p> : null}
       <ul className="flex list-disc flex-col gap-2 pl-5">
         {(view?.similar.cases ?? []).map((row) => (

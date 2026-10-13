@@ -7,7 +7,11 @@ import { useTranslation } from "react-i18next";
 import { CaseDrafts } from "@/components/case-drafts";
 import { CaseSections } from "@/components/case-sections";
 import { CaseSummary } from "@/components/case-summary";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Disclosure } from "@/components/ui/disclosure";
+import { PageHeader } from "@/components/ui/page-header";
+import { TabList, TabPanel } from "@/components/ui/tabs";
 import {
   ApiError,
   attachCaseDocument,
@@ -23,6 +27,13 @@ import { districtLabel, documentError, type DocumentSummary } from "@/lib/docume
 
 const STATUSES: CaseStatus[] = ["open", "under_investigation", "chargesheet_filed", "closed"];
 
+const STATUS_TONE = {
+  open: "info",
+  under_investigation: "warning",
+  chargesheet_filed: "success",
+  closed: "neutral",
+} as const;
+
 export function CaseScreen({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
   const [overview, setOverview] = useState<CaseOverview | null>(null);
@@ -36,6 +47,14 @@ export function CaseScreen({ id }: { id: string }) {
   const [confirmAttach, setConfirmAttach] = useState(false);
   const [highlighted, setHighlighted] = useState("");
   const [showing, setShowing] = useState("");
+  const [tab, setTab] = useState("overview");
+
+  useEffect(() => {
+    if (!highlighted) {
+      return;
+    }
+    document.getElementById(highlighted)?.scrollIntoView({ block: "center" });
+  }, [highlighted, tab]);
 
   useEffect(() => {
     const token = readToken();
@@ -160,48 +179,44 @@ export function CaseScreen({ id }: { id: string }) {
     .map((district) => districtLabel(district, i18n.language))
     .join(", ");
 
+  const caseStatus = current.status ?? "open";
+  const tabs = [
+    { id: "overview", label: t("cases.tabs.overview") },
+    { id: "summary", label: t("cases.tabs.summary") },
+    { id: "sections", label: t("cases.tabs.sections") },
+    { id: "drafts", label: t("cases.tabs.drafts") },
+    { id: "documents", label: t("cases.tabs.documents") },
+    { id: "timeline", label: t("cases.tabs.timeline") },
+  ];
+
+  function showFact(factId: string, value: string) {
+    setTab(tabFor(factId));
+    setHighlighted(factId);
+    setShowing(value);
+  }
+
   return (
-    <article className="flex flex-col gap-8">
-      <p>
-        <Link href="/cases" className="underline">
-          {t("cases.back")}
-        </Link>
-      </p>
-      <h1 className="text-2xl font-semibold">{current.fir_number}</h1>
-      {current.title ? <p>{current.title}</p> : null}
-      <p>
-        {t("cases.district")}:{" "}
-        {current.district ? districtLabel(current.district, i18n.language) : ""}
-      </p>
-      <CaseSummary
-        caseId={id}
-        onShowFact={(factId, value) => {
-          setHighlighted(factId);
-          setShowing(value);
-          document.getElementById(factId)?.scrollIntoView({ block: "center" });
-        }}
-      />
-      <CaseSections
-        caseId={id}
-        onShowFact={(factId, value) => {
-          setHighlighted(factId);
-          setShowing(value);
-          document.getElementById(factId)?.scrollIntoView({ block: "center" });
-        }}
-      />
-      <CaseDrafts
-        caseId={id}
-        onShowFact={(factId, value) => {
-          setHighlighted(factId);
-          setShowing(value);
-          document.getElementById(factId)?.scrollIntoView({ block: "center" });
-        }}
-      />
-      <p role="status">
-        {showing ? `${t("cases.summary.showing", { value: showing })} ` : ""}
-        {notice}
-      </p>
-      {error ? <p role="alert">{error}</p> : null}
+    <article className="flex flex-col gap-6">
+      <PageHeader
+        title={current.fir_number}
+        crumbs={
+          <Link href="/cases" className="underline">
+            {t("cases.back")}
+          </Link>
+        }
+        actions={
+          <Badge tone={STATUS_TONE[caseStatus] ?? "neutral"}>
+            {t(`cases.statuses.${caseStatus}`)}
+          </Badge>
+        }
+      >
+        {current.title ? <p>{current.title}</p> : null}
+        <p>
+          {t("cases.district")}:{" "}
+          {current.district ? districtLabel(current.district, i18n.language) : ""}
+        </p>
+      </PageHeader>
+      <Disclosure title={t("cases.edit")}>
       <form className="grid max-w-xl gap-3" onSubmit={onSave}>
         <h2 className="text-xl font-semibold">{t("cases.edit")}</h2>
         <label className="flex flex-col gap-1">
@@ -241,6 +256,14 @@ export function CaseScreen({ id }: { id: string }) {
           {t("cases.save")}
         </Button>
       </form>
+      </Disclosure>
+      <p role="status">
+        {showing ? `${t("cases.summary.showing", { value: showing })} ` : ""}
+        {notice}
+      </p>
+      {error ? <p role="alert">{error}</p> : null}
+      <TabList label={t("cases.tabsLabel")} tabs={tabs} value={tab} onChange={setTab} />
+      <TabPanel id="overview" selected={tab}>
       <p id="meta:excluded" className={factClass(highlighted, "meta:excluded")}>
         {t("cases.counts", {
           included: overview.included_count,
@@ -255,7 +278,9 @@ export function CaseScreen({ id }: { id: string }) {
               <dt className="font-semibold">{t(`cases.fields.${caseFieldKey(field.key)}`)}</dt>
               <dd>
                 {field.values.length === 0 ? <span>{t("cases.noneYet")}</span> : null}
-                {field.needs_attention ? <span>{t("cases.needsAttention")}. </span> : null}
+                {field.needs_attention ? (
+                  <Badge tone="warning">{t("cases.needsAttention")}</Badge>
+                ) : null}
                 <ul className="list-disc pl-5">
                   {field.values.map((value, index) => {
                     const factId = `field:${field.key}:${index}`;
@@ -301,7 +326,11 @@ export function CaseScreen({ id }: { id: string }) {
               className={`rounded-md border border-border p-3 ${factClass(highlighted, `person:${index}`)}`}
             >
               <p className="font-semibold">{person.names.join(", ") || t("cases.noneYet")}</p>
-              {person.needs_attention ? <p>{t("cases.needsAttention")}</p> : null}
+              {person.needs_attention ? (
+                <p>
+                  <Badge tone="warning">{t("cases.needsAttention")}</Badge>
+                </p>
+              ) : null}
               {person.queue_waiting ? <p>{t("cases.queueWaiting")}</p> : null}
               {person.father_name ? (
                 <p>
@@ -361,10 +390,45 @@ export function CaseScreen({ id }: { id: string }) {
         cells={(row) => [row.act, row.section]}
       />
       <section>
+        <h2 className="text-xl font-semibold">{t("cases.otherCases")}</h2>
+        {overview.linked_cases.cases.length === 0 && overview.linked_cases.hidden.count === 0 ? (
+          <p>{t("cases.noOther")}</p>
+        ) : null}
+        <ul>
+          {overview.linked_cases.cases.map((item) => (
+            <li key={item.case_id}>
+              <Link href={`/cases/${item.case_id}`} className="underline">
+                {item.fir_number}
+              </Link>
+              {item.district ? ` (${districtLabel(item.district, i18n.language)})` : ""}
+            </li>
+          ))}
+        </ul>
+        {overview.linked_cases.hidden.count > 0 ? (
+          <p>
+            {t("cases.hidden", {
+              count: overview.linked_cases.hidden.count,
+              districts: hiddenNames,
+            })}
+          </p>
+        ) : null}
+      </section>
+      </TabPanel>
+      <TabPanel id="summary" selected={tab}>
+        <CaseSummary caseId={id} onShowFact={showFact} />
+      </TabPanel>
+      <TabPanel id="sections" selected={tab}>
+        <CaseSections caseId={id} onShowFact={showFact} />
+      </TabPanel>
+      <TabPanel id="drafts" selected={tab}>
+        <CaseDrafts caseId={id} onShowFact={showFact} />
+      </TabPanel>
+      <TabPanel id="documents" selected={tab}>
+      <section>
         <h2 className="text-xl font-semibold">{t("cases.documentsTitle")}</h2>
         <ul className="mt-3 flex list-none flex-col gap-3 p-0">
           {overview.documents.map((document) => (
-            <li key={document.id}>
+            <li key={document.id} id={`document:${document.id}`}>
               <Link href={`/upload/${document.id}`} className="underline">
                 {document.filename}
               </Link>
@@ -430,11 +494,17 @@ export function CaseScreen({ id }: { id: string }) {
           </Button>
         </form>
       </section>
+      </TabPanel>
+      <TabPanel id="timeline" selected={tab}>
       <section>
         <h2 className="text-xl font-semibold">{t("cases.timeline")}</h2>
         <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5">
           {overview.timeline.map((event, index) => (
-            <li key={`${event.kind}-${event.document_id ?? event.audit_id ?? index}`}>
+            <li
+              key={`${event.kind}-${event.document_id ?? event.audit_id ?? index}`}
+              id={`timeline:${index}`}
+              className={factClass(highlighted, `timeline:${index}`)}
+            >
               {shownWhen(event.kind, event.at, i18n.language) || t("documents.notYet")}.{" "}
               {t(`cases.events.${event.kind}`)}
               {event.document_id ? (
@@ -449,30 +519,7 @@ export function CaseScreen({ id }: { id: string }) {
           ))}
         </ol>
       </section>
-      <section>
-        <h2 className="text-xl font-semibold">{t("cases.otherCases")}</h2>
-        {overview.linked_cases.cases.length === 0 && overview.linked_cases.hidden.count === 0 ? (
-          <p>{t("cases.noOther")}</p>
-        ) : null}
-        <ul>
-          {overview.linked_cases.cases.map((item) => (
-            <li key={item.case_id}>
-              <Link href={`/cases/${item.case_id}`} className="underline">
-                {item.fir_number}
-              </Link>
-              {item.district ? ` (${districtLabel(item.district, i18n.language)})` : ""}
-            </li>
-          ))}
-        </ul>
-        {overview.linked_cases.hidden.count > 0 ? (
-          <p>
-            {t("cases.hidden", {
-              count: overview.linked_cases.hidden.count,
-              districts: hiddenNames,
-            })}
-          </p>
-        ) : null}
-      </section>
+      </TabPanel>
     </article>
   );
 }
@@ -496,6 +543,16 @@ function SourceText({ source }: { source: FactSource }) {
       {t("cases.fromDocument", { filename: source.filename ?? "" })}
     </Link>
   );
+}
+
+function tabFor(factId: string): string {
+  if (factId.startsWith("document:")) {
+    return "documents";
+  }
+  if (factId.startsWith("timeline:")) {
+    return "timeline";
+  }
+  return "overview";
 }
 
 function factClass(highlighted: string, factId: string): string {

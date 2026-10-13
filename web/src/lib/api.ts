@@ -76,6 +76,24 @@ export function listDistricts(token: string): Promise<District[]> {
   return request<District[]>("/districts", { headers: authHeaders(token) });
 }
 
+export type DashboardActivity = {
+  kind: "upload" | "review";
+  document_id: string;
+  filename: string;
+  at: string;
+};
+
+export type DashboardView = {
+  waiting_review: number;
+  cases_by_status: Record<string, number>;
+  queue_waiting: number;
+  recent: DashboardActivity[];
+};
+
+export function getDashboard(token: string): Promise<DashboardView> {
+  return request<DashboardView>("/dashboard", { headers: authHeaders(token) });
+}
+
 export function listCases(token: string, districtId: string): Promise<CaseSummary[]> {
   return searchCases(token, { districtId });
 }

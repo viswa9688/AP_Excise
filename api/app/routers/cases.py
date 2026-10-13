@@ -14,6 +14,7 @@ from app.cases.service import (
     overview,
     update_case,
 )
+from app.dashboard import get_dashboard
 from app.database import get_db
 from app.drafts.service import (
     add_diary_entry,
@@ -52,6 +53,14 @@ class DraftEdit(BaseModel):
 class DiaryEntryIn(BaseModel):
     entry_date: str = Field(min_length=1)
     text: str = Field(min_length=1)
+
+
+@router.get("/dashboard")
+def get_home(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return get_dashboard(db, user)
 
 
 @router.get("/cases", response_model=list[CaseOut])

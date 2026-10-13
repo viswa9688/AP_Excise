@@ -10,7 +10,7 @@ Facts from the code, the test run on 12 October 2026, and `sample_data/reports/r
 - Extraction: `mock` returns canned fields. `sarvam` calls chat completions. `sarvam-105b` uses `/v1/chat/completions`. The request sets `reasoning_effort` to null. Empty or unrecognised `LLM_PROVIDER` uses mock. An empty key or an empty model does not call the network.
 - Review of a finished document: correct, confirm, revert, add a row, remove a row, complete, and reopen. Retry is refused once review has started. Completing a review queues resolution of that document after commit.
 - Entity resolution of reviewed accused appearances: offline transliteration, a weighted scorer, a human queue, and People search, person, and queue screens. `RESOLUTION_AUTOLINK` defaults to false, so pairs that would auto-link wait on the queue. `TRANSLITERATION_PROVIDER=sarvam` stays on the offline transliterator and does not call the network.
-- Cases: list, create, edit, status, attach and detach documents, and one overview built from reviewed values. A case summary is a draft of cited sentences, checked locally, and approved by a supervisor or admin. Suggested sections are read from an admin-loaded statute corpus, checked locally against that text, and accepted, rejected, or marked as needing legal advice by anyone who can see the case. One-term matches are kept and shown under weaker matches. Home and Settings are placeholder pages. The statute list is an admin page.
+- Cases: list, create, edit, status, attach and detach documents, and one overview built from reviewed values. A case summary is a draft of cited sentences, checked locally, and approved by a supervisor or admin. Suggested sections are read from an admin-loaded statute corpus, checked locally against that text, and accepted, rejected, or marked as needing legal advice by anyone who can see the case. One-term matches are kept and shown under weaker matches. The home page reads `GET /dashboard`. Settings is still a placeholder. The statute list is an admin page.
 - Person network: from a person, Network shows reviewed phones, vehicles, cases, and an unconfirmed possible-match link. The same facts are listed as text. History lists that person's cases by offence date on the person page and on the network page. The Graph page links to People when no person is selected.
 - Chargesheet and case-diary drafts on the case page. They are filled from the reviewed overview and accepted sections, versioned, and exported as Word or PDF. The generic template is not an official format. Mock mode writes the narrative offline.
 
@@ -23,6 +23,7 @@ All routes except `GET /health` require a bearer token.
 - `GET /auth/me`
 - `PATCH /auth/me/preferences`
 - `GET /districts`
+- `GET /dashboard`
 - `GET /cases` (optional `district_id`, `status`, `q`)
 - `POST /cases`
 - `GET /cases/{case_id}`
@@ -148,7 +149,7 @@ There is no embeddings table and no graph table. The embedding and speech provid
 
 ## Tests
 
-On 12 October 2026, `pytest` in `api/` reported 112 passed. `vitest` in `web/` reported 12 passed (locale key parity, shell controls, copying a text selection into a new review row, date display, the network text list, and the drafts screen).
+On 12 October 2026, `pytest` in `api/` reported 113 passed. `vitest` in `web/` reported 16 passed (locale key parity, shell controls, the sidebar and display menu, status badges, tab keyboard and a hidden draft field, copying a text selection into a new review row, date display, the network text list, and the drafts screen).
 
 ## Known gaps and unverified
 
@@ -161,5 +162,5 @@ On 12 October 2026, `pytest` in `api/` reported 112 passed. `vitest` in `web/` r
 - The Sarvam transliteration HTTP API is not called. Embeddings and speech are not implemented.
 - People search, the queue, and a person page have no recorded browser pass for keyboard use, Telugu, a narrow width, or 200% zoom.
 - After the review control was changed to copy selected words into the new-row inputs, that path was covered by the web unit test. It was not clicked in a browser.
-- Home and Settings render placeholder text. The Graph page links to People. The network picture was not clicked in a browser in this pass, including Telugu labels, high contrast, and 200% zoom. The case list, case page, Suggest sections, citation, Accept, and the admin statute page were not clicked in a browser in this pass. Hidden-district linked cases and hidden similar cases are covered by the API test.
+- Settings still renders placeholder text. The Graph page links to People. The network picture was not clicked in a browser in this pass, including Telugu labels, high contrast, and 200% zoom. The redesigned shell, dashboard, case list, and tabbed case page were not clicked in a browser in this pass. Hidden-district linked cases and hidden similar cases are covered by the API test.
 - The resolution report scores the offline scorer with automatic linking forced on. It does not open the People screens or the database.

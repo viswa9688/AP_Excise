@@ -6,7 +6,8 @@
     "loading": "లోడ్ అవుతోంది",
     "logout": "లాగ్ అవుట్",
     "role": "పాత్ర",
-    "district": "జిల్లా"
+    "district": "జిల్లా",
+    "cancel": "రద్దు"
   },
   "district": {
     "all": "అన్ని జిల్లాలు"
@@ -20,10 +21,13 @@
     "people": "వ్యక్తులు",
     "graph": "నెట్‌వర్క్",
     "settings": "సెట్టింగ్‌లు",
-    "statutes": "చట్ట పాఠ్యాలు"
+    "statutes": "చట్ట పాఠ్యాలు",
+    "openMenu": "మెనూ తెరువు",
+    "closeMenu": "మెనూ మూసివేయి"
   },
   "auth": {
     "title": "లాగిన్",
+    "description": "ఎక్సైజ్ కేసు కార్యాలయంలోకి లాగిన్ అవ్వండి.",
     "email": "ఇమెయిల్",
     "password": "పాస్‌వర్డ్",
     "submit": "లాగిన్ అవ్వండి",
@@ -45,13 +49,30 @@
     "fontMedium": "A",
     "fontLarge": "A+",
     "highContrast": "అధిక కాంట్రాస్ట్",
+    "displayMenu": "ప్రదర్శన మరియు భాష",
+    "contrastStandard": "సాధారణం",
+    "contrastHigh": "అధికం",
+    "currentSize": "అక్షర పరిమాణం: {{size}}",
+    "currentContrast": "కాంట్రాస్ట్: {{contrast}}",
+    "currentLanguage": "భాష: {{language}}",
     "language": "భాష",
     "english": "English",
     "telugu": "తెలుగు"
   },
   "dashboard": {
     "title": "డాష్‌బోర్డ్",
-    "empty": "ఇంకా చూపించడానికి కేసులు లేవు."
+    "empty": "ఇంకా చూపించడానికి కేసులు లేవు.",
+    "waiting": "సమీక్ష కోసం వేచి ఉన్న పత్రాలు",
+    "waitingEmpty": "సమీక్ష కోసం ఏ పత్రం వేచి లేదు.",
+    "cases": "కేసులు",
+    "casesEmpty": "ఇంకా కేసులు లేవు.",
+    "queue": "వేచి ఉన్న వ్యక్తుల జతలు",
+    "queueEmpty": "వేచి ఉన్న సాధ్య జతలు లేవు.",
+    "recent": "ఇటీవలి కార్యకలాపం",
+    "recentEmpty": "ఇటీవలి అప్‌లోడ్లు లేదా సమీక్షలు లేవు.",
+    "upload": "అప్‌లోడ్",
+    "review": "సమీక్షించబడింది",
+    "openList": "జాబితా తెరువు"
   },
   "cases": {
     "title": "కేసులు",
@@ -64,6 +85,15 @@
     "search": "వెతకండి",
     "anyStatus": "ఏ స్థితైనా",
     "facts": "సమీక్షించిన వాస్తవాలు",
+    "tabsLabel": "కేసు విభాగాలు",
+    "tabs": {
+      "overview": "అవలోకనం",
+      "summary": "సారాంశం",
+      "sections": "సూచించిన సెక్షన్లు",
+      "drafts": "డ్రాఫ్టులు",
+      "documents": "పత్రాలు",
+      "timeline": "కాలక్రమం"
+    },
     "summary": {
       "title": "సారాంశం",
       "generate": "సారాంశం రాయండి",

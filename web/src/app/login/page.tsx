@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@/components/auth-context";
-import { PreferenceControls } from "@/components/preference-controls";
+import { DisplayMenu } from "@/components/display-menu";
 import { usePreferences } from "@/components/preferences-context";
 import { SkipLink } from "@/components/skip-link";
 import { Button } from "@/components/ui/button";
@@ -66,7 +66,7 @@ export default function LoginPage() {
         <div className="flex flex-wrap items-center gap-3 px-4 py-3">
           <p className="text-lg font-semibold">{t("app.name")}</p>
           <div className="ms-auto">
-            <PreferenceControls />
+            <DisplayMenu />
           </div>
         </div>
       </header>
@@ -74,7 +74,8 @@ export default function LoginPage() {
         {!hasToken ? (
           <Card>
             <CardHeader>
-              <h1 className="text-2xl font-semibold">{t("auth.title")}</h1>
+              <h1 className="text-2xl font-semibold">{t("app.name")}</h1>
+              <p>{t("auth.description")}</p>
             </CardHeader>
             <form className="flex flex-col gap-4 px-4 pb-4" onSubmit={onSubmit}>
               <div className="flex flex-col gap-2">
