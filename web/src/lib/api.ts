@@ -11,7 +11,13 @@ import type { CaseSummary, DocumentDetail, DocumentSummary, ProviderStatus } fro
 import type { DraftList } from "@/lib/drafts";
 import type { ChatTurn, LibraryAnswer, LibraryIndex } from "@/lib/library";
 import type { PersonHistory, PersonNetwork } from "@/lib/graph";
-import type { PeopleList, PersonDetail, QueueList } from "@/lib/people";
+import type {
+  PeopleList,
+  PeopleOverview,
+  PersonConnections,
+  PersonDetail,
+  QueueList,
+} from "@/lib/people";
 import type { Preferences } from "@/lib/preferences";
 import type { ReviewView } from "@/lib/review";
 import type { District, User } from "@/lib/types";
@@ -416,6 +422,25 @@ export function listPeople(token: string, query: string): Promise<PeopleList> {
   }
   const suffix = params.toString() ? `?${params}` : "";
   return request<PeopleList>(`/people${suffix}`, { headers: authHeaders(token) });
+}
+
+export function getPeopleOverview(
+  token: string,
+  options: { q?: string; minCases?: number; sort?: "cases" | "recent" | "name"; offset?: number },
+): Promise<PeopleOverview> {
+  const params = new URLSearchParams();
+  if (options.q) {
+    params.set("q", options.q);
+  }
+  params.set("min_cases", String(options.minCases ?? 1));
+  params.set("sort", options.sort ?? "cases");
+  params.set("offset", String(options.offset ?? 0));
+  params.set("limit", "30");
+  return request<PeopleOverview>(`/people/overview?${params}`, { headers: authHeaders(token) });
+}
+
+export function getPersonConnections(token: string, id: string): Promise<PersonConnections> {
+  return request<PersonConnections>(`/people/${id}/connections`, { headers: authHeaders(token) });
 }
 
 export function getPerson(token: string, id: string): Promise<PersonDetail> {

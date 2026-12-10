@@ -116,6 +116,22 @@ def transliterate(text: str) -> tuple[str, bool]:
     return latin, machine
 
 
+_SOUNDS = (("x", "ks"), ("q", "k"), ("w", "v"), ("z", "j"), ("f", "p"), ("c", "k"))
+
+
 def phonetic_key(latin: str) -> str:
-    """Drop vowels and h so close spellings share a key. This also collapses real differences."""
-    return "".join(char for char in latin.casefold() if char.isalpha() and char not in "aeiouh")
+    """Fold close spellings onto one key: Sreenivasa/Srinivasa, Ramana/Ramanna, Laxmi/Lakshmi.
+
+    Vowels and h are dropped, a few letters that sound alike are folded together,
+    and doubled letters count once. This also collapses some real differences.
+    """
+    lowered = latin.casefold()
+    for old, new in _SOUNDS:
+        lowered = lowered.replace(old, new)
+    key = ""
+    for char in lowered:
+        if not char.isalpha() or char in "aeiouhy":
+            continue
+        if not key or key[-1] != char:
+            key += char
+    return key

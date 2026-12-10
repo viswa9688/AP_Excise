@@ -728,8 +728,73 @@
       "father_conflict": "Father's name does not agree",
       "age_compatible": "Age fits the time between the cases",
       "age_conflict": "Age gap is too large for the time between the cases",
-      "address_overlap": "Address words overlap",
-      "contradicts": "Another case already on this person contradicts this one"
+      "address_overlap": "Same village, allowing for spelling",
+      "contradicts": "Another case already on this person contradicts this one",
+      "initial_conflict": "An initial does not fit the other name"
+    },
+    "overview": {
+      "description": "Repeat offenders and the people they are linked to, through shared cases, phone numbers and vehicles.",
+      "statPeople": "People",
+      "statRepeat": "Repeat offenders",
+      "statNetworks": "Linked networks",
+      "statNetworksHint": "{{count}} people in groups of 3 or more",
+      "statShared": "Shared phones and vehicles",
+      "statSharedHint": "{{phones}} phones · {{vehicles}} vehicles",
+      "searchLabel": "Search by name, alias, phone, vehicle or village",
+      "searchHint": "For example: Gokavaram, or AP 39",
+      "viewLabel": "Which people to show",
+      "views": {
+        "repeat": "Repeat offenders",
+        "recent": "Most recent",
+        "all": "Everyone A–Z"
+      },
+      "showing": "Showing {{shown}} of {{total}}",
+      "more": "Show more",
+      "age": "Age {{age}}",
+      "alsoWritten": "Also written as: {{names}}",
+      "lastOffence": "Last offence",
+      "station": "Station",
+      "linked_one": "Linked to {{count}} person",
+      "linked_other": "Linked to {{count}} people",
+      "sharedPhone": "Shared phone",
+      "sharedVehicle": "Shared vehicle",
+      "openProfile": "Open profile",
+      "networkFor": "Links network for {{name}}",
+      "caseCount_one": "{{count}} case",
+      "caseCount_other": "{{count}} cases"
+    },
+    "profile": {
+      "repeat": "Repeat offender",
+      "cases": "Cases",
+      "span": "Offences between",
+      "linked": "Linked people",
+      "stations": "Stations",
+      "timeline_one": "{{count}} case linked to this person",
+      "timeline_other": "All {{count}} cases linked to this person",
+      "noDate": "Date not recorded",
+      "crime": "Crime {{number}}",
+      "writtenAs": "Recorded in this case as “{{name}}”",
+      "with": "Accused with:",
+      "record": "Open record",
+      "linkedTitle": "Linked people",
+      "networkSize": "Part of a network of {{count}} people. Open the links network to see it.",
+      "noLinks": "No other person shares a case, phone or vehicle with this person.",
+      "sharedCases_one": "{{count}} case together",
+      "sharedCases_other": "{{count}} cases together",
+      "samePhone": "Same phone {{phone}}",
+      "sameVehicle": "Same vehicle {{vehicle}}",
+      "spellingsTitle": "Names on record",
+      "spellingsHint": "Every way stations have written this person's name.",
+      "mainSpelling": "Main spelling",
+      "spellingCases_one": "{{count}} case",
+      "spellingCases_other": "{{count}} cases",
+      "linkedBy": "Linked by {{name}} on {{date}}",
+      "linkedAuto": "Linked automatically on {{date}}",
+      "waitingTitle": "Possible matches waiting",
+      "waitingHint": "Not linked yet. An officer decides in Review possible matches.",
+      "waitingItem": "Crime {{number}} · {{station}}",
+      "waitingScore": "Score {{score}}",
+      "openReview": "Open review"
     }
   },
   "graph": {
@@ -811,8 +876,8 @@
       "s4": "What are the dry days for bars?",
       "s5": "Can a vehicle carrying liquor be confiscated?",
       "s6": "What is a boot legging offence?",
-      "s7": "Test Accused-7 from Gokavaram",
-      "s8": "Find accused in Gadarada village"
+      "s7": "Kakara Parvathi from Thupakulagudem",
+      "s8": "Find accused in Komatigunta village"
     },
     "quotedNote": "Practice mode: these lines are quoted from the law, not explained. Turn on the model for simple answers.",
     "showSources_one": "Show source",
@@ -841,5 +906,169 @@
       "profile": "Person profile",
       "network": "Links network"
     }
+  },
+  "landing": {
+    "nav": {
+      "story": "How it works",
+      "features": "Features",
+      "trust": "Safeguards",
+      "signIn": "Sign in",
+      "label": "Landing page"
+    },
+    "hero": {
+      "eyebrow": "AP Excise Department · u-FIR",
+      "title": "Upload one FIR. See the whole case.",
+      "body": "Other tools give you a form, a search box or a chart. Here one upload does all of it: the FIR is read, the accused is checked against every past case, and you see whether they are a repeat offender, who they work with and how they operate, before the chargesheet is drafted.",
+      "primary": "Sign in",
+      "secondary": "See how it works",
+      "mockUpload": "FIR uploaded",
+      "mockFile": "Kovvuru PS · Crime 2953/2026",
+      "mockReading": "Reading Telugu and English",
+      "mockFound": "Matched with past cases",
+      "mockName": "Kakara Parvathi",
+      "mockIdentity": "W/o Kakara Srinivasa Rao · Age 61",
+      "mockRepeat": "Repeat offender",
+      "mockCases": "8 cases since Mar 2025",
+      "mockLinked": "Linked to Vasamsetti Bhaskar",
+      "mockPhone": "Same phone in 3 cases",
+      "mockPattern": "Mostly ID liquor · Kovvuru station",
+      "mockSections": "Sections suggested: 7(A), 8(B) AP Excise Act"
+    },
+    "problem": {
+      "title": "Today, every case starts from zero",
+      "one": "FIRs are on paper, in Telugu and English, spread across stations.",
+      "two": "The same accused comes back under another spelling, and nobody connects the cases.",
+      "three": "Officers rebuild the history by hand for every chargesheet."
+    },
+    "story": {
+      "eyebrow": "One stop, not eight tools",
+      "title": "What happens when you upload one FIR",
+      "body": "Follow a single case. Each step runs on its own, and an officer checks the result before it counts.",
+      "s1": {
+        "title": "Upload",
+        "body": "Drop in a scanned FIR, a photo or a PDF, in Telugu or English.",
+        "example": "FIR_Kovvuru_2953.pdf · 3 pages"
+      },
+      "s2": {
+        "title": "Read",
+        "body": "Crime number, date, place, sections, accused, phones and vehicles are pulled out and shown next to the scan for the officer to check.",
+        "example": "A-1 Kakara Parvathi, W/o Kakara Srinivasa Rao, Age 61"
+      },
+      "s3": {
+        "title": "Check every past case",
+        "body": "The accused is compared with everyone on record by name, other spellings, father's name, age, village, phone and vehicle.",
+        "example": "Compared with 5,000+ accused in seconds"
+      },
+      "s4": {
+        "title": "Repeat offender alert",
+        "body": "If they have been booked before, you see every earlier case in date order, with station and status.",
+        "example": "Seen before in 7 cases at Kovvuru"
+      },
+      "s5": {
+        "title": "Gang and network",
+        "body": "Who they are caught with again and again, the phones and vehicles they share, and suppliers who work with more than one gang.",
+        "example": "3 cases with Vasamsetti Bhaskar · same phone"
+      },
+      "s6": {
+        "title": "How they operate",
+        "body": "What they deal in, where, how often and when, drawn from the past cases.",
+        "example": "ID liquor in plastic cans · every 2 months"
+      },
+      "s7": {
+        "title": "The law, in plain words",
+        "body": "Suggested sections with a simple explanation, and the Act and gazette text behind a button.",
+        "example": "Section 7(A): making or selling liquor without a licence"
+      },
+      "s8": {
+        "title": "Draft the paperwork",
+        "body": "The u-FIR form and a chargesheet draft are filled in from the facts the officer confirmed.",
+        "example": "u-FIR and chargesheet ready to review"
+      }
+    },
+    "features": {
+      "eyebrow": "Everything in one place",
+      "title": "Features that work together",
+      "soon": "Coming next",
+      "reading": {
+        "title": "Reads Telugu and English FIRs",
+        "body": "Every field shows where it came from on the page, and the officer corrects anything."
+      },
+      "ufir": {
+        "title": "u-FIR form",
+        "body": "The full government format, filled in from the reviewed record."
+      },
+      "matching": {
+        "title": "Same person, any spelling",
+        "body": "\"K. Venkata Ramana\" and \"Kona Venkata Ramana\" are matched with reasons, and an officer confirms."
+      },
+      "profiles": {
+        "title": "Repeat offender profiles",
+        "body": "Every case in date order, other spellings, and the people they are linked to."
+      },
+      "network": {
+        "title": "Network graph",
+        "body": "People, cases, phones and vehicles on one map of connections."
+      },
+      "dashboard": {
+        "title": "District dashboard",
+        "body": "Cases, trends and what needs review, for your district."
+      },
+      "assistant": {
+        "title": "Law assistant",
+        "body": "Answers only from the Acts and gazettes, and finds accused by name and village."
+      },
+      "map": {
+        "title": "Crime map",
+        "body": "Where offences happen, by station and village."
+      }
+    },
+    "numbers": {
+      "title": "Already loaded with a full register",
+      "note": "Fictional demo data built from the shape of a real crime register.",
+      "cases": "cases",
+      "people": "accused people",
+      "repeat": "repeat offenders",
+      "networks": "linked networks"
+    },
+    "trust": {
+      "eyebrow": "Safeguards",
+      "title": "The officer decides. The system shows its reasons.",
+      "confirm": {
+        "title": "No silent links",
+        "body": "Every possible match waits for an officer, with the reasons for and against."
+      },
+      "district": {
+        "title": "District limits",
+        "body": "Officers see their own district. Cases from elsewhere are only counted."
+      },
+      "undo": {
+        "title": "Every decision is recorded",
+        "body": "Who linked or split a person, when, and why. Any decision can be undone."
+      },
+      "privacy": {
+        "title": "Personal data stays here",
+        "body": "Names and phone numbers are never sent to an outside AI service."
+      }
+    },
+    "roles": {
+      "title": "Built for the whole department",
+      "officer": {
+        "title": "Station officer",
+        "body": "Register an FIR, see the accused's past at once, and draft the chargesheet."
+      },
+      "supervisor": {
+        "title": "District supervisor",
+        "body": "Watch repeat offenders and networks across the stations in the district."
+      },
+      "admin": {
+        "title": "State admin",
+        "body": "See every district, manage users and keep the record clean."
+      }
+    },
+    "signIn": {
+      "title": "Sign in to the workspace",
+      "body": "Use your department account."
+    },
+    "footer": "AP Excise Department · Prototype for demonstration · All names, phone numbers and vehicles are fictional."
   }
 }

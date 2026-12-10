@@ -279,11 +279,7 @@ def test_merge_split_and_undo(db: Session) -> None:
     db.refresh(left)
     db.refresh(right)
     assert left.person_id == right.person_id
-    merge = (
-        db.query(ResolutionDecision)
-        .filter(ResolutionDecision.kind == "merge")
-        .one()
-    )
+    merge = db.query(ResolutionDecision).filter(ResolutionDecision.kind == "merge").one()
     undo_decision(db, user, merge.id)
     db.refresh(left)
     db.refresh(right)
@@ -294,11 +290,7 @@ def test_merge_split_and_undo(db: Session) -> None:
     db.refresh(left)
     db.refresh(right)
     assert left.person_id != right.person_id
-    split = (
-        db.query(ResolutionDecision)
-        .filter(ResolutionDecision.kind == "split")
-        .one()
-    )
+    split = db.query(ResolutionDecision).filter(ResolutionDecision.kind == "split").one()
     undo_decision(db, user, split.id)
     db.refresh(left)
     db.refresh(right)
@@ -489,3 +481,48 @@ def test_threshold_boundary_stays_in_queue() -> None:
         {"visakhapatnam"},
     )
     assert "address_overlap" not in district_only.reasons
+
+
+def test_spellings_from_other_stations_still_score_as_one_person() -> None:
+    home = _facts(
+        names=["Kona Venkata Ramana"],
+        father="Kona Satyanarayana",
+        age=40,
+        year=2025,
+        address="Thupakulagudem (V), Tallapudi (M)",
+    )
+    for written in ("K. Venkata Ramana", "Venkata Ramana Kona", "Kona Venkata Ramanna"):
+        other = _facts(
+            names=[written],
+            father="Kona Satyanarayana",
+            age=41,
+            year=2026,
+            address="Tupakulagudem (V), Tallapudi (M)",
+        )
+        scored = score_pair(home, other)
+        assert "name_match" in scored.reasons and "father_match" in scored.reasons
+        assert "address_overlap" in scored.reasons
+        assert classify(scored, MANUAL) == "queue"
+
+
+def test_one_shared_word_or_a_wrong_initial_is_not_the_same_name() -> None:
+    left = _facts(names=["Kona Ravi"], father="Kona Appa Rao", age=30, year=2025)
+    right = _facts(names=["Kona Suri"], father="Kona Ramulu", age=30, year=2025)
+    scored = score_pair(left, right)
+    assert "name_match" not in scored.reasons and "father_conflict" in scored.against
+    initial = score_pair(
+        _facts(names=["R. Venkata Ramana"]), _facts(names=["Sadhu Venkata Ramana"])
+    )
+    assert "initial_conflict" in initial.against and "name_initial" not in initial.reasons
+
+
+def test_block_keys_find_a_person_whatever_village_was_written() -> None:
+    from app.resolve.batch import block_keys
+
+    one = block_keys(
+        {"names": ["Kona Venkata Ramana"], "father": "Kona Satyanarayana", "address": "Gokavaram"}
+    )
+    two = block_keys(
+        {"names": ["K. Venkata Ramana"], "father": "Satyanarayana", "address": "Rampachodavaram"}
+    )
+    assert any(key[0] == "father" for key in one & two)

@@ -2,12 +2,14 @@
 
 from dataclasses import dataclass, field
 
+from app.providers.transliterate import phonetic_key
 from app.resolve.names import NameToken, name_tokens
 
 PHONE_WEIGHT = 50
 VEHICLE_WEIGHT = 45
 NAME_WEIGHT = 25
 INITIAL_WEIGHT = 10
+INITIAL_CONFLICT = -25
 NAME_CAP = 30
 FATHER_WEIGHT = 20
 FATHER_CONFLICT = -40
@@ -96,40 +98,63 @@ def _address_tokens(facts: dict, district_tokens: set[str]) -> set[str]:
     return tokens
 
 
-def _name_agreement(left: list[NameToken], right: list[NameToken]) -> tuple[bool, bool]:
+def _name_agreement(
+    left: list[NameToken], right: list[NameToken]
+) -> tuple[bool, bool, bool]:
     substantial_left = [token for token in left if not token.initial and token.phonetic]
     substantial_right = [token for token in right if not token.initial and token.phonetic]
-    matched = False
-    for one in substantial_left:
-        for other in substantial_right:
-            if one.phonetic == other.phonetic or one.latin == other.latin:
-                matched = True
-                break
+    # Every full word of the shorter name has to appear in the other one.
+    # One shared word, such as a family name or "Rao", is not a name match.
+    shorter, longer = sorted((substantial_left, substantial_right), key=len)
+    keys = {token.phonetic for token in longer} | {token.latin for token in longer}
+    matched = bool(shorter) and all(
+        token.phonetic in keys or token.latin in keys for token in shorter
+    )
     initial = False
-    for one in left:
-        if not one.initial:
-            continue
-        letter = one.latin[:1]
-        for other in right:
-            if not other.initial and other.latin.startswith(letter):
+    conflict = False
+    for side, other_side in ((left, right), (right, left)):
+        own = {token.phonetic for token in side if not token.initial}
+        # Words on the other side that this name does not already spell out.
+        spare = [token for token in other_side if not token.initial and token.phonetic not in own]
+        for one in side:
+            if not one.initial:
+                continue
+            letter = one.latin[:1]
+            if any(token.latin.startswith(letter) for token in spare):
                 initial = True
-    for one in right:
-        if not one.initial:
-            continue
-        letter = one.latin[:1]
-        for other in left:
-            if not other.initial and other.latin.startswith(letter):
-                initial = True
-    return matched, initial
+            elif spare:
+                # "R. Venkata Ramana" cannot be "Sadhu Venkata Ramana".
+                conflict = True
+    return matched, initial and not conflict, conflict
+
+
+# Common endings of a father's given name. Sharing one says nothing.
+_FATHER_STOP = {"r", "rd", "nd", "bb", "kmr", "svm", "rj"}
+
+
+def _father_keys(facts: dict) -> set[str]:
+    return {
+        token.phonetic
+        for token in name_tokens(facts.get("father"))
+        if not token.initial and token.phonetic
+    }
+
+
+def _own_keys(facts: dict) -> set[str]:
+    return {token.phonetic for token in name_tokens_of(facts) if not token.initial}
 
 
 def _father_relation(left: dict, right: dict) -> str | None:
-    left_tokens = [token for token in name_tokens(left.get("father")) if not token.initial]
-    right_tokens = [token for token in name_tokens(right.get("father")) if not token.initial]
-    if not left_tokens or not right_tokens:
+    left_keys = _father_keys(left)
+    right_keys = _father_keys(right)
+    if not left_keys or not right_keys:
         return None
-    left_keys = {token.phonetic for token in left_tokens if token.phonetic}
-    right_keys = {token.phonetic for token in right_tokens if token.phonetic}
+    # A father and son share the family name, so it says nothing about the father.
+    own = _own_keys(left) | _own_keys(right)
+    if left_keys - own and right_keys - own:
+        left_keys, right_keys = left_keys - own, right_keys - own
+    if left_keys - _FATHER_STOP and right_keys - _FATHER_STOP:
+        left_keys, right_keys = left_keys - _FATHER_STOP, right_keys - _FATHER_STOP
     if left_keys & right_keys:
         return "father_match"
     return "father_conflict"
@@ -164,7 +189,9 @@ def score_pair(left: dict, right: dict, district_tokens: set[str] | None = None)
         score.reasons.append("same_vehicle")
         score.strong = True
         score.non_name = True
-    matched, initial = _name_agreement(name_tokens_of(left), name_tokens_of(right))
+    matched, initial, initial_conflict = _name_agreement(
+        name_tokens_of(left), name_tokens_of(right)
+    )
     name_points = 0
     if matched:
         name_points += NAME_WEIGHT
@@ -175,6 +202,9 @@ def score_pair(left: dict, right: dict, district_tokens: set[str] | None = None)
         score.reasons.append("name_initial")
         score.name_support = True
     score.total += min(NAME_CAP, name_points)
+    if initial_conflict:
+        score.total += INITIAL_CONFLICT
+        score.against.append("initial_conflict")
     father = _father_relation(left, right)
     if father == "father_match":
         score.total += FATHER_WEIGHT
@@ -193,7 +223,10 @@ def score_pair(left: dict, right: dict, district_tokens: set[str] | None = None)
         score.total += AGE_CONFLICT
         score.against.append("age_conflict")
         score.hard_against = True
-    overlap = _address_tokens(left, district_tokens) & _address_tokens(right, district_tokens)
+    # Compare villages by sound, so "Thupakulagudem" and "Tupakulagudem" agree.
+    overlap = {phonetic_key(token) for token in _address_tokens(left, district_tokens)} & {
+        phonetic_key(token) for token in _address_tokens(right, district_tokens)
+    }
     if overlap:
         score.total += ADDRESS_WEIGHT
         score.reasons.append("address_overlap")
@@ -225,7 +258,8 @@ def classify(score: Score, thresholds: Thresholds) -> str:
         return "auto"
     if would_auto:
         return "queue"
-    if score.non_name and score.total >= thresholds.review_min:
+    # Father, age and village alone fit too many people. The name has to agree too.
+    if score.non_name and score.name_support and score.total >= thresholds.review_min:
         return "queue"
     return "none"
 

@@ -95,7 +95,12 @@ def test_load_rows_builds_reviewed_cases_and_groups_people(db, client) -> None:
     storage = _Storage()
     counts = load_rows(db, admin, [first, second, first], storage)
     db.commit()
-    assert counts == {"cases": 2, "appearances": 3, "people": 2, "skipped": 1}
+    assert {key: counts[key] for key in ("cases", "appearances", "people", "skipped")} == {
+        "cases": 2,
+        "appearances": 3,
+        "people": 2,
+        "skipped": 1,
+    }
     case = db.query(Case).filter(Case.fir_number == "841/2025", Case.source == "register").one()
     assert case.nature_of_crime == "Fermented Jaggery Wash"
     station = db.get(Station, case.station_id)
@@ -109,13 +114,12 @@ def test_load_rows_builds_reviewed_cases_and_groups_people(db, client) -> None:
     assert values["accused.0.arrest_status"] == "arrested"
     assert values["vehicles.0.registration_number"] == "AP 39 FP 3879"
     assert db.query(DocumentStep).filter(DocumentStep.document_id == document.id).count() == 2
-    repeat = (
-        db.query(Appearance.person_id)
-        .filter(Appearance.facts["names"].astext.contains("Test Accused-1853"))
-        .distinct()
-        .all()
-    )
-    assert len(repeat) == 1
+    first_accused = db.query(Appearance).filter(Appearance.accused_path == "accused.0").all()
+    assert len({row.person_id for row in first_accused}) == 1
+    facts = first_accused[0].facts
+    assert "Test" not in facts["names"][0]
+    assert facts["father"] and facts["age"] and facts["relation"] in {"S/o", "W/o", "D/o"}
+    assert "Devarapalli (V)" in facts["address"]
 
     token = _token(client, admin)
     listed = client.get("/cases?limit=1&nature=Fermented Jaggery Wash", headers=_auth(token))
@@ -131,7 +135,7 @@ def test_load_rows_builds_reviewed_cases_and_groups_people(db, client) -> None:
     lines = {line["label"]: line["value"] for item in form["items"] for line in item["lines"]}
     assert lines["P&E Station"] == "Devarapalli"
     assert lines["Sections"] == "u/s 7B r/w 8A, 7B r/w 8B of AP Prohibition Act, 1995"
-    assert lines["A-1 (arrested)"] == "Test Accused-1853"
+    assert lines["A-1 (arrested)"] == facts["names"][0]
     assert lines["GD Entry Ref. No."] is None
     pdf, media, name = export_fir(form, "pdf")
     assert media == "application/pdf" and pdf.startswith(b"%PDF") and name == "FIR-841-2025.pdf"
@@ -148,3 +152,32 @@ def test_fir_is_hidden_outside_the_officers_district(db, client) -> None:
     case = db.query(Case).filter(Case.source == "register").one()
     response = client.get(f"/cases/{case.id}/fir", headers=_auth(_token(client, officer)))
     assert response.status_code == 404
+
+
+def test_personify_names_everyone_and_plants_linked_repeat_offenders() -> None:
+    from collections import Counter
+    from datetime import date
+
+    from app.register.people import personify
+
+    rows = []
+    for number in range(120):
+        row = parse_row({**ROW, "A": str(number), "C": f"{number + 1}/2025\n05-01-2025"})
+        row.offence_on = date(2025, 1 + number % 12, 1 + number % 28)
+        rows.append(row)
+    first = [[(a.name, a.person_key) for a in row.accused] for row in rows]
+    personify(rows)
+    again = [parse_row({**ROW, "A": str(n), "C": f"{n + 1}/2025\n05-01-2025"}) for n in range(120)]
+    for row, source in zip(again, rows, strict=True):
+        row.offence_on = source.offence_on
+    personify(again)
+
+    names = [accused.name for row in rows for accused in row.accused]
+    assert all("Test" not in name for name in names)
+    assert [[a.name for a in row.accused] for row in rows] == [
+        [a.name for a in row.accused] for row in again
+    ]
+    keys = Counter(accused.person_key for row in rows for accused in row.accused)
+    planted = [key for key, uses in keys.items() if key.startswith("g") and uses >= 3]
+    assert planted
+    assert first[0][0][1] is None

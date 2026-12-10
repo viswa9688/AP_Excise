@@ -61,7 +61,11 @@ Demo accounts (dev seed only), password `Demo@12345`:
 python -m app.register.load            # add --limit 500 for a quicker load
 ```
 
-Each row becomes a case with its station, nature of crime, detecting officer, and map position, plus a reviewed register document whose text is the row written out. Accused with the same name and village become one person, so repeat offenders show on the People and Network pages. The loader does not run the matching queue: comparing every accused with every other one would take hours. A second run does nothing.
+Each row becomes a case with its station, nature of crime, detecting officer, and map position, plus a reviewed register document whose text is the row written out. The register names every accused "Test Accused-N", so the loader gives each one a fictional identity in FIR style (name, S/o or W/o, age, occupation). It plants about 85 gangs and habitual offenders who come back across 3 to 8 cases at their station, sharing phone numbers and vehicles, a few suppliers caught with more than one gang, and 24 offenders booked at two or three stations (some in another district) under a different spelling at each ("K. Venkata Ramana", "Venkata Ramana Kona", "Kona Venkata Ramanna"), sometimes with the village spelled differently or a new phone. All names, phones and vehicle numbers are made up, and the result is the same on every run.
+
+The import then runs matching. Accused are compared only when they share a phone, a vehicle, a name that sounds the same in a village that sounds the same, or a name and father's name; that takes about 10 seconds for the whole register. Each candidate is scored on name (spelling folded, initials checked), father's name, age, village, phone and vehicle. Nothing is linked automatically: likely matches wait in Review possible matches. An officer confirms a match inside their district; a match that crosses districts needs a supervisor who can open both. For the demo, about 60% of the planted spellings are confirmed already, so person pages show who linked each spelling, and the rest wait for review. A second run does nothing; `python -m app.register.load --replace` deletes the register cases and loads them again.
+
+The People page ranks repeat offenders first and shows linked networks, shared phones and shared vehicles. A person's page lists every case linked to them in date order, who they were accused with, and why each linked person is linked.
 
 ## Law assistant
 

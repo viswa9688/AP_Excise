@@ -42,6 +42,15 @@ class Accused:
     village: str | None
     mandal: str | None
     arrested: bool
+    # Filled in by app.register.people with a fictional identity.
+    person_key: str | None = None
+    written_as: str | None = None
+    relation: str | None = None
+    father: str | None = None
+    age: int | None = None
+    gender: str | None = None
+    occupation: str | None = None
+    phone: str | None = None
 
 
 @dataclass

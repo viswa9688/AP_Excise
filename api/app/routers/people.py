@@ -1,13 +1,15 @@
 import uuid
+from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.auth.permissions import get_current_user
 from app.database import get_db
-from app.models import User
 from app.graph.service import person_history, person_network
+from app.models import User
+from app.resolve.insights import MAX_PAGE, PAGE, people_overview, person_connections
 from app.resolve.service import (
     confirm_link,
     get_person,
@@ -40,6 +42,31 @@ def get_people(
     db: Session = Depends(get_db),
 ) -> dict:
     return list_people(db, user, q)
+
+
+@router.get("/people/overview")
+def get_people_overview(
+    q: str | None = None,
+    min_cases: int = Query(1, ge=1, le=50),
+    sort: Literal["cases", "recent", "name"] = "cases",
+    limit: int = Query(PAGE, ge=1, le=MAX_PAGE),
+    offset: int = Query(0, ge=0, le=100_000),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return people_overview(
+        db, user, query=q, min_cases=min_cases, sort=sort, limit=limit, offset=offset
+    )
+
+
+@router.get("/people/{person_id}/connections")
+def get_connections(
+    person_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    get_person(db, user, person_id)  # 404 unless the person is visible
+    return person_connections(db, user, person_id)
 
 
 @router.get("/people/queue")

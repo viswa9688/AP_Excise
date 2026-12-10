@@ -22,7 +22,10 @@ export type AppearanceFacts = {
   names?: string[];
   aliases?: string[];
   father?: string | null;
+  relation?: string | null;
   age?: number | null;
+  gender?: string | null;
+  occupation?: string | null;
   address?: string | null;
   phones?: string[];
   vehicles?: string[];
@@ -97,4 +100,96 @@ export type QueueItem = {
 export type QueueList = {
   items: QueueItem[];
   status: PeopleStatus;
+};
+
+export type PersonOverviewItem = {
+  id: string;
+  name: string;
+  names: string[];
+  aliases: string[];
+  father: string | null;
+  relation: string | null;
+  age: number | null;
+  gender: string | null;
+  occupation: string | null;
+  address: string | null;
+  case_count: number;
+  first_offence: string | null;
+  last_offence: string | null;
+  years: number[];
+  stations: string[];
+  natures: string[];
+  linked_count: number;
+  shared_phone: boolean;
+  shared_vehicle: boolean;
+};
+
+export type PeopleSummary = {
+  people: number;
+  repeat_offenders: number;
+  networks: number;
+  in_networks: number;
+  shared_phones: number;
+  shared_vehicles: number;
+};
+
+export type PeopleOverview = {
+  people: PersonOverviewItem[];
+  total: number;
+  summary: PeopleSummary;
+  status: PeopleStatus;
+};
+
+export type ConnectionCase = {
+  case_id: string | null;
+  document_id: string;
+  fir_number: string | null;
+  offence_on: string | null;
+  nature_of_crime: string | null;
+  status: string | null;
+  station: string | null;
+  title: string | null;
+  co_accused: Array<{ id: string; name: string }>;
+};
+
+export type PersonConnection = {
+  id: string;
+  name: string;
+  address: string | null;
+  case_count: number;
+  shared_cases: number;
+  shared_phones: string[];
+  shared_vehicles: string[];
+};
+
+export type PersonSpelling = {
+  name: string;
+  cases: number;
+  main: boolean;
+  link: {
+    kind: string;
+    actor_name: string;
+    created_at: string | null;
+    reasons: string[];
+  } | null;
+};
+
+export type PossibleMatch = {
+  decision_id: string;
+  person_id: string;
+  name: string;
+  fir_number: string | null;
+  case_id: string | null;
+  station: string | null;
+  score: number | null;
+  reasons: string[];
+  against: string[];
+};
+
+export type PersonConnections = {
+  cases: Record<string, ConnectionCase>;
+  connections: PersonConnection[];
+  network_size: number;
+  spellings?: PersonSpelling[];
+  possible_matches?: PossibleMatch[];
 };

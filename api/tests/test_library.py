@@ -241,3 +241,54 @@ def test_person_lookup_by_name_and_village_stays_in_district(db, client, monkeyp
     ).json()
     assert hidden["kind"] == "people" and hidden["found"] is False
     assert calls == []
+
+
+def test_people_overview_ranks_repeat_offenders_and_explains_links(db, client) -> None:
+    home, away = _district(db), _district(db)
+    officer = _user(db, role="officer", district=home)
+    other_officer = _user(db, role="officer", district=away)
+    leader, partner, loner, hidden = Person(), Person(), Person(), Person()
+    address = "Gokavaram (V), Gokavaram (M)"
+    for fir in ("21/2026", "22/2026", "23/2026"):
+        _accused(
+            db,
+            home,
+            officer,
+            fir=fir,
+            names=(leader, "Kona Ravi"),
+            address=address,
+            partner=[(partner, "Gandi Suri")] if fir != "23/2026" else None,
+        )
+    _accused(db, home, officer, fir="24/2026", names=(loner, "Bonu Appa Rao"), address=address)
+    _accused(
+        db, away, other_officer, fir="31/2026", names=(hidden, "Hidden Person"), address=address
+    )
+    shared = db.query(Appearance).filter(Appearance.person_id == loner.id).one()
+    shared.facts = {**shared.facts, "phones": ["9000000001"]}
+    first = db.query(Appearance).filter(Appearance.person_id == leader.id).first()
+    first.facts = {**first.facts, "phones": ["9000000001"]}
+    db.commit()
+    token = _token(client, officer)
+
+    overview = client.get("/people/overview?min_cases=1", headers=_auth(token)).json()
+    assert [item["name"] for item in overview["people"]][:2] == ["Kona Ravi", "Gandi Suri"]
+    assert "Hidden Person" not in {item["name"] for item in overview["people"]}
+    top = overview["people"][0]
+    assert top["case_count"] == 3 and top["linked_count"] == 1 and top["shared_phone"] is True
+    assert overview["summary"]["repeat_offenders"] == 2
+    assert overview["summary"]["networks"] == 1 and overview["summary"]["shared_phones"] == 1
+
+    repeat = client.get("/people/overview?min_cases=2", headers=_auth(token)).json()
+    assert repeat["total"] == 2
+    by_village = client.get("/people/overview?q=gokavaram", headers=_auth(token)).json()
+    assert by_village["total"] == 3
+
+    links = client.get(f"/people/{leader.id}/connections", headers=_auth(token)).json()
+    assert links["network_size"] == 3
+    reasons = {item["name"]: item for item in links["connections"]}
+    assert reasons["Gandi Suri"]["shared_cases"] == 2
+    assert reasons["Bonu Appa Rao"]["shared_phones"] == ["9000000001"]
+    assert all(len(item["co_accused"]) <= 1 for item in links["cases"].values())
+
+    blocked = client.get(f"/people/{hidden.id}/connections", headers=_auth(token))
+    assert blocked.status_code == 404

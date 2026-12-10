@@ -1,38 +1,29 @@
 "use client";
 
-import {
-  Car,
-  ChevronRight,
-  FileText,
-  GitMerge,
-  History,
-  MapPin,
-  Phone,
-  Scissors,
-  Share2,
-  Undo2,
-  User,
-  type LucideIcon,
-} from "lucide-react";
-import Link from "next/link";
+import { ChevronRight, GitMerge, History, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { HistoryStrip } from "@/components/history-strip";
+import { CaseTimeline, LinkedPeople, NamesOnRecord, PersonHero } from "@/components/person-dossier";
 import { PeopleNav, PeopleNotices, ReasonList } from "@/components/people-shared";
 import { Button } from "@/components/ui/button";
-import { ApiError, getPerson, getPersonHistory, listPeople, postPeopleAction } from "@/lib/api";
+import { ApiError, getPerson, getPersonConnections, listPeople, postPeopleAction } from "@/lib/api";
 import { readToken } from "@/lib/auth-storage";
 import { formatWhen } from "@/lib/dates";
-import type { PersonHistory } from "@/lib/graph";
-import { formatPhone, formatVehicle } from "@/lib/identifiers";
-import type { PeopleList, PersonAppearance, PersonDecision, PersonDetail } from "@/lib/people";
+import type {
+  PeopleList,
+  PersonAppearance,
+  PersonConnections,
+  PersonDecision,
+  PersonDetail,
+} from "@/lib/people";
 
 export function PersonScreen({ id }: { id: string }) {
   const { t } = useTranslation();
   const router = useRouter();
   const [person, setPerson] = useState<PersonDetail | null>(null);
+  const [connections, setConnections] = useState<PersonConnections | null>(null);
   const [others, setOthers] = useState<PeopleList | null>(null);
   const [otherId, setOtherId] = useState("");
   const [message, setMessage] = useState("");
@@ -44,13 +35,14 @@ export function PersonScreen({ id }: { id: string }) {
       return;
     }
     let cancelled = false;
-    Promise.all([getPerson(token, id), listPeople(token, "")])
-      .then(([detail, list]) => {
+    Promise.all([getPerson(token, id), listPeople(token, ""), getPersonConnections(token, id)])
+      .then(([detail, list, links]) => {
         if (cancelled) {
           return;
         }
         setPerson(detail);
         setOthers(list);
+        setConnections(links);
       })
       .catch(() => {
         if (!cancelled) {
@@ -76,6 +68,7 @@ export function PersonScreen({ id }: { id: string }) {
         return;
       }
       setPerson(await getPerson(token, id));
+      setConnections(await getPersonConnections(token, id));
       setMessage(t("people.saved"));
     } catch (caught) {
       setError(caught instanceof ApiError ? t("people.failed") : t("people.failed"));
@@ -91,54 +84,11 @@ export function PersonScreen({ id }: { id: string }) {
     );
   }
 
-  const names = new Set<string>();
-  const phones = new Set<string>();
-  const vehicles = new Set<string>();
-  for (const appearance of person.appearances) {
-    for (const name of appearance.facts.names ?? []) {
-      names.add(name);
-    }
-    for (const name of appearance.facts.aliases ?? []) {
-      names.add(name);
-    }
-    for (const phone of appearance.facts.phones ?? []) {
-      phones.add(formatPhone(phone));
-    }
-    for (const vehicle of appearance.facts.vehicles ?? []) {
-      vehicles.add(formatVehicle(vehicle));
-    }
-  }
   const choices = (others?.people ?? []).filter((item) => item.id !== person.id);
 
-  const displayName = [...names].join(", ") || t("people.personTitle");
   return (
     <section className="flex flex-col gap-6">
-      <header className="surface relative flex flex-col gap-5 overflow-hidden p-6 sm:flex-row sm:items-center">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-[linear-gradient(90deg,var(--primary),var(--brand))]"
-        />
-        <span
-          aria-hidden="true"
-          className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground"
-        >
-          <User className="size-8" />
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="text-[1.75rem] leading-tight break-words">{displayName}</h1>
-          <p className="flex items-center gap-1.5 text-muted-foreground">
-            <MapPin aria-hidden="true" className="size-4 shrink-0" />
-            {[...new Set(person.appearances.map((appearance) => appearance.district))].join(", ")}
-          </p>
-        </div>
-        <Link
-          href={`/people/${id}/network`}
-          className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-[0_1px_2px_rgb(15_23_42/0.12)] transition-colors hover:bg-[color-mix(in_srgb,var(--primary),black_14%)] sm:self-center"
-        >
-          <Share2 aria-hidden="true" className="size-4" />
-          {t("people.network")}
-        </Link>
-      </header>
+      <PersonHero person={person} connections={connections} />
       <PeopleNav />
       <PeopleNotices status={person.status} showMachine={hasTeluguName(person.appearances)} />
       {message ? (
@@ -157,60 +107,17 @@ export function PersonScreen({ id }: { id: string }) {
           {error}
         </p>
       ) : null}
-      <div className="grid gap-4 md:grid-cols-3">
-        <FactCard icon={User} title={t("people.names")} items={[...names]} />
-        <FactCard icon={Phone} title={t("people.phones")} items={[...phones]} />
-        <FactCard icon={Car} title={t("people.vehicles")} items={[...vehicles]} />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <CaseTimeline
+          person={person}
+          connections={connections}
+          onSplit={(appearance) => void run(`/people/appearances/${appearance.id}/split`)}
+        />
+        <div className="flex flex-col gap-6">
+          <NamesOnRecord connections={connections} />
+          <LinkedPeople connections={connections} />
+        </div>
       </div>
-      <PersonHistory id={id} />
-      <section className="flex flex-col gap-3" aria-labelledby="appearances-title">
-        <h2 id="appearances-title" className="section-title">
-          {t("people.cases", { count: person.appearances.length })}
-        </h2>
-        <ul className="grid list-none gap-4 p-0 md:grid-cols-2">
-          {person.appearances.map((appearance) => (
-            <li key={appearance.id} className="surface flex flex-col gap-3 p-5">
-              <div className="flex items-start justify-between gap-3">
-                <p className="font-semibold">{appearance.facts.names?.join(", ")}</p>
-                {appearance.case_id && appearance.fir_number ? (
-                  <Link href={`/cases/${appearance.case_id}`} className="underline">
-                    {appearance.fir_number}
-                  </Link>
-                ) : null}
-              </div>
-              <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                <MapPin aria-hidden="true" className="size-3.5 shrink-0" />
-                <span>
-                  {appearance.district}
-                  {appearance.facts.father ? ` · ${appearance.facts.father}` : ""}
-                  {appearance.facts.age != null ? ` · ${appearance.facts.age}` : ""}
-                </span>
-              </p>
-              <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border pt-3">
-                <Link
-                  href={`/upload/${appearance.document_id}`}
-                  className="group inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary"
-                >
-                  <FileText aria-hidden="true" className="size-4" />
-                  <span className="group-hover:underline">{t("people.open")}</span>
-                  <ChevronRight aria-hidden="true" className="size-4" />
-                </Link>
-                {person.appearances.length > 1 ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="ms-auto h-11 min-h-11 gap-2 px-4"
-                    onClick={() => run(`/people/appearances/${appearance.id}/split`)}
-                  >
-                    <Scissors aria-hidden="true" />
-                    {t("people.split")}
-                  </Button>
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
       {person.hidden_case_count > 0 ? (
         <p className="text-sm text-muted-foreground">
           {t("people.hidden", {
@@ -312,41 +219,6 @@ export function PersonScreen({ id }: { id: string }) {
   );
 }
 
-function FactCard({
-  icon: Icon,
-  title,
-  items,
-}: {
-  icon: LucideIcon;
-  title: string;
-  items: string[];
-}) {
-  return (
-    <section className="surface flex flex-col gap-3 p-5">
-      <h2 className="flex items-center gap-2.5 text-sm font-semibold text-muted-foreground">
-        <span className="icon-tile size-8 bg-secondary text-secondary-foreground">
-          <Icon aria-hidden="true" className="size-4" />
-        </span>
-        {title}
-      </h2>
-      {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">—</p>
-      ) : (
-        <ul className="flex list-none flex-wrap gap-1.5 p-0">
-          {items.map((item) => (
-            <li
-              key={item}
-              className="rounded-lg border border-border bg-surface-raised px-2.5 py-1 font-medium"
-            >
-              {item}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
 function DecisionText({ decision }: { decision: PersonDecision }) {
   const { t, i18n } = useTranslation();
   const language = i18n.language.startsWith("te") ? "te" : "en";
@@ -380,29 +252,4 @@ function hasTeluguName(appearances: PersonAppearance[]): boolean {
     ])
     .join(" ");
   return /[\u0C00-\u0C7F]/.test(text);
-}
-
-function PersonHistory({ id }: { id: string }) {
-  const [history, setHistory] = useState<PersonHistory | null>(null);
-  useEffect(() => {
-    const token = readToken();
-    if (!token) {
-      return;
-    }
-    let cancelled = false;
-    getPersonHistory(token, id)
-      .then((next) => {
-        if (!cancelled) {
-          setHistory(next);
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
-  if (!history) {
-    return null;
-  }
-  return <HistoryStrip history={history} />;
 }

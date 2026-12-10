@@ -69,6 +69,7 @@ vi.mock("@/lib/api", () => ({
   getPerson: vi.fn(async () => person()),
   listPeople: vi.fn(async () => ({ people: [], status })),
   getPersonHistory: vi.fn(async () => ({ cases: [], hidden: { count: 0, districts: [] } })),
+  getPersonConnections: vi.fn(async () => ({ cases: {}, connections: [], network_size: 1 })),
   postPeopleAction: vi.fn(),
 }));
 
@@ -84,11 +85,11 @@ describe("person screen", () => {
       </I18nextProvider>,
     );
 
-    expect(await screen.findByText("1 case you can open")).toBeInTheDocument();
+    expect(await screen.findByText("1 case linked to this person")).toBeInTheDocument();
     expect(screen.getByText("98765 43210")).toBeInTheDocument();
     expect(screen.getByText("70123 45678")).toBeInTheDocument();
     expect(screen.getByText("AP31CD4401")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "NET-01" })).toHaveAttribute("href", "/cases/case-1");
+    expect(screen.getByRole("link", { name: "Crime NET-01" })).toHaveAttribute("href", "/cases/case-1");
     expect(screen.queryByRole("heading", { name: "Why these cases are linked" })).not.toBeInTheDocument();
     expect(screen.queryByText(/turned into Latin letters/)).not.toBeInTheDocument();
     expect(screen.getByText("Decision history").tagName).toBe("SUMMARY");
