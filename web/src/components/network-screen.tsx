@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft, Maximize2, Plus, Share2, ZoomIn, ZoomOut } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from "react";
@@ -7,6 +8,8 @@ import { useTranslation } from "react-i18next";
 
 import { HistoryStrip } from "@/components/history-strip";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
 import { ApiError, getPersonNetwork } from "@/lib/api";
 import { readToken } from "@/lib/auth-storage";
 import type { GraphEdge, GraphNode, PersonNetwork } from "@/lib/graph";
@@ -114,55 +117,98 @@ export function NetworkScreen({ id }: { id: string }) {
   }
 
   return (
-    <section className="flex flex-col gap-4">
-      <p>
-        <Link href={`/people/${id}`} className="underline">
-          {t("people.back")}
-        </Link>
-      </p>
-      <h1 className="text-2xl font-semibold">{focus?.label || t("people.network")}</h1>
-      <p>{t("graph.notice")}</p>
-      {error ? <p role="alert">{error}</p> : null}
-      {!view && !error ? <p>{t("people.loading")}</p> : null}
-      {view ? <HistoryStrip history={view.history} /> : null}
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" className="h-11 min-h-11 px-4" onClick={() => zoom(1.2)}>
-          {t("graph.zoomIn")}
-        </Button>
-        <Button type="button" className="h-11 min-h-11 px-4" onClick={() => zoom(1 / 1.2)}>
-          {t("graph.zoomOut")}
-        </Button>
-        <Button type="button" className="h-11 min-h-11 px-4" onClick={() => fit()}>
-          {t("graph.fit")}
-        </Button>
-        {view && view.omitted > 0 ? (
-          <Button type="button" className="h-11 min-h-11 px-4" onClick={() => setLimit(limit + STEP)}>
-            {t("graph.showMore")}
-          </Button>
-        ) : null}
-      </div>
-      {view && view.omitted > 0 ? <p>{t("graph.omitted", { count: view.omitted })}</p> : null}
-      <fieldset className="flex flex-wrap gap-4">
-        <legend className="font-semibold">{t("graph.filters")}</legend>
-        <Filter label={t("graph.phones")} checked={showPhones} onChange={setShowPhones} />
-        <Filter label={t("graph.vehicles")} checked={showVehicles} onChange={setShowVehicles} />
-        <Filter label={t("graph.cases")} checked={showCases} onChange={setShowCases} />
-        <Filter label={t("graph.possible")} checked={showPossible} onChange={setShowPossible} />
-      </fieldset>
-      <div
-        tabIndex={0}
-        aria-label={t("graph.picture")}
-        className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"
-        onKeyDown={onKeys}
+    <section className="flex flex-col gap-6">
+      <PageHeader
+        title={focus?.label || t("people.network")}
+        icon={Share2}
+        crumbs={
+          <Link
+            href={`/people/${id}`}
+            className="inline-flex min-h-9 items-center gap-1.5 font-medium text-primary hover:underline"
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            {t("people.back")}
+          </Link>
+        }
       >
-        <p role="status" className="sr-only">
-          {label ? t("graph.selected", { label, reason }) : ""}
-        </p>
-        {view ? (
-          <NetworkCanvas nodes={nodes} edges={edges} selected={selected} hidden={hidden} onSelect={choose} />
-        ) : null}
+        <Notice>{t("graph.notice")}</Notice>
+      </PageHeader>
+      {error ? <p role="alert">{error}</p> : null}
+      {!view && !error ? <p className="text-muted-foreground">{t("people.loading")}</p> : null}
+      {view ? <HistoryStrip history={view.history} /> : null}
+      <div className="surface flex flex-col gap-4 p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 min-h-11 gap-2 px-3.5"
+            onClick={() => zoom(1.2)}
+          >
+            <ZoomIn aria-hidden="true" />
+            {t("graph.zoomIn")}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 min-h-11 gap-2 px-3.5"
+            onClick={() => zoom(1 / 1.2)}
+          >
+            <ZoomOut aria-hidden="true" />
+            {t("graph.zoomOut")}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 min-h-11 gap-2 px-3.5"
+            onClick={() => fit()}
+          >
+            <Maximize2 aria-hidden="true" />
+            {t("graph.fit")}
+          </Button>
+          {view && view.omitted > 0 ? (
+            <Button
+              type="button"
+              className="h-11 min-h-11 gap-2 px-4"
+              onClick={() => setLimit(limit + STEP)}
+            >
+              <Plus aria-hidden="true" />
+              {t("graph.showMore")}
+            </Button>
+          ) : null}
+          {view && view.omitted > 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {t("graph.omitted", { count: view.omitted })}
+            </p>
+          ) : null}
+        </div>
+        <fieldset className="flex flex-wrap items-center gap-2">
+          <legend className="mb-2 text-sm font-semibold">{t("graph.filters")}</legend>
+          <Filter label={t("graph.phones")} checked={showPhones} onChange={setShowPhones} />
+          <Filter label={t("graph.vehicles")} checked={showVehicles} onChange={setShowVehicles} />
+          <Filter label={t("graph.cases")} checked={showCases} onChange={setShowCases} />
+          <Filter label={t("graph.possible")} checked={showPossible} onChange={setShowPossible} />
+        </fieldset>
+        <div
+          tabIndex={0}
+          aria-label={t("graph.picture")}
+          className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"
+          onKeyDown={onKeys}
+        >
+          <p role="status" className="sr-only">
+            {label ? t("graph.selected", { label, reason }) : ""}
+          </p>
+          {view ? (
+            <NetworkCanvas
+              nodes={nodes}
+              edges={edges}
+              selected={selected}
+              hidden={hidden}
+              onSelect={choose}
+            />
+          ) : null}
+        </div>
+        <Legend />
       </div>
-      <Legend />
       {currentNode?.most_connected ? (
         <p>
           {t("graph.mostConnected")}. {t("graph.connections", { count: currentNode.connections })}
@@ -173,7 +219,11 @@ export function NetworkScreen({ id }: { id: string }) {
       ) : null}
       {currentNode?.widely_shared ? <p>{t("graph.widelyShared")}</p> : null}
       {currentNode?.collapsed ? (
-        <Button type="button" className="h-11 min-h-11 w-fit px-4" onClick={() => setExpanded([...expanded, currentNode.id])}>
+        <Button
+          type="button"
+          className="h-11 min-h-11 w-fit px-4"
+          onClick={() => setExpanded([...expanded, currentNode.id])}
+        >
           {t("graph.expand")}
         </Button>
       ) : null}
@@ -191,7 +241,7 @@ export function NetworkScreen({ id }: { id: string }) {
       {reason ? <p>{reason}</p> : null}
       {selected ? (
         <div>
-          <h2 className="text-xl font-semibold">{t("graph.sources")}</h2>
+          <h2 className="section-title">{t("graph.sources")}</h2>
           {sources.length === 0 ? <p>{t("graph.noSources")}</p> : null}
           <ul className="list-disc ps-5">
             {sources.map((source) => (
@@ -226,8 +276,13 @@ function Filter({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <label className="flex items-center gap-2">
-      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+    <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-border bg-surface-raised px-3.5 text-sm font-medium transition-colors has-checked:border-primary/40 has-checked:bg-secondary has-checked:text-secondary-foreground">
+      <input
+        type="checkbox"
+        className="size-4 accent-[var(--primary)]"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+      />
       {label}
     </label>
   );
@@ -236,16 +291,37 @@ function Filter({
 function Legend() {
   const { t } = useTranslation();
   return (
-    <section aria-labelledby="legend-title">
-      <h2 id="legend-title" className="text-xl font-semibold">
+    <section aria-labelledby="legend-title" className="flex flex-wrap items-center gap-x-5 gap-y-2">
+      <h2 id="legend-title" className="text-sm font-semibold">
         {t("graph.legend")}
       </h2>
-      <ul className="mt-2 flex list-none flex-wrap gap-4 p-0">
-        <li>{t("graph.person")}: ●</li>
-        <li>{t("graph.phone")}: ■</li>
-        <li>{t("graph.vehicle")}: ◆</li>
-        <li>{t("graph.case")}: ▢</li>
-        <li>{t("graph.possibleLine")}: - -</li>
+      <ul className="flex list-none flex-wrap gap-x-5 gap-y-2 p-0 text-sm">
+        <li className="flex items-center gap-2">
+          <span aria-hidden="true" className="size-3.5 rounded-full border-[3px] border-primary" />
+          {t("graph.person")}
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden="true" className="size-3.5 border-[3px] border-info-border" />
+          {t("graph.phone")}
+        </li>
+        <li className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="size-3 rotate-45 border-[3px] border-warning-border"
+          />
+          {t("graph.vehicle")}
+        </li>
+        <li className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="size-3.5 rounded-[4px] border-[3px] border-success-border"
+          />
+          {t("graph.case")}
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden="true" className="w-6 border-t-2 border-dashed border-input" />
+          {t("graph.possibleLine")}
+        </li>
       </ul>
     </section>
   );
@@ -267,10 +343,12 @@ function TextView({
   onExpand: (id: string) => void;
 }) {
   const { t } = useTranslation();
-  const visible = edges.filter((edge) => !hidden.has(edge.id) && !hidden.has(edge.source) && !hidden.has(edge.target));
+  const visible = edges.filter(
+    (edge) => !hidden.has(edge.id) && !hidden.has(edge.source) && !hidden.has(edge.target),
+  );
   return (
     <section aria-labelledby="text-title">
-      <h2 id="text-title" className="text-xl font-semibold">
+      <h2 id="text-title" className="section-title">
         {t("graph.textTitle")}
       </h2>
       {visible.length === 0 ? <p>{t("graph.empty")}</p> : null}
@@ -279,7 +357,7 @@ function TextView({
           <li key={edge.id}>
             <button
               type="button"
-              className={`min-h-11 w-full rounded-md border border-border px-3 py-2 text-left ${selected === edge.id ? "outline outline-2 outline-offset-2" : ""}`}
+              className={`surface-inset surface-link min-h-11 w-full px-4 py-3 text-start ${selected === edge.id ? "outline outline-2 outline-offset-2" : ""}`}
               onClick={() => onSelect(edge.id)}
             >
               <span className="font-semibold">
@@ -325,7 +403,9 @@ function nodeLabel(nodes: GraphNode[], id: string): string {
 }
 
 function collapsedEnd(nodes: GraphNode[], edge: GraphEdge): GraphNode[] {
-  return nodes.filter((node) => node.collapsed && (node.id === edge.source || node.id === edge.target));
+  return nodes.filter(
+    (node) => node.collapsed && (node.id === edge.source || node.id === edge.target),
+  );
 }
 
 function identifier(nodes: GraphNode[], edge: GraphEdge): string {

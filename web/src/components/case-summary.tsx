@@ -106,12 +106,16 @@ export function CaseSummary({
   const summary = view?.summary ?? null;
   const facts = new Map((summary?.facts ?? []).map((fact) => [fact.id, fact]));
   return (
-    <section className="flex flex-col gap-3" aria-busy={busy}>
-      <h2 className="text-xl font-semibold">{t("cases.summary.title")}</h2>
+    <section className="surface flex flex-col gap-4 p-6" aria-busy={busy}>
+      <h2 className="section-title">{t("cases.summary.title")}</h2>
       <Notice>{t("cases.summary.machine")}</Notice>
       <Notice>{t("cases.summary.linkedOmitted")}</Notice>
-      {view?.llm === "sarvam" ? <Notice tone="warning">{t("cases.summary.external")}</Notice> : null}
-      {view?.llm_notice === "missing" ? <Notice tone="warning">{t("documents.fallbackLlmMissing")}</Notice> : null}
+      {view?.llm === "sarvam" ? (
+        <Notice tone="warning">{t("cases.summary.external")}</Notice>
+      ) : null}
+      {view?.llm_notice === "missing" ? (
+        <Notice tone="warning">{t("documents.fallbackLlmMissing")}</Notice>
+      ) : null}
       {view?.llm_notice === "unrecognised" ? (
         <Notice tone="warning">{t("documents.fallbackLlmUnknown")}</Notice>
       ) : null}
@@ -150,7 +154,7 @@ export function CaseSummary({
               {language === "te" ? ` ${t("cases.summary.machineTranslated")}` : null}
             </p>
           ) : null}
-          <ol className="flex list-decimal flex-col gap-4 pl-5">
+          <ol className="flex list-decimal flex-col gap-4 ps-6 marker:font-semibold marker:text-muted-foreground">
             {summary.claims.map((claim) => {
               const cited = claim.fact_ids
                 .map((id) => facts.get(id))
@@ -169,25 +173,25 @@ export function CaseSummary({
                     <p>{t("cases.summary.digitChanged")}</p>
                   ) : null}
                   <Disclosure title={t("cases.summary.sources")}>
-                      {claim.fact_ids.map((factId) => {
-                        const fact = facts.get(factId);
-                        const label = fact ? citedLabel(fact, t, i18n.language) : factId;
-                        return (
-                          <Button
-                            key={factId}
-                            type="button"
-                            size="sm"
-                            className="mr-2 mt-2 h-11 min-h-11"
-                            onClick={() => onShowFact(factId, label)}
-                          >
-                            {label}
-                          </Button>
-                        );
-                      })}
-                      <p>
-                        {t("cases.summary.cited")}:{" "}
-                        {cited.map((fact) => citedLabel(fact, t, i18n.language)).join("; ")}
-                      </p>
+                    {claim.fact_ids.map((factId) => {
+                      const fact = facts.get(factId);
+                      const label = fact ? citedLabel(fact, t, i18n.language) : factId;
+                      return (
+                        <Button
+                          key={factId}
+                          type="button"
+                          size="sm"
+                          className="mr-2 mt-2 h-11 min-h-11"
+                          onClick={() => onShowFact(factId, label)}
+                        >
+                          {label}
+                        </Button>
+                      );
+                    })}
+                    <p>
+                      {t("cases.summary.cited")}:{" "}
+                      {cited.map((fact) => citedLabel(fact, t, i18n.language)).join("; ")}
+                    </p>
                   </Disclosure>
                   <Disclosure title={t("cases.summary.flag")}>
                     <form
@@ -200,7 +204,7 @@ export function CaseSummary({
                       <label className="flex flex-1 flex-col gap-1">
                         {t("cases.summary.flagComment")}
                         <input
-                          className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
+                          className="field"
                           value={comments[claim.id] ?? ""}
                           onChange={(event) =>
                             setComments((current) => ({

@@ -1,5 +1,19 @@
 "use client";
 
+import {
+  Car,
+  ChevronRight,
+  FileText,
+  GitMerge,
+  History,
+  MapPin,
+  Phone,
+  Scissors,
+  Share2,
+  Undo2,
+  User,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -71,7 +85,7 @@ export function PersonScreen({ id }: { id: string }) {
   if (!person) {
     return (
       <section>
-        <h1 className="text-2xl font-semibold">{t("people.personTitle")}</h1>
+        <h1 className="text-[1.75rem] leading-tight">{t("people.personTitle")}</h1>
         <p>{error || t("people.loading")}</p>
       </section>
     );
@@ -96,74 +110,109 @@ export function PersonScreen({ id }: { id: string }) {
   }
   const choices = (others?.people ?? []).filter((item) => item.id !== person.id);
 
+  const displayName = [...names].join(", ") || t("people.personTitle");
   return (
-    <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{[...names].join(", ") || t("people.personTitle")}</h1>
-      <p>
-        <Link href={`/people/${id}/network`} className="underline">
+    <section className="flex flex-col gap-6">
+      <header className="surface relative flex flex-col gap-5 overflow-hidden p-6 sm:flex-row sm:items-center">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-[linear-gradient(90deg,var(--primary),var(--brand))]"
+        />
+        <span
+          aria-hidden="true"
+          className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground"
+        >
+          <User className="size-8" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h1 className="text-[1.75rem] leading-tight break-words">{displayName}</h1>
+          <p className="flex items-center gap-1.5 text-muted-foreground">
+            <MapPin aria-hidden="true" className="size-4 shrink-0" />
+            {[...new Set(person.appearances.map((appearance) => appearance.district))].join(", ")}
+          </p>
+        </div>
+        <Link
+          href={`/people/${id}/network`}
+          className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-[0_1px_2px_rgb(15_23_42/0.12)] transition-colors hover:bg-[color-mix(in_srgb,var(--primary),black_14%)] sm:self-center"
+        >
+          <Share2 aria-hidden="true" className="size-4" />
           {t("people.network")}
         </Link>
-      </p>
-      <PersonHistory id={id} />
+      </header>
       <PeopleNav />
       <PeopleNotices status={person.status} showMachine={hasTeluguName(person.appearances)} />
-      {message ? <p tabIndex={-1}>{message}</p> : null}
-      {error ? <p role="alert">{error}</p> : null}
-      <h2 className="text-xl font-semibold">{t("people.names")}</h2>
-      <ul className="list-disc ps-5">
-        {[...names].map((name) => (
-          <li key={name}>{name}</li>
-        ))}
-      </ul>
-      <h2 className="text-xl font-semibold">{t("people.phones")}</h2>
-      <ul className="list-disc ps-5">
-        {[...phones].map((phone) => (
-          <li key={phone}>{phone}</li>
-        ))}
-      </ul>
-      <h2 className="text-xl font-semibold">{t("people.vehicles")}</h2>
-      <ul className="list-disc ps-5">
-        {[...vehicles].map((vehicle) => (
-          <li key={vehicle}>{vehicle}</li>
-        ))}
-      </ul>
-      <h2 className="text-xl font-semibold">
-        {t("people.cases", { count: person.appearances.length })}
-      </h2>
-      <ul className="flex list-none flex-col gap-3 p-0">
-        {person.appearances.map((appearance) => (
-          <li key={appearance.id} className="rounded-md border border-border p-3">
-            <p>{appearance.facts.names?.join(", ")}</p>
-            {appearance.case_id && appearance.fir_number ? (
-              <p>
-                <Link href={`/cases/${appearance.case_id}`} className="underline">
-                  {appearance.fir_number}
-                </Link>
+      {message ? (
+        <p
+          tabIndex={-1}
+          className="rounded-lg border border-success-edge bg-success px-3.5 py-2.5 text-sm font-medium text-success-foreground"
+        >
+          {message}
+        </p>
+      ) : null}
+      {error ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-danger-edge bg-danger px-3.5 py-2.5 text-sm font-medium text-danger-foreground"
+        >
+          {error}
+        </p>
+      ) : null}
+      <div className="grid gap-4 md:grid-cols-3">
+        <FactCard icon={User} title={t("people.names")} items={[...names]} />
+        <FactCard icon={Phone} title={t("people.phones")} items={[...phones]} />
+        <FactCard icon={Car} title={t("people.vehicles")} items={[...vehicles]} />
+      </div>
+      <PersonHistory id={id} />
+      <section className="flex flex-col gap-3" aria-labelledby="appearances-title">
+        <h2 id="appearances-title" className="section-title">
+          {t("people.cases", { count: person.appearances.length })}
+        </h2>
+        <ul className="grid list-none gap-4 p-0 md:grid-cols-2">
+          {person.appearances.map((appearance) => (
+            <li key={appearance.id} className="surface flex flex-col gap-3 p-5">
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-semibold">{appearance.facts.names?.join(", ")}</p>
+                {appearance.case_id && appearance.fir_number ? (
+                  <Link href={`/cases/${appearance.case_id}`} className="underline">
+                    {appearance.fir_number}
+                  </Link>
+                ) : null}
+              </div>
+              <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <MapPin aria-hidden="true" className="size-3.5 shrink-0" />
+                <span>
+                  {appearance.district}
+                  {appearance.facts.father ? ` · ${appearance.facts.father}` : ""}
+                  {appearance.facts.age != null ? ` · ${appearance.facts.age}` : ""}
+                </span>
               </p>
-            ) : null}
-            <p>
-              {appearance.district}
-              {appearance.facts.father ? ` · ${appearance.facts.father}` : ""}
-              {appearance.facts.age != null ? ` · ${appearance.facts.age}` : ""}
-            </p>
-            <p>
-              <Link href={`/upload/${appearance.document_id}`}>{t("people.open")}</Link>
-            </p>
-            {person.appearances.length > 1 ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="mt-2 h-11 min-h-11 px-4"
-                onClick={() => run(`/people/appearances/${appearance.id}/split`)}
-              >
-                {t("people.split")}
-              </Button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+              <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                <Link
+                  href={`/upload/${appearance.document_id}`}
+                  className="group inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary"
+                >
+                  <FileText aria-hidden="true" className="size-4" />
+                  <span className="group-hover:underline">{t("people.open")}</span>
+                  <ChevronRight aria-hidden="true" className="size-4" />
+                </Link>
+                {person.appearances.length > 1 ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="ms-auto h-11 min-h-11 gap-2 px-4"
+                    onClick={() => run(`/people/appearances/${appearance.id}/split`)}
+                  >
+                    <Scissors aria-hidden="true" />
+                    {t("people.split")}
+                  </Button>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
       {person.hidden_case_count > 0 ? (
-        <p>
+        <p className="text-sm text-muted-foreground">
           {t("people.hidden", {
             count: person.hidden_case_count,
             districts: person.hidden_districts.join(", "),
@@ -171,15 +220,24 @@ export function PersonScreen({ id }: { id: string }) {
         </p>
       ) : null}
       {person.appearances.length > 1 ? (
-        <div className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">{t("people.why")}</h2>
+        <div className="surface flex flex-col gap-4 p-5">
+          <h2 className="section-title">{t("people.why")}</h2>
           {person.link_reasons.length === 0 ? <p>{t("people.noReasons")}</p> : null}
           <ul className="flex list-none flex-col gap-3 p-0">
             {person.link_reasons.map((reason) => (
-              <li key={`${reason.left_id}-${reason.right_id}`} className="flex flex-col gap-2">
-                <p>{t("people.score", { score: reason.score })}</p>
-                <ReasonList codes={reason.reasons_for} label={t("people.for")} />
-                <ReasonList codes={reason.reasons_against} label={t("people.against")} />
+              <li
+                key={`${reason.left_id}-${reason.right_id}`}
+                className="surface-inset flex flex-col gap-3 p-4"
+              >
+                <p className="w-fit rounded-full bg-secondary px-3 py-1 text-sm font-semibold text-secondary-foreground">
+                  {t("people.score", { score: reason.score })}
+                </p>
+                <ReasonList codes={reason.reasons_for} label={t("people.for")} tone="for" />
+                <ReasonList
+                  codes={reason.reasons_against}
+                  label={t("people.against")}
+                  tone="against"
+                />
               </li>
             ))}
           </ul>
@@ -187,7 +245,7 @@ export function PersonScreen({ id }: { id: string }) {
       ) : null}
       {person.can_merge && choices.length > 0 ? (
         <form
-          className="flex flex-col gap-3 sm:flex-row sm:items-end"
+          className="surface flex flex-col gap-3 p-5 sm:flex-row sm:items-end"
           onSubmit={(event) => {
             event.preventDefault();
             if (otherId) {
@@ -195,10 +253,10 @@ export function PersonScreen({ id }: { id: string }) {
             }
           }}
         >
-          <label className="flex flex-col gap-1">
+          <label className="flex flex-1 flex-col gap-1.5 text-sm font-semibold">
             {t("people.mergeChoose")}
             <select
-              className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
+              className="field"
               value={otherId}
               onChange={(event) => setOtherId(event.target.value)}
             >
@@ -210,27 +268,38 @@ export function PersonScreen({ id }: { id: string }) {
               ))}
             </select>
           </label>
-          <Button type="submit" className="h-11 min-h-11 px-4" disabled={!otherId}>
+          <Button type="submit" className="h-11 min-h-11 gap-2 px-4" disabled={!otherId}>
+            <GitMerge aria-hidden="true" />
             {t("people.merge")}
           </Button>
         </form>
       ) : null}
       {person.decisions.length > 0 ? (
-        <details>
-          <summary className="w-fit cursor-pointer rounded-sm py-1 text-xl font-semibold underline focus-visible:outline-2 focus-visible:outline-offset-2">
+        <details className="group surface p-5">
+          <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-sm section-title focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
+            <History aria-hidden="true" className="size-5 text-muted-foreground" />
             {t("people.decisionHistory")}
+            <ChevronRight
+              aria-hidden="true"
+              className="size-4 text-muted-foreground transition-transform group-open:rotate-90"
+            />
           </summary>
-          <ul className="mt-3 flex list-none flex-col gap-3 p-0">
+          <ul className="mt-4 flex list-none flex-col gap-0 border-s-2 border-border p-0 ps-5">
             {person.decisions.map((decision) => (
-              <li key={decision.id}>
+              <li key={decision.id} className="relative pb-4 last:pb-0">
+                <span
+                  aria-hidden="true"
+                  className="absolute -start-[1.6875rem] top-1.5 size-3 rounded-full border-2 border-card bg-primary"
+                />
                 <DecisionText decision={decision} />
                 {decision.can_undo ? (
                   <Button
                     type="button"
                     variant="outline"
-                    className="mt-2 h-11 min-h-11 px-4"
+                    className="mt-2 h-11 min-h-11 gap-2 px-4"
                     onClick={() => run(`/people/decisions/${decision.id}/undo`)}
                   >
+                    <Undo2 aria-hidden="true" />
                     {t("people.undo")}
                   </Button>
                 ) : null}
@@ -239,6 +308,41 @@ export function PersonScreen({ id }: { id: string }) {
           </ul>
         </details>
       ) : null}
+    </section>
+  );
+}
+
+function FactCard({
+  icon: Icon,
+  title,
+  items,
+}: {
+  icon: LucideIcon;
+  title: string;
+  items: string[];
+}) {
+  return (
+    <section className="surface flex flex-col gap-3 p-5">
+      <h2 className="flex items-center gap-2.5 text-sm font-semibold text-muted-foreground">
+        <span className="icon-tile size-8 bg-secondary text-secondary-foreground">
+          <Icon aria-hidden="true" className="size-4" />
+        </span>
+        {title}
+      </h2>
+      {items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">—</p>
+      ) : (
+        <ul className="flex list-none flex-wrap gap-1.5 p-0">
+          {items.map((item) => (
+            <li
+              key={item}
+              className="rounded-lg border border-border bg-surface-raised px-2.5 py-1 font-medium"
+            >
+              {item}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -260,10 +364,7 @@ function DecisionText({ decision }: { decision: PersonDecision }) {
   );
 }
 
-function sideLabel(
-  side: PersonDecision["left"],
-  t: (key: string) => string,
-): string {
+function sideLabel(side: PersonDecision["left"], t: (key: string) => string): string {
   if (!side || side.hidden) {
     return t("people.otherDistrict");
   }

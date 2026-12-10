@@ -99,14 +99,14 @@ export function CaseDrafts({
   }
 
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">{t("cases.drafts.title")}</h2>
+    <section className="surface flex flex-col gap-4 p-6">
+      <h2 className="section-title">{t("cases.drafts.title")}</h2>
       <Notice>{t("cases.drafts.notice")}</Notice>
-      <div className="flex gap-2">
+      <div className="flex w-fit gap-1 rounded-xl border border-border bg-muted p-1">
         <Button
           type="button"
           aria-pressed={kind === "chargesheet"}
-          variant={kind === "chargesheet" ? "default" : "outline"}
+          variant={kind === "chargesheet" ? "default" : "ghost"}
           onClick={() => setKind("chargesheet")}
         >
           {t("cases.drafts.chargesheet")}
@@ -114,19 +114,27 @@ export function CaseDrafts({
         <Button
           type="button"
           aria-pressed={kind === "diary"}
-          variant={kind === "diary" ? "default" : "outline"}
+          variant={kind === "diary" ? "default" : "ghost"}
           onClick={() => setKind("diary")}
         >
           {t("cases.drafts.diary")}
         </Button>
       </div>
-      <p role="status">{notice}</p>
+      <p role="status" className="empty:hidden">
+        {notice}
+      </p>
       {error ? <p role="alert">{error}</p> : null}
       {view && view.versions.length === 0 ? (
         <p>
           {t("cases.drafts.empty")}{" "}
-          <Button type="button" disabled={busy} onClick={() => run((token) => createDraft(token, caseId, kind))}>
-            {kind === "chargesheet" ? t("cases.drafts.createChargesheet") : t("cases.drafts.createDiary")}
+          <Button
+            type="button"
+            disabled={busy}
+            onClick={() => run((token) => createDraft(token, caseId, kind))}
+          >
+            {kind === "chargesheet"
+              ? t("cases.drafts.createChargesheet")
+              : t("cases.drafts.createDiary")}
           </Button>
         </p>
       ) : null}
@@ -174,7 +182,10 @@ function DraftVersionView({
     <div className="flex flex-col gap-4">
       <p>
         {t(`cases.drafts.status.${version.display_status}`)}{" "}
-        {t("cases.drafts.template", { name: version.template_id, version: version.template_version })}
+        {t("cases.drafts.template", {
+          name: version.template_id,
+          version: version.template_version,
+        })}
       </p>
       {version.stale ? <p>{t("cases.drafts.outOfDateWhy")}</p> : null}
       <div className="flex flex-wrap gap-2">
@@ -189,11 +200,15 @@ function DraftVersionView({
             {t("cases.drafts.version", { version: item.version })}
           </Button>
         ))}
-        <Button type="button" disabled={busy} onClick={() => onRun((token) => createDraft(token, caseId, kind))}>
+        <Button
+          type="button"
+          disabled={busy}
+          onClick={() => onRun((token) => createDraft(token, caseId, kind))}
+        >
           {t("cases.drafts.regenerate")}
         </Button>
       </div>
-      <section>
+      <section className="surface-inset flex flex-col gap-2 p-4">
         <h3 className="text-lg font-semibold">{t("cases.drafts.checklistTitle")}</h3>
         <p>{t("cases.drafts.checklistNote")}</p>
         <ul>
@@ -216,7 +231,7 @@ function DraftVersionView({
       {kind === "diary" && version.status !== "approved" ? (
         <DiaryEntryForm caseId={caseId} versionId={version.id} busy={busy} onRun={onRun} />
       ) : null}
-      <article className="flex flex-col gap-3 border border-border p-4">
+      <article className="relative flex flex-col gap-3 rounded-lg border border-border bg-card p-8 shadow-[var(--shadow-lg)] ring-8 ring-muted">
         <h3 className="text-lg font-semibold">{t("cases.drafts.preview")}</h3>
         {version.status !== "approved" ? <p>DRAFT</p> : null}
         {version.stale ? <p>OUT OF DATE</p> : null}
@@ -238,7 +253,7 @@ function DraftVersionView({
         </Button>
       </div>
       {view.can_approve && version.status === "draft" ? (
-        <section>
+        <section className="surface-inset flex flex-col gap-2 p-4">
           <h3 className="text-lg font-semibold">{t("cases.drafts.diffTitle")}</h3>
           {edited.length === 0 ? <p>{t("cases.drafts.diffNone")}</p> : null}
           {edited.map((block) => (
@@ -263,7 +278,11 @@ function DraftVersionView({
         </section>
       ) : null}
       {version.status === "approved" ? (
-        <Button type="button" disabled={busy} onClick={() => onRun((token) => reopenDraft(token, caseId, version.id))}>
+        <Button
+          type="button"
+          disabled={busy}
+          onClick={() => onRun((token) => reopenDraft(token, caseId, version.id))}
+        >
           {t("cases.drafts.reopen")}
         </Button>
       ) : null}
@@ -290,21 +309,29 @@ function BlockView({
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(block.text);
   return (
-    <section className="flex flex-col gap-2">
+    <section className="flex flex-col gap-2 border-t border-border pt-4">
       <h3 className="text-lg font-semibold">{blockTitle(block.id, t)}</h3>
       <p>{t(`cases.drafts.origin.${block.origin}`, { defaultValue: block.origin })}</p>
       {block.origin === "officer-edited" ? <p>{t("cases.drafts.unchecked")}</p> : null}
       {block.origin === "officer" ? <p>{t("cases.drafts.officerWritten")}</p> : null}
       {block.recheck ? <p>{t("cases.drafts.recheck")}</p> : null}
-      {block.fresh_text ? <p>{t("cases.drafts.currentFacts", { text: block.fresh_text })}</p> : null}
-      <p className="whitespace-pre-wrap">{block.blank ? t("cases.drafts.officerComplete") : block.text}</p>
+      {block.fresh_text ? (
+        <p>{t("cases.drafts.currentFacts", { text: block.fresh_text })}</p>
+      ) : null}
+      <p className="whitespace-pre-wrap">
+        {block.blank ? t("cases.drafts.officerComplete") : block.text}
+      </p>
       {block.values.length > 0 ? (
         <div>
           <h4 className="font-semibold">{t("cases.drafts.cited")}</h4>
           <ul>
             {block.values.map((item) => (
               <li key={`${item.fact_id}-${item.value}`}>
-                <button type="button" className="underline" onClick={() => onShowFact(item.fact_id, item.value)}>
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => onShowFact(item.fact_id, item.value)}
+                >
                   {item.label}
                 </button>{" "}
                 <span>{item.value}</span>
@@ -325,9 +352,13 @@ function BlockView({
             setEditing(false);
           }}
         >
-          <label className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
             {t("cases.drafts.edit")}
-            <textarea className="min-h-24 border border-border p-2" value={text} onChange={(event) => setText(event.target.value)} />
+            <textarea
+              className="field min-h-24"
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+            />
           </label>
           <Button type="submit" disabled={busy}>
             {t("cases.drafts.save")}
@@ -376,13 +407,23 @@ function DiaryEntryForm({
         setText("");
       }}
     >
-      <label className="flex flex-col gap-1">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
         {t("cases.drafts.entryDate")}
-        <input className="border border-border p-2" value={entryDate} onChange={(event) => setEntryDate(event.target.value)} required />
+        <input
+          className="field"
+          value={entryDate}
+          onChange={(event) => setEntryDate(event.target.value)}
+          required
+        />
       </label>
-      <label className="flex flex-col gap-1">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
         {t("cases.drafts.entryText")}
-        <textarea className="min-h-24 border border-border p-2" value={text} onChange={(event) => setText(event.target.value)} required />
+        <textarea
+          className="field min-h-24"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          required
+        />
       </label>
       <Button type="submit" disabled={busy}>
         {t("cases.drafts.addEntry")}
@@ -401,7 +442,10 @@ function blockTitle(id: string, t: (key: string) => string): string {
   return t(`cases.drafts.blocks.${id}`);
 }
 
-function checkLabel(item: DraftCheck, t: (key: string, options?: Record<string, unknown>) => string): string {
+function checkLabel(
+  item: DraftCheck,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): string {
   if (item.code === "missing_date") {
     return t("cases.drafts.checks.missing_date", { key: item.key ?? "" });
   }
@@ -409,7 +453,9 @@ function checkLabel(item: DraftCheck, t: (key: string, options?: Record<string, 
     return t("cases.drafts.checks.excluded_documents", { count: item.count ?? 0 });
   }
   if (item.block_id) {
-    return t(`cases.drafts.checks.${item.code}`, { block: t(`cases.drafts.blocks.${item.block_id}`) });
+    return t(`cases.drafts.checks.${item.code}`, {
+      block: t(`cases.drafts.blocks.${item.block_id}`),
+    });
   }
   return t(`cases.drafts.checks.${item.code}`);
 }

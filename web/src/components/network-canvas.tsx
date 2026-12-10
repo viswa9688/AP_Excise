@@ -35,10 +35,14 @@ export function NetworkCanvas({
 
   useEffect(() => {
     const root = document.documentElement;
-    const read = () => setAppearance(`${root.dataset.contrast ?? ""}:${root.dataset.fontScale ?? ""}`);
+    const read = () =>
+      setAppearance(`${root.dataset.contrast ?? ""}:${root.dataset.fontScale ?? ""}`);
     read();
     const observer = new MutationObserver(read);
-    observer.observe(root, { attributes: true, attributeFilter: ["data-contrast", "data-font-scale"] });
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ["data-contrast", "data-font-scale"],
+    });
     return () => observer.disconnect();
   }, []);
 
@@ -54,7 +58,18 @@ export function NetworkCanvas({
       }
       const colors = getComputedStyle(document.body);
       const ink = colors.color;
-      const line = getComputedStyle(host.current).borderTopColor || ink;
+      const root = getComputedStyle(document.documentElement);
+      const token = (name: string, fallback: string) =>
+        root.getPropertyValue(name).trim() || fallback;
+      const line = token("--input", ink);
+      const fill = token("--card", colors.backgroundColor);
+      const kindColor = {
+        person: token("--primary", ink),
+        phone: token("--info-border", ink),
+        vehicle: token("--warning-border", ink),
+        case: token("--success-border", ink),
+      };
+      const highlight = token("--brand", ink);
       const font = colors.fontFamily;
       const fontSize = Math.max(14, Number.parseFloat(colors.fontSize) || 16);
       const elements: ElementDefinition[] = [
@@ -63,11 +78,17 @@ export function NetworkCanvas({
             id: node.id,
             label: node.label,
             shape: SHAPE[node.kind],
+            color: kindColor[node.kind],
             key: node.most_connected ? "yes" : "no",
           },
         })),
         ...edges.map((edge) => ({
-          data: { id: edge.id, source: edge.source, target: edge.target, possible: edge.possible ? "yes" : "no" },
+          data: {
+            id: edge.id,
+            source: edge.source,
+            target: edge.target,
+            possible: edge.possible ? "yes" : "no",
+          },
         })),
       ];
       const cy = cytoscape({
@@ -85,14 +106,18 @@ export function NetworkCanvas({
             selector: "node",
             style: {
               label: "data(label)",
-              "background-color": colors.backgroundColor,
-              "border-width": 2,
-              "border-color": ink,
+              "background-color": fill,
+              "border-width": 3,
+              "border-color": "data(color)",
               color: ink,
               "font-family": font,
               "font-size": `${fontSize}px`,
               "text-valign": "bottom",
               "text-margin-y": 8,
+              "text-background-color": fill,
+              "text-background-opacity": 0.85,
+              "text-background-padding": "2px",
+              "text-background-shape": "roundrectangle",
               "text-wrap": "wrap",
               "text-max-width": "140px",
               width: 28,
@@ -103,7 +128,10 @@ export function NetworkCanvas({
           { selector: 'node[shape = "rectangle"]', style: { shape: "rectangle" } },
           { selector: 'node[shape = "diamond"]', style: { shape: "diamond" } },
           { selector: 'node[shape = "round-rectangle"]', style: { shape: "round-rectangle" } },
-          { selector: 'node[key = "yes"]', style: { "border-width": 5, width: 36, height: 36 } },
+          {
+            selector: 'node[key = "yes"]',
+            style: { "border-width": 5, width: 38, height: 38, "background-color": "data(color)" },
+          },
           {
             selector: "edge",
             style: {
@@ -118,11 +146,17 @@ export function NetworkCanvas({
           },
           {
             selector: "node:selected",
-            style: { "border-width": 6 },
+            style: {
+              "border-width": 6,
+              "border-color": highlight,
+              "overlay-color": highlight,
+              "overlay-opacity": 0.15,
+              "overlay-padding": 6,
+            },
           },
           {
             selector: "edge:selected",
-            style: { width: 4 },
+            style: { width: 4, "line-color": highlight },
           },
         ],
         userZoomingEnabled: true,
@@ -165,7 +199,12 @@ export function NetworkCanvas({
     applyVisibility(cy, hidden, selected);
   }, [hidden, selected]);
 
-  return <div ref={host} className="h-[28rem] w-full rounded-md border border-border" />;
+  return (
+    <div
+      ref={host}
+      className="surface h-[30rem] w-full bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-[size:1.25rem_1.25rem] in-data-[contrast=high]:bg-none"
+    />
+  );
 }
 
 function applyVisibility(cy: Core, hidden: Set<string>, selected: string) {

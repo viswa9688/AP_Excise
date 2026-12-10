@@ -89,8 +89,8 @@ export function DocumentCase({
   }
 
   return (
-    <section className="mt-6 max-w-xl">
-      <h2 className="text-xl font-semibold">{t("documents.caseHeading")}</h2>
+    <section className="surface flex max-w-xl flex-col gap-3 p-5">
+      <h2 className="section-title">{t("documents.caseHeading")}</h2>
       {document.case_id ? (
         <p className="mt-3">
           <Link href={`/cases/${document.case_id}`} className="underline">
@@ -103,11 +103,11 @@ export function DocumentCase({
       <p role="status">{notice}</p>
       {error ? <p role="alert">{error}</p> : null}
       {confirming ? <p role="alert">{t("documents.reviewMoveWarning")}</p> : null}
-      <form className="mt-3 grid gap-3" onSubmit={onAttach}>
-        <label className="flex flex-col gap-1">
+      <form className="grid gap-3" onSubmit={onAttach}>
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("documents.chooseCase")}
           <select
-            className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
+            className="field"
             value={caseId}
             onChange={(event) => {
               setCaseId(event.target.value);
@@ -127,7 +127,12 @@ export function DocumentCase({
         </Button>
       </form>
       {document.case_id ? (
-        <Button type="button" className="mt-3 h-11 min-h-11 px-4" onClick={() => void onDetach()}>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 min-h-11 w-fit px-4"
+          onClick={() => void onDetach()}
+        >
           {document.review_status === "in_review"
             ? t("cases.confirmMove")
             : t("documents.detachCase")}

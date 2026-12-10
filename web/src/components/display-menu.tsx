@@ -21,7 +21,8 @@ export function DisplayMenu({ onPersist }: { onPersist?: (next: Preferences) => 
       : preferences.fontScale === "lg"
         ? t("a11y.fontLarge")
         : t("a11y.fontMedium");
-  const contrast = preferences.contrast === "high" ? t("a11y.contrastHigh") : t("a11y.contrastStandard");
+  const contrast =
+    preferences.contrast === "high" ? t("a11y.contrastHigh") : t("a11y.contrastStandard");
   const language = preferences.locale === "te" ? t("a11y.telugu") : t("a11y.english");
 
   useEffect(() => {
@@ -55,7 +56,7 @@ export function DisplayMenu({ onPersist }: { onPersist?: (next: Preferences) => 
         <div
           ref={panelRef}
           id={panelId}
-          className="absolute end-0 z-20 mt-2 flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-3 rounded-md border border-border bg-card p-3 text-card-foreground shadow-[var(--shadow)]"
+          className="surface fade-in absolute end-0 z-40 mt-2 flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-3 p-4 shadow-[var(--shadow-lg)]"
         >
           <p>{t("a11y.currentSize", { size })}</p>
           <p>{t("a11y.currentContrast", { contrast })}</p>

@@ -110,10 +110,12 @@ export function CaseSections({
     .join(", ");
 
   return (
-    <section className="flex flex-col gap-4" aria-busy={busy}>
-      <h2 className="text-xl font-semibold">{t("cases.suggested.title")}</h2>
+    <section className="surface flex flex-col gap-4 p-6" aria-busy={busy}>
+      <h2 className="section-title">{t("cases.suggested.title")}</h2>
       <Notice>{t("cases.suggested.machine")}</Notice>
-      {view?.llm === "sarvam" ? <Notice tone="warning">{t("cases.suggested.external")}</Notice> : null}
+      {view?.llm === "sarvam" ? (
+        <Notice tone="warning">{t("cases.suggested.external")}</Notice>
+      ) : null}
       {view?.llm_notice === "missing" ? (
         <Notice tone="warning">{t("cases.suggested.missingProvider")}</Notice>
       ) : null}
@@ -221,7 +223,9 @@ export function CaseSections({
             ? t("cases.suggested.regenerate")
             : t("cases.suggested.generate")}
       </Button>
-      <h3 className="text-lg font-semibold">{t("cases.suggested.decidedTitle")}</h3>
+      <h3 className="mt-2 border-t border-border pt-5 text-lg font-semibold">
+        {t("cases.suggested.decidedTitle")}
+      </h3>
       {view && view.decided.length === 0 ? <p>{t("cases.suggested.none")}</p> : null}
       <ul className="flex list-disc flex-col gap-3 pl-5">
         {(view?.decided ?? []).map((row) => (
@@ -230,7 +234,9 @@ export function CaseSections({
               {row.act} {row.section}
               {row.heading ? ` — ${row.heading}` : ""}
             </p>
-            <blockquote className="border-s-2 border-border ps-3">{row.statute_text}</blockquote>
+            <blockquote className="rounded-e-lg border-s-4 border-brand bg-surface-raised py-2 ps-4 pe-3">
+              {row.statute_text}
+            </blockquote>
             <p>
               {t("cases.suggested.wording", {
                 source: row.source,
@@ -247,7 +253,9 @@ export function CaseSections({
           </li>
         ))}
       </ul>
-      <h3 className="text-lg font-semibold">{t("cases.suggested.similarTitle")}</h3>
+      <h3 className="mt-2 border-t border-border pt-5 text-lg font-semibold">
+        {t("cases.suggested.similarTitle")}
+      </h3>
       <Notice>{t("cases.suggested.similarRough")}</Notice>
       {view && view.similar.cases.length === 0 ? <p>{t("cases.suggested.similarNone")}</p> : null}
       <ul className="flex list-disc flex-col gap-2 pl-5">
@@ -295,7 +303,7 @@ function SuggestionList({
     return null;
   }
   return (
-    <ol className="flex list-decimal flex-col gap-6 pl-5">
+    <ol className="flex list-none flex-col gap-4 p-0">
       {items.map((item) => (
         <Suggestion
           key={item.id}
@@ -337,12 +345,14 @@ function Suggestion({
   const showTelugu = language === "te" && translated && !translated.hidden;
   const reasonText = showTelugu && translated ? translated.reason : item.reason;
   return (
-    <li>
-      <p className="font-semibold">
+    <li className="surface-inset flex flex-col gap-3 p-5">
+      <p className="text-lg font-semibold">
         {item.act} {item.section}
         {item.heading ? ` — ${item.heading}` : ""}
       </p>
-      <blockquote className="border-s-2 border-border ps-3">{item.statute_text}</blockquote>
+      <blockquote className="rounded-e-lg border-s-4 border-brand bg-surface-raised py-2 ps-4 pe-3">
+        {item.statute_text}
+      </blockquote>
       <p>
         {t("cases.suggested.wording", {
           source: item.source,
@@ -400,21 +410,21 @@ function Suggestion({
           </ul>
         </>
       ) : null}
-      <p>
+      <p className="w-fit rounded-full bg-secondary px-3 py-1 text-sm font-semibold text-secondary-foreground">
         {t("cases.suggested.confidence")}: {t(`cases.suggested.${item.confidence}`)}
       </p>
       {item.match_terms === 1 ? <p>{t("cases.suggested.oneTerm")}</p> : null}
       {stale ? null : (
         <form
-          className="mt-2 flex flex-col gap-2"
+          className="mt-1 flex flex-col gap-3 border-t border-border pt-4"
           onSubmit={(event) => {
             event.preventDefault();
           }}
         >
-          <label className="flex max-w-xl flex-col gap-1">
+          <label className="flex max-w-xl flex-col gap-1.5 text-sm font-semibold">
             {t("cases.suggested.reason")}
             <input
-              className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
+              className="field"
               value={reason}
               onChange={(event) => onReason(event.target.value)}
             />
@@ -423,11 +433,17 @@ function Suggestion({
             <Button type="button" className="h-11 min-h-11 px-4" onClick={() => onDecide("accept")}>
               {t("cases.suggested.accept")}
             </Button>
-            <Button type="button" className="h-11 min-h-11 px-4" onClick={() => onDecide("reject")}>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 min-h-11 px-4"
+              onClick={() => onDecide("reject")}
+            >
               {t("cases.suggested.reject")}
             </Button>
             <Button
               type="button"
+              variant="outline"
               className="h-11 min-h-11 px-4"
               onClick={() => onDecide("needs_legal_advice")}
             >

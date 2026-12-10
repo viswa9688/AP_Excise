@@ -47,7 +47,12 @@ export function TabList({
   }
 
   return (
-    <div role="tablist" aria-label={label} className="flex flex-wrap gap-1" onKeyDown={onKeyDown}>
+    <div
+      role="tablist"
+      aria-label={label}
+      className="flex flex-wrap gap-1 rounded-xl border border-border bg-muted p-1"
+      onKeyDown={onKeyDown}
+    >
       {tabs.map((tab, index) => {
         const selected = tab.id === value;
         return (
@@ -62,10 +67,10 @@ export function TabList({
             aria-selected={selected}
             aria-controls={`panel-${tab.id}`}
             tabIndex={selected ? 0 : -1}
-            className={`min-h-11 rounded-md border px-3 py-2 text-start ${
+            className={`min-h-11 rounded-lg border px-3.5 py-2 text-start text-sm font-semibold transition-colors duration-150 ${
               selected
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-foreground"
+                ? "border-border bg-card text-primary shadow-[var(--shadow)]"
+                : "border-transparent text-muted-foreground hover:bg-card/60 hover:text-foreground"
             }`}
             onClick={() => onChange(tab.id)}
           >
@@ -92,7 +97,7 @@ export function TabPanel({
       id={`panel-${id}`}
       aria-labelledby={`tab-${id}`}
       hidden={id !== selected}
-      className="flex flex-col gap-6 pt-4"
+      className="fade-in flex flex-col gap-6 pt-5"
     >
       {children}
     </div>

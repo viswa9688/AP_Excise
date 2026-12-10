@@ -1,6 +1,8 @@
 {
   "app": {
-    "name": "AP Excise u-FIR"
+    "name": "AP Excise u-FIR",
+    "short": "u-FIR",
+    "department": "AP Excise Department"
   },
   "common": {
     "loading": "Loading",
@@ -33,7 +35,14 @@
     "submit": "Sign in",
     "invalid": "The email or password is incorrect.",
     "rateLimited": "Too many sign-in attempts. Try again later.",
-    "failed": "Sign-in failed. Try again."
+    "failed": "Sign-in failed. Try again.",
+    "welcome": "Welcome back",
+    "heroTitle": "One workspace for every excise FIR",
+    "heroBody": "Digitise FIRs, link accused persons across districts, and draft chargesheets, with an officer checking every step.",
+    "feature1": "Reads FIRs in English and Telugu",
+    "feature2": "Matches accused persons across cases",
+    "feature3": "Drafts chargesheets from reviewed facts",
+    "prototype": "Prototype for demonstration. Use fictional data only."
   },
   "roles": {
     "officer": "Officer",
@@ -72,7 +81,17 @@
     "recentEmpty": "No recent uploads or reviews.",
     "upload": "Uploaded",
     "review": "Reviewed",
-    "openList": "Open the list"
+    "openList": "Open the list",
+    "greetingMorning": "Good morning, {{name}}",
+    "greetingAfternoon": "Good afternoon, {{name}}",
+    "greetingEvening": "Good evening, {{name}}",
+    "subtitle": "Here is what needs your attention today.",
+    "total_one": "{{count}} case in total",
+    "total_other": "{{count}} cases in total",
+    "quickActions": "Quick actions",
+    "actionUpload": "Upload an FIR",
+    "actionCases": "Browse cases",
+    "actionQueue": "Review matches"
   },
   "cases": {
     "title": "Cases",
@@ -388,7 +407,7 @@
     "district": "District",
     "chooseDistrict": "Choose a district",
     "case": "Case",
-    "noCase": "No case",
+    "noCase": "This document is not attached to a case.",
     "failure": "Demo failure",
     "failureNone": "None",
     "failureOcr": "Fail while reading the scan",
@@ -470,7 +489,6 @@
     "review": "Check these fields",
     "reviewStarted": "Review has started, so this document cannot be read again.",
     "caseHeading": "Case",
-    "noCase": "This document is not attached to a case.",
     "chooseCase": "Choose a case",
     "attachCase": "Attach to case",
     "detachCase": "Remove from case",

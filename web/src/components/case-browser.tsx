@@ -1,5 +1,14 @@
 "use client";
 
+import {
+  Briefcase,
+  CalendarClock,
+  ChevronRight,
+  FileText,
+  MapPin,
+  Plus,
+  Search,
+} from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -123,13 +132,15 @@ export function CaseBrowser() {
     <section className="flex flex-col gap-6">
       <PageHeader
         title={t("cases.title")}
+        icon={Briefcase}
         actions={
           <Button
             ref={openerRef}
             type="button"
-            className="h-11 min-h-11 px-4"
+            className="h-11 min-h-11 gap-2 px-4"
             onClick={() => dialogRef.current?.showModal()}
           >
+            <Plus aria-hidden="true" />
             {t("cases.create")}
           </Button>
         }
@@ -137,67 +148,88 @@ export function CaseBrowser() {
       <dialog
         ref={dialogRef}
         aria-labelledby="create-case-title"
-        className="w-[min(32rem,calc(100vw-2rem))] rounded-md border border-border bg-card p-4 text-card-foreground"
+        className="surface m-auto w-[min(32rem,calc(100vw-2rem))] p-6 shadow-[var(--shadow-lg)]"
         onCancel={() => openerRef.current?.focus()}
       >
-      <form className="grid gap-3" onSubmit={onCreate}>
-        <h2 id="create-case-title" className="text-xl font-semibold">{t("cases.create")}</h2>
-        <label className="flex flex-col gap-1">
-          {t("cases.district")}
-          <select
-            className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
-            value={createDistrict}
-            onChange={(event) => setCreateDistrict(event.target.value)}
-          >
-            {districts.map((district) => (
-              <option key={district.id} value={district.id}>
-                {districtLabel(district, i18n.language)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1">
-          {t("cases.firNumber")}
-          <input
-            className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
-            value={firNumber}
-            onChange={(event) => setFirNumber(event.target.value)}
-            required
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          {t("cases.caseTitle")} ({t("cases.optional")})
-          <input
-            className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-          />
-        </label>
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" className="h-11 min-h-11 w-fit px-4">
+        <form className="grid gap-4" onSubmit={onCreate}>
+          <h2 id="create-case-title" className="section-title">
             {t("cases.create")}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 min-h-11 px-4"
-            onClick={() => {
-              dialogRef.current?.close();
-              openerRef.current?.focus();
-            }}
-          >
-            {t("common.cancel")}
-          </Button>
-        </div>
-      </form>
+          </h2>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            {t("cases.district")}
+            <select
+              className="field"
+              value={createDistrict}
+              onChange={(event) => setCreateDistrict(event.target.value)}
+            >
+              {districts.map((district) => (
+                <option key={district.id} value={district.id}>
+                  {districtLabel(district, i18n.language)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            {t("cases.firNumber")}
+            <input
+              className="field"
+              value={firNumber}
+              onChange={(event) => setFirNumber(event.target.value)}
+              required
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            {t("cases.caseTitle")} ({t("cases.optional")})
+            <input
+              className="field"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </label>
+          <div className="flex flex-wrap gap-2 pt-2">
+            <Button type="submit" className="h-11 min-h-11 w-fit px-4">
+              {t("cases.create")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 min-h-11 px-4"
+              onClick={() => {
+                dialogRef.current?.close();
+                openerRef.current?.focus();
+              }}
+            >
+              {t("common.cancel")}
+            </Button>
+          </div>
+        </form>
       </dialog>
-      <p role="status">{notice}</p>
-      {error ? <p role="alert">{error}</p> : null}
-      <form className="grid gap-3 md:grid-cols-4 md:items-end" onSubmit={onSearch}>
-        <label className="flex flex-col gap-1">
+      <p
+        role="status"
+        className={
+          notice
+            ? "rounded-lg border border-success-edge bg-success px-3.5 py-2.5 text-sm font-medium text-success-foreground"
+            : "sr-only"
+        }
+      >
+        {notice}
+      </p>
+      {error ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-danger-edge bg-danger px-3.5 py-2.5 text-sm font-medium text-danger-foreground"
+        >
+          {error}
+        </p>
+      ) : null}
+      <form
+        className="surface grid gap-4 p-5 md:grid-cols-[1fr_1fr_1.4fr_auto] md:items-end"
+        onSubmit={onSearch}
+      >
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("cases.district")}
           <select
-            className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
+            className="field"
             value={districtId}
             onChange={(event) => setDistrictId(event.target.value)}
           >
@@ -209,10 +241,10 @@ export function CaseBrowser() {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("cases.status")}
           <select
-            className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
+            className="field"
             value={status}
             onChange={(event) => setStatus(event.target.value)}
           >
@@ -224,52 +256,74 @@ export function CaseBrowser() {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("cases.searchLabel")}
           <input
-            className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
+            className="field"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        <Button type="submit" className="h-11 min-h-11 px-4">
+        <Button type="submit" className="h-11 min-h-11 gap-2 px-5">
+          <Search aria-hidden="true" />
           {t("cases.search")}
         </Button>
       </form>
-      <p aria-live="polite">
+      <p aria-live="polite" className="text-sm font-medium text-muted-foreground">
         {cases ? t("cases.resultCount", { count: rows.length }) : t("cases.loading")}
       </p>
       {cases && rows.length === 0 ? (
-        <EmptyState>{query.trim() || status || districtId ? t("cases.empty") : t("cases.none")}</EmptyState>
+        <EmptyState>
+          {query.trim() || status || districtId ? t("cases.empty") : t("cases.none")}
+        </EmptyState>
       ) : null}
-      <ul className="flex list-none flex-col gap-3 p-0">
+      <ul className="grid list-none gap-4 p-0 md:grid-cols-2">
         {rows.map((item) => {
           const caseStatus = item.status ?? "open";
           return (
-          <li key={item.id}>
-            <Link
-              href={`/cases/${item.id}`}
-              className="flex flex-col gap-1 rounded-md border border-border bg-card p-3 shadow-[var(--shadow)]"
-            >
-            <span className="text-lg font-semibold">{item.fir_number}</span>
-            {item.title ? <span>{item.title}</span> : null}
-            <span>
-              {t("cases.district")}:{" "}
-              {item.district ? districtLabel(item.district, i18n.language) : ""}
-            </span>
-            <Badge tone={STATUS_TONE[caseStatus as keyof typeof STATUS_TONE] ?? "neutral"}>
-              {t(`cases.statuses.${caseStatus}`)}
-            </Badge>
-            <span>
-              {t("cases.documents")}: {item.document_count ?? 0}. {t("cases.reviewedCount")}:{" "}
-              {item.reviewed_count ?? 0}
-            </span>
-            <span>
-              {t("cases.lastActivity")}:{" "}
-              {formatWhen(item.last_activity ?? null, i18n.language) || t("documents.notYet")}
-            </span>
-            </Link>
-          </li>
+            <li key={item.id}>
+              <Link
+                href={`/cases/${item.id}`}
+                className="surface surface-link group flex h-full flex-col gap-4 p-5"
+              >
+                <span className="flex items-start justify-between gap-3">
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-lg font-bold tracking-tight group-hover:text-primary">
+                      {item.fir_number}
+                    </span>
+                    {item.title ? (
+                      <span className="text-sm text-muted-foreground">{item.title}</span>
+                    ) : null}
+                  </span>
+                  <Badge tone={STATUS_TONE[caseStatus as keyof typeof STATUS_TONE] ?? "neutral"}>
+                    {t(`cases.statuses.${caseStatus}`)}
+                  </Badge>
+                </span>
+                <span className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+                  <span className="flex items-center gap-2">
+                    <MapPin aria-hidden="true" className="size-4 shrink-0" />
+                    {t("cases.district")}:{" "}
+                    {item.district ? districtLabel(item.district, i18n.language) : ""}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <FileText aria-hidden="true" className="size-4 shrink-0" />
+                    {t("cases.documents")}: {item.document_count ?? 0}. {t("cases.reviewedCount")}:{" "}
+                    {item.reviewed_count ?? 0}
+                  </span>
+                </span>
+                <span className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3 text-sm text-muted-foreground">
+                  <span className="flex items-center gap-2">
+                    <CalendarClock aria-hidden="true" className="size-4 shrink-0" />
+                    {t("cases.lastActivity")}:{" "}
+                    {formatWhen(item.last_activity ?? null, i18n.language) || t("documents.notYet")}
+                  </span>
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                  />
+                </span>
+              </Link>
+            </li>
           );
         })}
       </ul>

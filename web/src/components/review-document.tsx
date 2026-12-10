@@ -63,11 +63,11 @@ export function ReviewDocument({ id, token, review, selected, onSelect, textRoot
   const image = review.content_type.startsWith("image/");
 
   return (
-    <section aria-labelledby="review-original">
-      <h2 id="review-original" className="text-xl font-semibold">
+    <section aria-labelledby="review-original" className="surface p-5">
+      <h2 id="review-original" className="section-title">
         {t("review.original")}
       </h2>
-      <p className="mt-2 max-w-prose">{t(modeKey)}</p>
+      <p className="mt-2 max-w-prose text-sm text-muted-foreground">{t(modeKey)}</p>
       {pageError ? <p className="mt-3">{t("review.pageFailed")}</p> : null}
       {fileUrl && image ? (
         <ImagePage
@@ -87,8 +87,11 @@ export function ReviewDocument({ id, token, review, selected, onSelect, textRoot
           onError={failPage}
         />
       ) : null}
-      <h3 className="mt-6 font-semibold">{t("review.listTitle")}</h3>
-      <div ref={textRootRef} className="mt-2 max-w-full whitespace-pre-wrap">
+      <h3 className="eyebrow mt-6">{t("review.listTitle")}</h3>
+      <div
+        ref={textRootRef}
+        className="mt-2 max-h-[32rem] max-w-full overflow-y-auto rounded-lg border border-border bg-surface-raised p-4 leading-relaxed whitespace-pre-wrap"
+      >
         {textPieces(review.ocr_text, review.fields).map((piece) =>
           piece.path ? (
             <a

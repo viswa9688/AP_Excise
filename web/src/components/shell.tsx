@@ -3,6 +3,11 @@
 import {
   Briefcase,
   LayoutDashboard,
+  LogOut,
+  MapPin,
+  Menu,
+  ShieldCheck,
+  X,
   Scale,
   Settings,
   Share2,
@@ -88,64 +93,127 @@ export function Shell({ children }: { children: React.ReactNode }) {
     ...(user?.role === "admin" ? [{ href: "/statutes", key: "nav.statutes", icon: Scale }] : []),
   ];
 
+  const district = user ? districtLabel(user, i18n.language, t("district.all")) : "";
+
   return (
     <>
       <SkipLink />
       <div className="flex min-h-full flex-1">
-        <aside className="hidden w-64 shrink-0 border-e border-sidebar-border bg-sidebar min-[64rem]:block">
-          <p className="px-4 py-4 text-lg font-semibold">{t("app.name")}</p>
-          <PrimaryNav label={t("nav.primary")} pathname={pathname} items={items} t={t} />
+        <aside className="sticky top-0 hidden h-dvh w-68 shrink-0 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground min-[64rem]:flex">
+          <Brand name={t("app.short")} department={t("app.department")} />
+          <div className="flex-1 overflow-y-auto">
+            <PrimaryNav label={t("nav.primary")} pathname={pathname} items={items} t={t} />
+          </div>
+          {user ? (
+            <div className="m-3 flex items-center gap-3 rounded-xl border border-sidebar-border bg-sidebar-accent p-3 text-sm">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sidebar text-sidebar-primary">
+                <MapPin aria-hidden="true" className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-sidebar-accent-foreground">{district}</p>
+                <p className="truncate text-sidebar-muted">{t(`roles.${user.role}`)}</p>
+              </div>
+            </div>
+          ) : null}
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex flex-wrap items-center gap-3 border-b border-border bg-card px-4 py-3">
+          <header className="sticky top-0 z-30 flex flex-wrap items-center gap-3 border-b border-border bg-card/85 px-4 py-2.5 backdrop-blur-md md:px-8">
             <Button
               ref={menuButtonRef}
               type="button"
               variant="outline"
-              className="min-h-11 min-[64rem]:hidden"
+              className="min-h-11 gap-2 px-3 min-[64rem]:hidden"
               aria-expanded={menuOpen}
               aria-controls="app-menu"
               onClick={() => setMenuOpen((current) => !current)}
             >
+              {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
               {menuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
             </Button>
-            <p className="font-semibold min-[64rem]:sr-only">{t("app.name")}</p>
-            <div className="ms-auto flex flex-wrap items-center gap-3">
+            <p className="font-bold tracking-tight min-[64rem]:sr-only">{t("app.name")}</p>
+            <div className="ms-auto flex flex-wrap items-center gap-2">
               {user ? (
-                <p className="min-w-0">
-                  {user.full_name}. {t(`roles.${user.role}`)}.{" "}
-                  {districtLabel(user, i18n.language, t("district.all"))}
-                </p>
+                <div className="me-1 flex min-w-0 items-center gap-2.5">
+                  <Avatar name={user.full_name} />
+                  <p className="sr-only min-w-0 text-sm leading-tight sm:not-sr-only">
+                    <span className="block font-semibold">{user.full_name}</span>
+                    <span className="block text-muted-foreground">
+                      <span className="sr-only">. </span>
+                      {t(`roles.${user.role}`)} · {district}
+                    </span>
+                  </p>
+                </div>
               ) : (
                 <p className="sr-only">{t("common.loading")}</p>
               )}
-              <DisplayMenu onPersist={user ? (next) => persistPreferences(next, setUser) : undefined} />
+              <DisplayMenu
+                onPersist={user ? (next) => persistPreferences(next, setUser) : undefined}
+              />
               {user ? (
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-11 px-3"
+                  className="min-h-11 gap-2 px-3"
                   onClick={() => {
                     logout();
                     router.replace("/login");
                   }}
                 >
+                  <LogOut aria-hidden="true" />
                   {t("common.logout")}
                 </Button>
               ) : null}
             </div>
           </header>
           {menuOpen ? (
-            <div id="app-menu" className="border-b border-border bg-card px-2 py-2 min-[64rem]:hidden">
+            <div
+              id="app-menu"
+              className="border-b border-sidebar-border bg-sidebar px-2 py-2 text-sidebar-foreground min-[64rem]:hidden"
+            >
               <PrimaryNav label={t("nav.primary")} pathname={pathname} items={items} t={t} />
             </div>
           ) : null}
-          <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 focus:outline-none md:px-8"
+          >
             {children}
           </main>
         </div>
       </div>
     </>
+  );
+}
+
+function Brand({ name, department }: { name: string; department: string }) {
+  return (
+    <div className="flex items-center gap-3 px-5 pt-6 pb-5">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground shadow-[0_4px_14px_rgb(245_158_11/0.35)]">
+        <ShieldCheck aria-hidden="true" className="size-5" />
+      </span>
+      <div className="min-w-0 leading-tight">
+        <p className="text-lg font-bold tracking-tight text-sidebar-accent-foreground">{name}</p>
+        <p className="truncate text-xs text-sidebar-muted">{department}</p>
+      </div>
+    </div>
+  );
+}
+
+function Avatar({ name }: { name: string }) {
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground"
+    >
+      {initials}
+    </span>
   );
 }
 
@@ -162,7 +230,7 @@ function PrimaryNav({
 }) {
   return (
     <nav aria-label={label}>
-      <ul className="flex list-none flex-col gap-1 p-2">
+      <ul className="flex list-none flex-col gap-0.5 px-3 py-2">
         {items.map((link) => {
           const current = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
           const Icon = link.icon;
@@ -171,11 +239,22 @@ function PrimaryNav({
               <Link
                 href={link.href}
                 aria-current={current ? "page" : undefined}
-                className={`flex min-h-11 min-w-0 items-center gap-2 rounded-md px-3 py-2 ${
-                  current ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground" : ""
+                className={`group relative flex min-h-11 min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-[0.9375rem] transition-colors duration-150 ${
+                  current
+                    ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+                    : "text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                 }`}
               >
-                <Icon aria-hidden="true" className="size-4 shrink-0" />
+                {current ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-y-2 start-0 w-1 rounded-full bg-sidebar-primary"
+                  />
+                ) : null}
+                <Icon
+                  aria-hidden="true"
+                  className={`size-[1.125rem] shrink-0 ${current ? "text-sidebar-primary" : ""}`}
+                />
                 <span className="min-w-0">{t(link.key)}</span>
               </Link>
             </li>

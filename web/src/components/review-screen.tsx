@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft, CheckCheck, ClipboardCheck, LockOpen, SkipForward } from "lucide-react";
 import Link from "next/link";
 import { CircleAlert, Flag } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -141,18 +142,28 @@ export function ReviewScreen({ id }: { id: string }) {
   const locked = review?.review_status === "reviewed";
 
   return (
-    <>
-      <p>
-        <Link href={`/upload/${id}`} className="underline">
-          {t("review.back")}
-        </Link>
-      </p>
-      <h1 className="mt-4 text-2xl font-semibold">{t("review.title")}</h1>
-      <p role="status" aria-live="polite" className="mt-3">
+    <div className="flex flex-col gap-5">
+      <Link
+        href={`/upload/${id}`}
+        className="inline-flex min-h-9 w-fit items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        {t("review.back")}
+      </Link>
+      <div className="flex items-center gap-3">
+        <span className="icon-tile bg-secondary text-secondary-foreground">
+          <ClipboardCheck aria-hidden="true" className="size-5" />
+        </span>
+        <h1 className="text-[1.75rem] leading-tight">{t("review.title")}</h1>
+      </div>
+      <p role="status" aria-live="polite" className="empty:hidden">
         {notice}
       </p>
       {error ? (
-        <p role="alert" className="mt-3 max-w-prose">
+        <p
+          role="alert"
+          className="max-w-prose rounded-lg border border-danger-edge bg-danger px-3.5 py-2.5 text-sm font-medium text-danger-foreground"
+        >
           {error}{" "}
           {error === t("documents.errors.reviewConflict") ? (
             <button type="button" className="underline" onClick={() => window.location.reload()}>
@@ -161,37 +172,40 @@ export function ReviewScreen({ id }: { id: string }) {
           ) : null}
         </p>
       ) : null}
-      {!review ? <p className="mt-3">{t("documents.loading")}</p> : null}
+      {!review ? <p className="text-muted-foreground">{t("documents.loading")}</p> : null}
       {review && token ? (
         <>
-          <p className="mt-3">
-            {t("documents.statusLabel")}: {t(`review.status.${review.review_status}`)}
-          </p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Button type="button" className="h-11 min-h-11 px-4" onClick={nextAttention}>
+          <div className="surface sticky top-[4.25rem] z-20 flex flex-wrap items-center gap-3 px-4 py-3 shadow-[var(--shadow-lg)]">
+            <p className="me-auto font-semibold">
+              {t("documents.statusLabel")}: {t(`review.status.${review.review_status}`)}
+            </p>
+            <Button type="button" className="h-11 min-h-11 gap-2 px-4" onClick={nextAttention}>
+              <SkipForward aria-hidden="true" />
               {t("review.next")}
             </Button>
             {locked ? (
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 min-h-11 px-4"
+                className="h-11 min-h-11 gap-2 px-4"
                 onClick={() => void send("reopen", {})}
               >
+                <LockOpen aria-hidden="true" />
                 {t("review.reopen")}
               </Button>
             ) : (
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 min-h-11 px-4"
+                className="h-11 min-h-11 gap-2 px-4"
                 onClick={() => void send("complete", {})}
               >
+                <CheckCheck aria-hidden="true" />
                 {t("review.complete")}
               </Button>
             )}
           </div>
-          <div className="mt-6 grid items-start gap-8 lg:grid-cols-2">
+          <div className="grid items-start gap-6 lg:grid-cols-2">
             <ReviewDocument
               id={id}
               token={token}
@@ -200,8 +214,8 @@ export function ReviewScreen({ id }: { id: string }) {
               textRootRef={textRootRef}
               onSelect={(path) => choose(path, "field")}
             />
-            <section aria-labelledby="review-fields">
-              <h2 id="review-fields" className="text-xl font-semibold">
+            <section aria-labelledby="review-fields" className="surface p-5">
+              <h2 id="review-fields" className="section-title">
                 {t("review.fields")}
               </h2>
               {GROUP_ORDER.map((group) => {
@@ -210,12 +224,16 @@ export function ReviewScreen({ id }: { id: string }) {
                   return null;
                 }
                 return (
-                  <section key={group} className="mt-6" aria-labelledby={`group-${group}`}>
-                    <h3 id={`group-${group}`} className="font-semibold">
+                  <section
+                    key={group}
+                    className="mt-6 border-t border-border pt-5"
+                    aria-labelledby={`group-${group}`}
+                  >
+                    <h3 id={`group-${group}`} className="eyebrow">
                       {t(`review.groups.${group}`)}
                     </h3>
                     {rows(fields).map((row) => (
-                      <article key={row.key} className="mt-4 grid gap-3">
+                      <article key={row.key} className="surface-inset mt-3 grid gap-3 p-4">
                         {row.fields.map((field) => (
                           <FieldCard
                             key={field.path}
@@ -278,7 +296,9 @@ export function ReviewScreen({ id }: { id: string }) {
                   </section>
                 );
               })}
-              <h3 className="mt-6 font-semibold">{t("review.droppedTitle")}</h3>
+              <h3 className="eyebrow mt-6 border-t border-border pt-5">
+                {t("review.droppedTitle")}
+              </h3>
               {review.dropped.length === 0 ? <p className="mt-2">{t("documents.empty")}</p> : null}
               <ul className="mt-2 grid gap-2">
                 {review.dropped.map((item) => (
@@ -290,7 +310,7 @@ export function ReviewScreen({ id }: { id: string }) {
               </ul>
               {!locked ? (
                 <form
-                  className="mt-6 grid max-w-xl gap-3"
+                  className="surface-inset mt-6 grid max-w-xl gap-3 p-4"
                   onSubmit={(event) => {
                     event.preventDefault();
                     void send("rows", {
@@ -305,7 +325,7 @@ export function ReviewScreen({ id }: { id: string }) {
                     {t("review.addRow")}
                     <select
                       id="add-group"
-                      className="border-input min-h-11 rounded-lg border px-3"
+                      className="field"
                       value={addGroup}
                       onChange={(event) => {
                         setAddGroup(event.target.value);
@@ -325,7 +345,7 @@ export function ReviewScreen({ id }: { id: string }) {
                       {fieldLabel(leaf, t)}
                       <input
                         id={`add-${leaf}`}
-                        className="border-input min-h-11 rounded-lg border px-3"
+                        className="field"
                         value={addValues[leaf] ?? ""}
                         onChange={(event) =>
                           setAddValues((current) => ({ ...current, [leaf]: event.target.value }))
@@ -350,7 +370,7 @@ export function ReviewScreen({ id }: { id: string }) {
           </div>
         </>
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -411,7 +431,7 @@ function FieldCard({
       <button
         id={fieldDomId(field.path)}
         type="button"
-        className={selected ? "ring-ring w-fit rounded-sm text-left ring-2" : "w-fit text-left"}
+        className={selected ? "ring-ring w-fit rounded-sm text-start ring-2" : "w-fit text-start"}
         aria-current={selected ? "true" : undefined}
         onClick={onSelect}
       >
@@ -501,7 +521,7 @@ function FieldCard({
             {t("review.value")}
             <input
               id={`edit-${field.path}`}
-              className="border-input min-h-11 rounded-lg border px-3"
+              className="field"
               value={draft}
               onChange={(event) => onDraft(event.target.value)}
             />
@@ -510,7 +530,7 @@ function FieldCard({
             {t("review.reason")}
             <input
               id={`reason-${field.path}`}
-              className="border-input min-h-11 rounded-lg border px-3"
+              className="field"
               value={reason}
               onChange={(event) => onReason(event.target.value)}
             />

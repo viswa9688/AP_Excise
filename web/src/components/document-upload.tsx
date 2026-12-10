@@ -1,11 +1,15 @@
 "use client";
 
+import { FileText, FileUp, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
 import { Label } from "@/components/ui/label";
 import {
   ApiError,
@@ -26,8 +30,14 @@ import {
 } from "@/lib/documents";
 import type { District } from "@/lib/types";
 
-const fieldClass =
-  "border-border bg-background text-foreground min-h-11 w-full rounded-lg border px-3 py-2";
+const fieldClass = "field";
+
+const STATUS_TONE: Record<string, BadgeTone> = {
+  queued: "neutral",
+  running: "info",
+  failed: "danger",
+  done: "success",
+};
 
 export function DocumentUpload() {
   const { t, i18n } = useTranslation();
@@ -120,114 +130,141 @@ export function DocumentUpload() {
   }
 
   return (
-    <>
-      <h1 className="text-2xl font-semibold">{t("documents.title")}</h1>
-      {providers ? <ProviderCopy status={providers} /> : null}
-      <form className="mt-6 grid max-w-xl gap-4" onSubmit={onSubmit}>
-        <div className="grid gap-2">
-          <Label htmlFor="file">{t("documents.file")}</Label>
-          <input
-            id="file"
-            name="file"
-            type="file"
-            required
-            accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp"
-            className={fieldClass}
-          />
+    <section className="flex flex-col gap-8">
+      <PageHeader title={t("documents.title")} icon={Upload}>
+        {providers ? <ProviderCopy status={providers} /> : null}
+      </PageHeader>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+        <form className="surface grid gap-5 p-6 lg:sticky lg:top-24" onSubmit={onSubmit}>
+          <div className="flex items-center gap-3">
+            <span className="icon-tile bg-info text-info-border">
+              <FileUp aria-hidden="true" className="size-5" />
+            </span>
+            <h2 className="section-title">{t("documents.submit")}</h2>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="file">{t("documents.file")}</Label>
+            <input
+              id="file"
+              name="file"
+              type="file"
+              required
+              accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp"
+              className={fieldClass}
+            />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="district_id">{t("documents.district")}</Label>
+            <select
+              id="district_id"
+              name="district_id"
+              required
+              className={fieldClass}
+              value={districtId}
+              onChange={(event) => onDistrictChange(event.target.value)}
+            >
+              <option value="">{t("documents.chooseDistrict")}</option>
+              {districts.map((district) => (
+                <option key={district.id} value={district.id}>
+                  {districtLabel(district, i18n.language)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="case_id">{t("documents.case")}</Label>
+            <select
+              key={districtId}
+              id="case_id"
+              name="case_id"
+              className={fieldClass}
+              defaultValue=""
+            >
+              <option value="">{t("documents.noCase")}</option>
+              {cases.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.fir_number}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="simulate_failure">{t("documents.failure")}</Label>
+            <select
+              id="simulate_failure"
+              name="simulate_failure"
+              className={fieldClass}
+              defaultValue=""
+            >
+              <option value="">{t("documents.failureNone")}</option>
+              <option value="ocr">{t("documents.failureOcr")}</option>
+              <option value="extract">{t("documents.failureExtract")}</option>
+            </select>
+          </div>
+          {error ? (
+            <p
+              role="alert"
+              className="rounded-lg border border-danger-edge bg-danger px-3 py-2 text-sm font-medium text-danger-foreground"
+            >
+              {error}
+            </p>
+          ) : null}
+          <Button type="submit" className="h-11 min-h-11 w-full gap-2 px-4" disabled={submitting}>
+            <Upload aria-hidden="true" />
+            {submitting ? t("documents.uploading") : t("documents.submit")}
+          </Button>
+        </form>
+        <div className="surface overflow-x-auto">
+          <table className="text-start">
+            <caption className="sr-only">{t("documents.listCaption")}</caption>
+            <thead>
+              <tr>
+                <th scope="col" className="border-b border-border py-3 text-start">
+                  {t("documents.file")}
+                </th>
+                <th scope="col" className="border-b border-border py-3 text-start">
+                  {t("documents.statusLabel")}
+                </th>
+                <th scope="col" className="border-b border-border py-3 text-start">
+                  {t("documents.uploadedAt")}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {documents.map((document) => (
+                <tr key={document.id}>
+                  <td className="border-b border-border py-3">
+                    <span className="flex items-center gap-2.5">
+                      <FileText
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-muted-foreground"
+                      />
+                      <Link href={`/upload/${document.id}`} className="underline">
+                        {document.filename}
+                      </Link>
+                    </span>
+                  </td>
+                  <td className="border-b border-border py-3">
+                    <Badge tone={STATUS_TONE[document.processing_status] ?? "neutral"}>
+                      {t(`documents.status.${document.processing_status}`)}
+                    </Badge>
+                  </td>
+                  <td className="border-b border-border py-3 text-sm whitespace-nowrap text-muted-foreground">
+                    {formatWhen(document.created_at, i18n.language)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!loading && documents.length === 0 ? (
+            <p className="px-4 py-6 text-center text-muted-foreground">{t("documents.empty")}</p>
+          ) : null}
+          {loading ? (
+            <p className="px-4 py-6 text-muted-foreground">{t("documents.loading")}</p>
+          ) : null}
         </div>
-        <div className="grid gap-2">
-          <Label htmlFor="district_id">{t("documents.district")}</Label>
-          <select
-            id="district_id"
-            name="district_id"
-            required
-            className={fieldClass}
-            value={districtId}
-            onChange={(event) => onDistrictChange(event.target.value)}
-          >
-            <option value="">{t("documents.chooseDistrict")}</option>
-            {districts.map((district) => (
-              <option key={district.id} value={district.id}>
-                {districtLabel(district, i18n.language)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="case_id">{t("documents.case")}</Label>
-          <select
-            key={districtId}
-            id="case_id"
-            name="case_id"
-            className={fieldClass}
-            defaultValue=""
-          >
-            <option value="">{t("documents.noCase")}</option>
-            {cases.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.fir_number}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="simulate_failure">{t("documents.failure")}</Label>
-          <select
-            id="simulate_failure"
-            name="simulate_failure"
-            className={fieldClass}
-            defaultValue=""
-          >
-            <option value="">{t("documents.failureNone")}</option>
-            <option value="ocr">{t("documents.failureOcr")}</option>
-            <option value="extract">{t("documents.failureExtract")}</option>
-          </select>
-        </div>
-        {error ? (
-          <p role="alert" className="max-w-prose">
-            {error}
-          </p>
-        ) : null}
-        <Button type="submit" className="h-11 min-h-11 w-fit px-4" disabled={submitting}>
-          {submitting ? t("documents.uploading") : t("documents.submit")}
-        </Button>
-      </form>
-      <table className="mt-10 w-full border-collapse text-left">
-        <caption className="sr-only">{t("documents.listCaption")}</caption>
-        <thead>
-          <tr>
-            <th scope="col" className="border-border border-b py-3 pr-4 font-semibold">
-              {t("documents.file")}
-            </th>
-            <th scope="col" className="border-border border-b py-3 pr-4 font-semibold">
-              {t("documents.statusLabel")}
-            </th>
-            <th scope="col" className="border-border border-b py-3 font-semibold">
-              {t("documents.uploadedAt")}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {documents.map((document) => (
-            <tr key={document.id}>
-              <td className="border-border border-b py-3 pr-4">
-                <Link href={`/upload/${document.id}`} className="underline">
-                  {document.filename}
-                </Link>
-              </td>
-              <td className="border-border border-b py-3 pr-4">
-                {t(`documents.status.${document.processing_status}`)}
-              </td>
-              <td className="border-border border-b py-3">
-                {formatWhen(document.created_at, i18n.language)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {!loading && documents.length === 0 ? <p className="mt-4">{t("documents.empty")}</p> : null}
-      {loading ? <p className="mt-4">{t("documents.loading")}</p> : null}
-    </>
+      </div>
+    </section>
   );
 }
 
@@ -248,11 +285,11 @@ function ProviderCopy({ status }: { status: ProviderStatus }) {
         : "";
   return (
     <>
-      <p className="mt-3 max-w-prose">
+      <p className="max-w-prose text-muted-foreground">
         {external ? t("documents.externalNotice") : t("documents.intro")}
       </p>
-      {ocrKey ? <p className="mt-3 max-w-prose">{t(ocrKey)}</p> : null}
-      {llmKey ? <p className="mt-3 max-w-prose">{t(llmKey)}</p> : null}
+      {ocrKey ? <Notice tone="warning">{t(ocrKey)}</Notice> : null}
+      {llmKey ? <Notice tone="warning">{t(llmKey)}</Notice> : null}
     </>
   );
 }

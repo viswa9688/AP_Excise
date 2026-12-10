@@ -1,5 +1,18 @@
 "use client";
 
+import {
+  ArrowLeft,
+  Briefcase,
+  Car,
+  FileText,
+  Gavel,
+  Link2,
+  MapPin,
+  Package,
+  Save,
+  User,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,7 +23,6 @@ import { CaseSummary } from "@/components/case-summary";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
-import { PageHeader } from "@/components/ui/page-header";
 import { TabList, TabPanel } from "@/components/ui/tabs";
 import {
   ApiError,
@@ -197,222 +209,258 @@ export function CaseScreen({ id }: { id: string }) {
 
   return (
     <article className="flex flex-col gap-6">
-      <PageHeader
-        title={current.fir_number}
-        crumbs={
-          <Link href="/cases" className="underline">
-            {t("cases.back")}
-          </Link>
-        }
-        actions={
-          <Badge tone={STATUS_TONE[caseStatus] ?? "neutral"}>
-            {t(`cases.statuses.${caseStatus}`)}
-          </Badge>
-        }
+      <Link
+        href="/cases"
+        className="inline-flex min-h-9 w-fit items-center gap-1.5 text-sm font-medium text-primary hover:underline"
       >
-        {current.title ? <p>{current.title}</p> : null}
-        <p>
-          {t("cases.district")}:{" "}
-          {current.district ? districtLabel(current.district, i18n.language) : ""}
-        </p>
-      </PageHeader>
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        {t("cases.back")}
+      </Link>
+      <header className="surface relative flex flex-col gap-4 overflow-hidden p-6 sm:flex-row sm:items-start">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-[linear-gradient(90deg,var(--primary),var(--brand))]"
+        />
+        <span className="icon-tile size-14 rounded-2xl bg-secondary text-secondary-foreground">
+          <Briefcase aria-hidden="true" className="size-7" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-[1.875rem] leading-tight">{current.fir_number}</h1>
+            <Badge tone={STATUS_TONE[caseStatus] ?? "neutral"}>
+              {t(`cases.statuses.${caseStatus}`)}
+            </Badge>
+          </div>
+          {current.title ? <p className="text-lg">{current.title}</p> : null}
+          <p className="flex items-center gap-1.5 text-muted-foreground">
+            <MapPin aria-hidden="true" className="size-4 shrink-0" />
+            {t("cases.district")}:{" "}
+            {current.district ? districtLabel(current.district, i18n.language) : ""}
+          </p>
+        </div>
+        <dl className="grid shrink-0 grid-cols-2 gap-3 text-center">
+          <div className="surface-inset px-4 py-2.5">
+            <dt className="text-xs font-semibold text-muted-foreground">{t("cases.documents")}</dt>
+            <dd className="text-xl font-bold">{overview.documents.length}</dd>
+          </div>
+          <div className="surface-inset px-4 py-2.5">
+            <dt className="text-xs font-semibold text-muted-foreground">
+              {t("cases.reviewedCount")}
+            </dt>
+            <dd className="text-xl font-bold">{overview.included_count}</dd>
+          </div>
+        </dl>
+      </header>
       <Disclosure title={t("cases.edit")}>
-      <form className="grid max-w-xl gap-3" onSubmit={onSave}>
-        <h2 className="text-xl font-semibold">{t("cases.edit")}</h2>
-        <label className="flex flex-col gap-1">
-          {t("cases.firNumber")}
-          <input
-            className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
-            value={firNumber}
-            onChange={(event) => setFirNumber(event.target.value)}
-            required
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          {t("cases.caseTitle")} ({t("cases.optional")})
-          <input
-            className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          {t("cases.status")}
-          <select
-            className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
-            value={status}
-            onChange={(event) => setStatus(event.target.value as CaseStatus)}
-          >
-            {STATUSES.filter(
-              (item) => item !== "closed" || current.can_close || current.status === "closed",
-            ).map((item) => (
-              <option key={item} value={item} disabled={item === "closed" && !current.can_close}>
-                {t(`cases.statuses.${item}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Button type="submit" className="h-11 min-h-11 w-fit px-4">
-          {t("cases.save")}
-        </Button>
-      </form>
+        <form className="grid max-w-xl gap-4" onSubmit={onSave}>
+          <h2 className="section-title">{t("cases.edit")}</h2>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            {t("cases.firNumber")}
+            <input
+              className="field"
+              value={firNumber}
+              onChange={(event) => setFirNumber(event.target.value)}
+              required
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            {t("cases.caseTitle")} ({t("cases.optional")})
+            <input
+              className="field"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            {t("cases.status")}
+            <select
+              className="field"
+              value={status}
+              onChange={(event) => setStatus(event.target.value as CaseStatus)}
+            >
+              {STATUSES.filter(
+                (item) => item !== "closed" || current.can_close || current.status === "closed",
+              ).map((item) => (
+                <option key={item} value={item} disabled={item === "closed" && !current.can_close}>
+                  {t(`cases.statuses.${item}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button type="submit" className="h-11 min-h-11 w-fit gap-2 px-4">
+            <Save aria-hidden="true" />
+            {t("cases.save")}
+          </Button>
+        </form>
       </Disclosure>
-      <p role="status">
+      <p role="status" className="empty:hidden">
         {showing ? `${t("cases.summary.showing", { value: showing })} ` : ""}
         {notice}
       </p>
       {error ? <p role="alert">{error}</p> : null}
       <TabList label={t("cases.tabsLabel")} tabs={tabs} value={tab} onChange={setTab} />
       <TabPanel id="overview" selected={tab}>
-      <p id="meta:excluded" className={factClass(highlighted, "meta:excluded")}>
-        {t("cases.counts", {
-          included: overview.included_count,
-          excluded: overview.excluded_count,
-        })}
-      </p>
-      <section>
-        <h2 className="text-xl font-semibold">{t("cases.facts")}</h2>
-        <dl className="mt-3 grid gap-3">
-          {overview.fields.map((field) => (
-            <div key={field.key}>
-              <dt className="font-semibold">{t(`cases.fields.${caseFieldKey(field.key)}`)}</dt>
-              <dd>
-                {field.values.length === 0 ? <span>{t("cases.noneYet")}</span> : null}
-                {field.needs_attention ? (
-                  <Badge tone="warning">{t("cases.needsAttention")}</Badge>
+        <p id="meta:excluded" className={factClass(highlighted, "meta:excluded")}>
+          {t("cases.counts", {
+            included: overview.included_count,
+            excluded: overview.excluded_count,
+          })}
+        </p>
+        <section className="surface flex flex-col gap-4 p-5">
+          <h2 className="section-title">{t("cases.facts")}</h2>
+          <dl className="grid gap-x-8 gap-y-1 sm:grid-cols-2">
+            {overview.fields.map((field) => (
+              <div key={field.key} className="flex flex-col gap-1 border-b border-border py-3">
+                <dt className="text-sm font-semibold text-muted-foreground">
+                  {t(`cases.fields.${caseFieldKey(field.key)}`)}
+                </dt>
+                <dd className="flex flex-col gap-1">
+                  {field.values.length === 0 ? (
+                    <span className="text-muted-foreground">{t("cases.noneYet")}</span>
+                  ) : null}
+                  {field.needs_attention ? (
+                    <Badge tone="warning">{t("cases.needsAttention")}</Badge>
+                  ) : null}
+                  <ul className="flex list-none flex-col gap-0.5 p-0">
+                    {field.values.map((value, index) => {
+                      const factId = `field:${field.key}:${index}`;
+                      return (
+                        <li
+                          key={`${value.source}-${value.document_id}-${value.value}`}
+                          id={factId}
+                          className={factClass(highlighted, factId)}
+                        >
+                          {formatRecorded(value.value, i18n.language)}.{" "}
+                          <SourceText source={value} />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section className="surface flex flex-col gap-4 p-5">
+          <h2 className="section-title">{t("cases.missingDates")}</h2>
+          {overview.missing_dates.length === 0 ? <p>{t("cases.noMissing")}</p> : null}
+          <ul>
+            {overview.missing_dates.map((key) => (
+              <li
+                key={key}
+                id={`meta:missing:${key}`}
+                className={factClass(highlighted, `meta:missing:${key}`)}
+              >
+                {t(`cases.fields.${caseFieldKey(key)}`)}
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="surface flex flex-col gap-4 p-5">
+          <h2 className="section-title">{t("cases.people")}</h2>
+          {overview.people.length === 0 ? <p>{t("cases.noneYet")}</p> : null}
+          <ul className="grid list-none gap-3 p-0 md:grid-cols-2">
+            {overview.people.map((person, index) => (
+              <li
+                key={person.person_id ?? person.names.join("|")}
+                id={`person:${index}`}
+                className={`surface-inset flex flex-col gap-1 p-4 ${factClass(highlighted, `person:${index}`)}`}
+              >
+                <p className="flex items-center gap-2 font-semibold">
+                  <User aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                  {person.names.join(", ") || t("cases.noneYet")}
+                </p>
+                {person.needs_attention ? (
+                  <p>
+                    <Badge tone="warning">{t("cases.needsAttention")}</Badge>
+                  </p>
                 ) : null}
-                <ul className="list-disc pl-5">
-                  {field.values.map((value, index) => {
-                    const factId = `field:${field.key}:${index}`;
-                    return (
-                      <li
-                        key={`${value.source}-${value.document_id}-${value.value}`}
-                        id={factId}
-                        className={factClass(highlighted, factId)}
-                      >
-                        {formatRecorded(value.value, i18n.language)}. <SourceText source={value} />
-                      </li>
-                    );
-                  })}
-                </ul>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-      <section>
-        <h2 className="text-xl font-semibold">{t("cases.missingDates")}</h2>
-        {overview.missing_dates.length === 0 ? <p>{t("cases.noMissing")}</p> : null}
-        <ul>
-          {overview.missing_dates.map((key) => (
-            <li
-              key={key}
-              id={`meta:missing:${key}`}
-              className={factClass(highlighted, `meta:missing:${key}`)}
-            >
-              {t(`cases.fields.${caseFieldKey(key)}`)}
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section>
-        <h2 className="text-xl font-semibold">{t("cases.people")}</h2>
-        {overview.people.length === 0 ? <p>{t("cases.noneYet")}</p> : null}
-        <ul className="flex list-none flex-col gap-3 p-0">
-          {overview.people.map((person, index) => (
-            <li
-              key={person.person_id ?? person.names.join("|")}
-              id={`person:${index}`}
-              className={`rounded-md border border-border p-3 ${factClass(highlighted, `person:${index}`)}`}
-            >
-              <p className="font-semibold">{person.names.join(", ") || t("cases.noneYet")}</p>
-              {person.needs_attention ? (
-                <p>
-                  <Badge tone="warning">{t("cases.needsAttention")}</Badge>
-                </p>
-              ) : null}
-              {person.queue_waiting ? <p>{t("cases.queueWaiting")}</p> : null}
-              {person.father_name ? (
-                <p>
-                  {t("cases.fields.father_name")}: {person.father_name}
-                </p>
-              ) : null}
-              {person.age ? (
-                <p>
-                  {t("cases.fields.age")}: {person.age}
-                </p>
-              ) : null}
-              {person.address ? (
-                <p>
-                  {t("cases.fields.address")}: {person.address}
-                </p>
-              ) : null}
-              {person.phone ? (
-                <p>
-                  {t("cases.fields.phone")}: {person.phone}
-                </p>
-              ) : null}
-              {person.aliases.length > 0 ? (
-                <p>
-                  {t("cases.fields.aliases")}: {person.aliases.join(", ")}
-                </p>
-              ) : null}
-              {person.person_id ? (
-                <p>
-                  <Link href={`/people/${person.person_id}`} className="underline">
-                    {t("cases.openPerson")}
-                  </Link>
-                </p>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </section>
-      <RecordList
-        title={t("cases.vehicles")}
-        idPrefix="vehicle"
-        highlighted={highlighted}
-        rows={overview.vehicles}
-        cells={(row) => [row.registration_number, row.type]}
-      />
-      <RecordList
-        title={t("cases.seizures")}
-        idPrefix="seizure"
-        highlighted={highlighted}
-        rows={overview.seizures}
-        cells={(row) => [row.item, row.quantity, row.unit]}
-      />
-      <RecordList
-        title={t("cases.sections")}
-        idPrefix="section"
-        highlighted={highlighted}
-        rows={overview.sections}
-        cells={(row) => [row.act, row.section]}
-      />
-      <section>
-        <h2 className="text-xl font-semibold">{t("cases.otherCases")}</h2>
-        {overview.linked_cases.cases.length === 0 && overview.linked_cases.hidden.count === 0 ? (
-          <p>{t("cases.noOther")}</p>
-        ) : null}
-        <ul>
-          {overview.linked_cases.cases.map((item) => (
-            <li key={item.case_id}>
-              <Link href={`/cases/${item.case_id}`} className="underline">
-                {item.fir_number}
-              </Link>
-              {item.district ? ` (${districtLabel(item.district, i18n.language)})` : ""}
-            </li>
-          ))}
-        </ul>
-        {overview.linked_cases.hidden.count > 0 ? (
-          <p>
-            {t("cases.hidden", {
-              count: overview.linked_cases.hidden.count,
-              districts: hiddenNames,
-            })}
-          </p>
-        ) : null}
-      </section>
+                {person.queue_waiting ? <p>{t("cases.queueWaiting")}</p> : null}
+                {person.father_name ? (
+                  <p>
+                    {t("cases.fields.father_name")}: {person.father_name}
+                  </p>
+                ) : null}
+                {person.age ? (
+                  <p>
+                    {t("cases.fields.age")}: {person.age}
+                  </p>
+                ) : null}
+                {person.address ? (
+                  <p>
+                    {t("cases.fields.address")}: {person.address}
+                  </p>
+                ) : null}
+                {person.phone ? (
+                  <p>
+                    {t("cases.fields.phone")}: {person.phone}
+                  </p>
+                ) : null}
+                {person.aliases.length > 0 ? (
+                  <p>
+                    {t("cases.fields.aliases")}: {person.aliases.join(", ")}
+                  </p>
+                ) : null}
+                {person.person_id ? (
+                  <p>
+                    <Link href={`/people/${person.person_id}`} className="underline">
+                      {t("cases.openPerson")}
+                    </Link>
+                  </p>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+        <RecordList
+          title={t("cases.vehicles")}
+          icon={Car}
+          idPrefix="vehicle"
+          highlighted={highlighted}
+          rows={overview.vehicles}
+          cells={(row) => [row.registration_number, row.type]}
+        />
+        <RecordList
+          title={t("cases.seizures")}
+          icon={Package}
+          idPrefix="seizure"
+          highlighted={highlighted}
+          rows={overview.seizures}
+          cells={(row) => [row.item, row.quantity, row.unit]}
+        />
+        <RecordList
+          title={t("cases.sections")}
+          icon={Gavel}
+          idPrefix="section"
+          highlighted={highlighted}
+          rows={overview.sections}
+          cells={(row) => [row.act, row.section]}
+        />
+        <section className="surface flex flex-col gap-4 p-5">
+          <h2 className="section-title">{t("cases.otherCases")}</h2>
+          {overview.linked_cases.cases.length === 0 && overview.linked_cases.hidden.count === 0 ? (
+            <p>{t("cases.noOther")}</p>
+          ) : null}
+          <ul className="flex list-none flex-wrap gap-2 p-0">
+            {overview.linked_cases.cases.map((item) => (
+              <li key={item.case_id} className="surface-inset flex items-center gap-2 px-3 py-2">
+                <Link2 aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                <Link href={`/cases/${item.case_id}`} className="underline">
+                  {item.fir_number}
+                </Link>
+                {item.district ? ` (${districtLabel(item.district, i18n.language)})` : ""}
+              </li>
+            ))}
+          </ul>
+          {overview.linked_cases.hidden.count > 0 ? (
+            <p>
+              {t("cases.hidden", {
+                count: overview.linked_cases.hidden.count,
+                districts: hiddenNames,
+              })}
+            </p>
+          ) : null}
+        </section>
       </TabPanel>
       <TabPanel id="summary" selected={tab}>
         <CaseSummary caseId={id} onShowFact={showFact} />
@@ -424,101 +472,117 @@ export function CaseScreen({ id }: { id: string }) {
         <CaseDrafts caseId={id} onShowFact={showFact} />
       </TabPanel>
       <TabPanel id="documents" selected={tab}>
-      <section>
-        <h2 className="text-xl font-semibold">{t("cases.documentsTitle")}</h2>
-        <ul className="mt-3 flex list-none flex-col gap-3 p-0">
-          {overview.documents.map((document) => (
-            <li key={document.id} id={`document:${document.id}`}>
-              <Link href={`/upload/${document.id}`} className="underline">
-                {document.filename}
-              </Link>
-              . {t(`review.status.${document.review_status}`)}.
-              {document.included ? null : ` ${t("cases.unreviewedTitle")}.`}
-              <span>
-                {" "}
-                <Link href={`/upload/${document.id}/review`} className="underline">
-                  {t("cases.review")}
-                </Link>
-              </span>
-              <Button
-                type="button"
-                className="ml-3 h-11 min-h-11 px-4"
-                onClick={() => void onDetach(document.id, document.review_status)}
+        <section className="surface flex flex-col gap-4 p-5">
+          <h2 className="section-title">{t("cases.documentsTitle")}</h2>
+          <ul className="flex list-none flex-col gap-2 p-0">
+            {overview.documents.map((document) => (
+              <li
+                key={document.id}
+                id={`document:${document.id}`}
+                className="surface-inset flex flex-wrap items-center gap-x-1 gap-y-2 px-4 py-3"
               >
-                {document.review_status === "in_review"
-                  ? t("cases.confirmMove")
-                  : t("cases.detach")}
-              </Button>
-            </li>
-          ))}
-        </ul>
-        {excluded.length > 0 ? (
-          <>
-            <h3 className="mt-4 text-lg font-semibold">{t("cases.unreviewedTitle")}</h3>
-            <p>{t("cases.unreviewedBody")}</p>
-            <ul>
-              {excluded.map((document) => (
-                <li key={document.id}>
-                  <Link href={`/upload/${document.id}/review`} className="underline">
-                    {document.filename}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : null}
-        <form className="mt-4 grid max-w-xl gap-3" onSubmit={onAttach}>
-          <h3 className="text-lg font-semibold">{t("cases.attach")}</h3>
-          {spare.length === 0 ? <p>{t("cases.noSpareDocuments")}</p> : null}
-          <label className="flex flex-col gap-1">
-            {t("cases.chooseDocument")}
-            <select
-              className="h-11 min-h-11 rounded-md border border-border bg-background px-3"
-              value={documentId}
-              onChange={(event) => {
-                setDocumentId(event.target.value);
-                setConfirmAttach(false);
-              }}
-            >
-              <option value="">{t("cases.chooseDocument")}</option>
-              {spare.map((document) => (
-                <option key={document.id} value={document.id}>
+                <FileText
+                  aria-hidden="true"
+                  className="me-1.5 size-4 shrink-0 text-muted-foreground"
+                />
+                <Link href={`/upload/${document.id}`} className="underline">
                   {document.filename}
-                </option>
-              ))}
-            </select>
-          </label>
-          {confirmAttach ? <p role="alert">{t("cases.reviewWarning")}</p> : null}
-          <Button type="submit" className="h-11 min-h-11 w-fit px-4" disabled={!documentId}>
-            {confirmAttach ? t("cases.confirmMove") : t("cases.attach")}
-          </Button>
-        </form>
-      </section>
+                </Link>
+                . {t(`review.status.${document.review_status}`)}.
+                {document.included ? null : ` ${t("cases.unreviewedTitle")}.`}
+                <span>
+                  {" "}
+                  <Link href={`/upload/${document.id}/review`} className="underline">
+                    {t("cases.review")}
+                  </Link>
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="ms-auto h-11 min-h-11 px-4"
+                  onClick={() => void onDetach(document.id, document.review_status)}
+                >
+                  {document.review_status === "in_review"
+                    ? t("cases.confirmMove")
+                    : t("cases.detach")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+          {excluded.length > 0 ? (
+            <>
+              <h3 className="mt-2 text-lg font-semibold">{t("cases.unreviewedTitle")}</h3>
+              <p>{t("cases.unreviewedBody")}</p>
+              <ul>
+                {excluded.map((document) => (
+                  <li key={document.id}>
+                    <Link href={`/upload/${document.id}/review`} className="underline">
+                      {document.filename}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          <form
+            className="mt-2 grid max-w-xl gap-3 border-t border-border pt-5"
+            onSubmit={onAttach}
+          >
+            <h3 className="text-lg font-semibold">{t("cases.attach")}</h3>
+            {spare.length === 0 ? <p>{t("cases.noSpareDocuments")}</p> : null}
+            <label className="flex flex-col gap-1.5 text-sm font-semibold">
+              {t("cases.chooseDocument")}
+              <select
+                className="field"
+                value={documentId}
+                onChange={(event) => {
+                  setDocumentId(event.target.value);
+                  setConfirmAttach(false);
+                }}
+              >
+                <option value="">{t("cases.chooseDocument")}</option>
+                {spare.map((document) => (
+                  <option key={document.id} value={document.id}>
+                    {document.filename}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {confirmAttach ? <p role="alert">{t("cases.reviewWarning")}</p> : null}
+            <Button type="submit" className="h-11 min-h-11 w-fit px-4" disabled={!documentId}>
+              {confirmAttach ? t("cases.confirmMove") : t("cases.attach")}
+            </Button>
+          </form>
+        </section>
       </TabPanel>
       <TabPanel id="timeline" selected={tab}>
-      <section>
-        <h2 className="text-xl font-semibold">{t("cases.timeline")}</h2>
-        <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5">
-          {overview.timeline.map((event, index) => (
-            <li
-              key={`${event.kind}-${event.document_id ?? event.audit_id ?? index}`}
-              id={`timeline:${index}`}
-              className={factClass(highlighted, `timeline:${index}`)}
-            >
-              {shownWhen(event.kind, event.at, i18n.language) || t("documents.notYet")}.{" "}
-              {t(`cases.events.${event.kind}`)}
-              {event.document_id ? (
-                <>
-                  .{" "}
-                  <Link href={`/upload/${event.document_id}`} className="underline">
-                    {t("cases.documents")}
-                  </Link>
-                </>
-              ) : null}
-            </li>
-          ))}
-        </ol>
-      </section>
+        <section className="surface flex flex-col gap-4 p-5">
+          <h2 className="section-title">{t("cases.timeline")}</h2>
+          <ol className="flex list-none flex-col border-s-2 border-border p-0 ps-6">
+            {overview.timeline.map((event, index) => (
+              <li
+                key={`${event.kind}-${event.document_id ?? event.audit_id ?? index}`}
+                id={`timeline:${index}`}
+                className={`relative pb-5 last:pb-0 ${factClass(highlighted, `timeline:${index}`)}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute -start-[1.9375rem] top-1 flex size-4 items-center justify-center rounded-full border-2 border-card bg-primary"
+                />
+                {shownWhen(event.kind, event.at, i18n.language) || t("documents.notYet")}.{" "}
+                {t(`cases.events.${event.kind}`)}
+                {event.document_id ? (
+                  <>
+                    .{" "}
+                    <Link href={`/upload/${event.document_id}`} className="underline">
+                      {t("cases.documents")}
+                    </Link>
+                  </>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        </section>
       </TabPanel>
     </article>
   );
@@ -556,17 +620,21 @@ function tabFor(factId: string): string {
 }
 
 function factClass(highlighted: string, factId: string): string {
-  return highlighted === factId ? "outline outline-2 outline-offset-2" : "";
+  return highlighted === factId
+    ? "rounded-md bg-warning outline outline-2 outline-offset-2 outline-warning-border"
+    : "";
 }
 
 function RecordList({
   title,
+  icon: Icon,
   idPrefix,
   highlighted,
   rows,
   cells,
 }: {
   title: string;
+  icon?: LucideIcon;
   idPrefix: string;
   highlighted: string;
   rows: CaseOverview["vehicles"];
@@ -574,16 +642,29 @@ function RecordList({
 }) {
   const { t } = useTranslation();
   return (
-    <section>
-      <h2 className="text-xl font-semibold">{title}</h2>
-      {rows.length === 0 ? <p>{t("cases.noneYet")}</p> : null}
-      <ul className="mt-3 flex list-none flex-col gap-3 p-0">
+    <section className="surface flex flex-col gap-3 p-5">
+      <h2 className="flex items-center gap-2.5 section-title">
+        {Icon ? (
+          <span className="icon-tile size-8 bg-secondary text-secondary-foreground">
+            <Icon aria-hidden="true" className="size-4" />
+          </span>
+        ) : null}
+        {title}
+      </h2>
+      {rows.length === 0 ? <p className="text-muted-foreground">{t("cases.noneYet")}</p> : null}
+      <ul className="flex list-none flex-col gap-2 p-0">
         {rows.map((row, index) => {
           const factId = `${idPrefix}:${index}`;
           return (
-            <li key={factId} id={factId} className={factClass(highlighted, factId)}>
-              <p>{cells(row).filter(Boolean).join(" · ")}</p>
-              {row.possible_duplicate.length > 0 ? <p>{t("cases.possibleDuplicate")}</p> : null}
+            <li
+              key={factId}
+              id={factId}
+              className={`surface-inset flex flex-col gap-1 px-4 py-3 ${factClass(highlighted, factId)}`}
+            >
+              <p className="font-medium">{cells(row).filter(Boolean).join(" · ")}</p>
+              {row.possible_duplicate.length > 0 ? (
+                <p className="text-sm text-warning-foreground">{t("cases.possibleDuplicate")}</p>
+              ) : null}
             </li>
           );
         })}
