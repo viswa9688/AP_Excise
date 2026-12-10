@@ -1,3 +1,5 @@
+import type { Dossier, DossierTopic } from "@/lib/dossier";
+
 export type LibraryDocument = {
   slug: string;
   kind: "act" | "go";
@@ -55,8 +57,10 @@ export type PeopleResult = {
 };
 
 export type LibraryAnswer = {
-  kind: "law" | "people";
+  kind: "law" | "people" | "dossier";
   people: PeopleResult | null;
+  dossier?: Dossier | null;
+  focus?: DossierTopic | null;
   answer: string;
   found: boolean;
   mode: "model" | "passages" | "database";

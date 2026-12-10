@@ -917,7 +917,8 @@
       "coAccused": "Accused together with",
       "unnamed": "Unnamed person",
       "profile": "Person profile",
-      "network": "Links network"
+      "network": "Links network",
+      "analyse": "Analyse"
     }
   },
   "landing": {
@@ -1136,6 +1137,173 @@
     "mapLabel": "Map of excise cases",
     "baseHumanitarian": "Villages",
     "empty": "No case in your district has a location yet, so there is nothing to place on the map.",
-    "emptyFiltered": "No case matches these filters. Clear a filter to see more."
+    "emptyFiltered": "No case matches these filters. Clear a filter to see more.",
+    "groupTitle": "{{name}} and {{count}} associates",
+    "groupStations": "Caught at {{stations}} · Districts: {{districts}}"
+  },
+  "dossier": {
+    "kicker": "Person dossier",
+    "alsoWritten": "Also written as {{names}}",
+    "phones": "Phone: {{phones}}",
+    "risk": {
+      "high": "High risk",
+      "medium": "Medium risk",
+      "low": "Low risk"
+    },
+    "reasons": {
+      "habitual": "habitual offender",
+      "repeat": "repeat offender",
+      "wanted": "still to be arrested",
+      "quick_return": "re-offends quickly",
+      "network": "works with a network",
+      "interstate": "links outside the state",
+      "rising_volume": "seizures growing"
+    },
+    "findings": "Key findings",
+    "topics": {
+      "network": "Network: who they work with and where those people sell",
+      "geography": "Where they operate",
+      "cross_border": "Cross-district and cross-border links",
+      "role": "Their role in the trade",
+      "timeline": "Case history and pattern",
+      "wanted": "Arrest status",
+      "actions": "Suggested next steps"
+    },
+    "mapPerson": "Map their cases",
+    "mapGroup": "Map them with associates",
+    "privacy": "Worked out from the case records you have access to. Nothing about this person is sent to any AI service. Possible links are leads to check, not proof.",
+    "countedPlace": "{{name}} ({{count}})",
+    "litres": "{{value}} L seized",
+    "network": {
+      "none": "No associates found: they were caught alone and share no phone or vehicle with anyone on record.",
+      "intro_one": "Linked to {{count}} person (wider network: {{size}} people). Caught with {{crews}} separate crew(s).",
+      "intro_other": "Linked to {{count}} people (wider network: {{size}} people). Caught with {{crews}} separate crew(s).",
+      "more": "Showing the {{shown}} strongest links of {{total}}.",
+      "sharedCases_one": "caught together in {{count}} case",
+      "sharedCases_other": "caught together in {{count}} cases",
+      "sharedPhone": "same phone {{phones}}",
+      "sharedVehicle": "same vehicle {{plates}}",
+      "own_one": "{{count}} case on their own",
+      "own_other": "{{count}} cases on their own",
+      "wanted_one": "To be arrested in {{count}} case",
+      "wanted_other": "To be arrested in {{count}} cases",
+      "where": "Caught at: {{places}}",
+      "what": "Deals in: {{kinds}}",
+      "last": "last seen {{date}}"
+    },
+    "geo": {
+      "stations": "Caught at: {{places}}.",
+      "districts": "Districts: {{districts}}.",
+      "spread": "Cases spread over {{km}} km.",
+      "home": "Home district from address: {{districts}}.",
+      "gang": "With associates, the group operates at {{places}} — districts {{districts}}.",
+      "unplaced_one": "{{count}} case has no location recorded.",
+      "unplaced_other": "{{count}} cases have no location recorded."
+    },
+    "border": {
+      "none": "No cross-district or cross-border link in the records.",
+      "interstate": "Links outside Andhra Pradesh: {{states}}.",
+      "withinState": "All links are inside Andhra Pradesh.",
+      "home": "{{who}} gives an address in {{state}}.",
+      "associate": "Associate {{who}} gives an address in {{state}}.",
+      "ndpl": "Case {{number}} is non-duty-paid liquor, which usually comes from another state.",
+      "vehicle": "Vehicle {{plate}} is registered in {{state}}.",
+      "crossDistrict": "Caught in more than one district: {{districts}}.",
+      "away": "Caught away from home, in {{districts}}.",
+      "gangDistricts": "With associates, the group reaches {{districts}}."
+    },
+    "role": {
+      "none": "Not enough cases to read a role.",
+      "names": {
+        "maker": "Maker (jaggery wash / distilling)",
+        "seller": "Seller",
+        "transporter": "Transporter",
+        "consumer": "Consumer",
+        "supplier": "Supplier or go-between",
+        "gang_core": "Core member of a gang"
+      },
+      "why": {
+        "maker_one": "{{count}} case with jaggery or wash.",
+        "maker_other": "{{count}} cases with jaggery or wash.",
+        "seller_one": "{{count}} case holding liquor or toddy for sale.",
+        "seller_other": "{{count}} cases holding liquor or toddy for sale.",
+        "consumer_one": "{{count}} public consumption case.",
+        "consumer_other": "{{count}} public consumption cases.",
+        "transporter_one": "A vehicle was seized in {{count}} case.",
+        "transporter_other": "A vehicle was seized in {{count}} cases.",
+        "transporterJob_one": "Works as a driver; a vehicle was seized in {{count}} case.",
+        "transporterJob_other": "Works as a driver; a vehicle was seized in {{count}} cases.",
+        "supplier_one": "Caught with {{count}} crew.",
+        "supplier_other": "Caught with {{count}} different crews whose members were never caught together.",
+        "gang_core_one": "Linked to {{count}} person through shared cases.",
+        "gang_core_other": "Linked to {{count}} people through shared cases, phones or vehicles."
+      }
+    },
+    "time": {
+      "span_one": "{{count}} case, {{first}} to {{last}}.",
+      "span_other": "{{count}} cases from {{first}} to {{last}}.",
+      "gap": "On average a new case every {{days}} days.",
+      "years": "Cases by year: {{years}}.",
+      "volume": "{{total}} L seized in all; the largest single seizure was {{largest}} L.",
+      "trend": {
+        "rising": "Seizures are getting bigger.",
+        "falling": "Seizures are getting smaller.",
+        "steady": "Seizure sizes are steady."
+      }
+    },
+    "wanted": {
+      "open_one": "Still to be arrested in {{count}} case:",
+      "open_other": "Still to be arrested in {{count}} cases:",
+      "clear_one": "Arrested in their {{count}} recorded case; no open arrest.",
+      "clear_other": "Arrested in all {{count}} recorded cases; no open arrest.",
+      "associates": "Associates still to be arrested:",
+      "associate_one": "{{name}} ({{count}} case)",
+      "associate_other": "{{name}} ({{count}} cases)",
+      "badge": "To be arrested"
+    },
+    "actions": {
+      "none": "No action stands out from the records.",
+      "note": "These are leads for the officer to consider, worked out from the records. Check each against the law and your orders before acting.",
+      "trace_arrest_one": "Trace and arrest: still to be arrested in {{count}} case ({{stations}}).",
+      "trace_arrest_other": "Trace and arrest: still to be arrested in {{count}} cases ({{stations}}).",
+      "habitual": "{{count}} cases: consider opening a history sheet and whether habitual-offender (PD Act) action applies.",
+      "bail_review": "Re-offended within {{days}} days of an earlier case: review bail conditions.",
+      "vehicle": "Vehicle used more than once or shared: {{plates}}. Consider confiscation proceedings.",
+      "phone_records": "Phone links the network: {{phones}}. Consider requesting call records through proper process.",
+      "share_districts": "Share this dossier with {{districts}}: the group works across these districts.",
+      "alert_state": "Alert border check-posts and the excise department of {{states}}.",
+      "associates_wanted": "Associates still to be arrested: {{names}}.",
+      "supply_source": "Caught with several separate crews: question them about who supplies them, and watch this person as a likely source.",
+      "review_matches_one": "{{count}} possible match is waiting for review: it may add more cases.",
+      "review_matches_other": "{{count}} possible matches are waiting for review: they may add more cases."
+    },
+    "askMore": "Ask more",
+    "ask": {
+      "network": "Who is {{name}} connected to, and where do they sell?",
+      "geography": "Where does {{name}} operate?",
+      "cross_border": "Any cross-district or cross-border links?",
+      "role": "What is {{name}}'s role — maker, seller, supplier?",
+      "timeline": "Show {{name}}'s case history and pattern",
+      "wanted": "Is {{name}} or anyone linked still to be arrested?",
+      "actions": "What should we do next about {{name}}?",
+      "law": "What does the law say about detaining habitual offenders?"
+    },
+    "find": {
+      "cases_one": "{{count}} case, {{first}}.",
+      "cases_other": "{{count}} cases from {{first}} to {{last}}.",
+      "single": "One case on record.",
+      "quickReturn": "Came back {{days}} days after case {{from}}.",
+      "wanted_one": "Still to be arrested in {{count}} case: {{numbers}}.",
+      "wanted_other": "Still to be arrested in {{count}} cases: {{numbers}}.",
+      "roles": "Looks like: {{roles}}.",
+      "network_one": "Works with {{count}} person ({{crews}} crew): {{examples}}.",
+      "network_other": "Works with {{count}} people in {{crews}} crew(s): {{examples}}.",
+      "associateAt": "{{name}} at {{place}}",
+      "interstate": "Links outside the state: {{states}}.",
+      "districts": "The group operates across {{districts}}.",
+      "rising": "Seizures are growing; the largest was {{largest}} L.",
+      "associatesWanted_one": "{{count}} associate is still to be arrested.",
+      "associatesWanted_other": "{{count}} associates are still to be arrested."
+    }
   }
 }

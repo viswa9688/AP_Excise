@@ -1,17 +1,18 @@
 "use client";
 
-import { Briefcase, Network, UserRound, Users } from "lucide-react";
+import { Briefcase, Network, ScanSearch, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import type { AskFollowUp } from "@/components/assistant-dossier";
 import { Button } from "@/components/ui/button";
 import { formatWhen } from "@/lib/dates";
 import type { PeopleResult, PersonMatch } from "@/lib/library";
 
 const SHOWN_CASES = 4;
 
-export function PeopleAnswer({ result }: { result: PeopleResult }) {
+export function PeopleAnswer({ result, onAsk }: { result: PeopleResult; onAsk: AskFollowUp }) {
   const { t } = useTranslation();
   const query = [result.name, result.place].filter(Boolean).join(", ");
   return (
@@ -29,7 +30,7 @@ export function PeopleAnswer({ result }: { result: PeopleResult }) {
       ) : null}
       <ul className="flex flex-col gap-3">
         {result.people.map((person) => (
-          <PersonCard key={person.id} person={person} />
+          <PersonCard key={person.id} person={person} onAsk={onAsk} />
         ))}
       </ul>
       <p className="text-xs text-muted-foreground">{t("assistant.people.privacy")}</p>
@@ -37,7 +38,7 @@ export function PeopleAnswer({ result }: { result: PeopleResult }) {
   );
 }
 
-function PersonCard({ person }: { person: PersonMatch }) {
+function PersonCard({ person, onAsk }: { person: PersonMatch; onAsk: AskFollowUp }) {
   const { t, i18n } = useTranslation();
   const [all, setAll] = useState(false);
   const cases = all ? person.cases : person.cases.slice(0, SHOWN_CASES);
@@ -143,6 +144,18 @@ function PersonCard({ person }: { person: PersonMatch }) {
       ) : null}
 
       <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          onClick={() =>
+            onAsk(`${t("assistant.people.analyse")} ${person.names[0] ?? ""}`.trim(), {
+              personId: person.id,
+              focus: "summary",
+            })
+          }
+        >
+          <ScanSearch aria-hidden="true" className="size-4" />
+          {t("assistant.people.analyse")}
+        </Button>
         <Button asChild variant="secondary">
           <Link href={`/people/${person.id}`}>
             <UserRound aria-hidden="true" className="size-4" />

@@ -1,3 +1,4 @@
+import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Depends
@@ -22,6 +23,21 @@ class AskIn(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     history: list[Turn] = Field(default_factory=list, max_length=12)
     language: Literal["en", "te"] = "en"
+    # The person the conversation is about, so "where do his associates sell?" needs no name.
+    person_id: uuid.UUID | None = None
+    focus: (
+        Literal[
+            "summary",
+            "network",
+            "geography",
+            "cross_border",
+            "role",
+            "timeline",
+            "wanted",
+            "actions",
+        ]
+        | None
+    ) = None
 
 
 @router.get("")
@@ -44,6 +60,8 @@ def post_ask(
         body.question,
         history=[turn.model_dump() for turn in body.history],
         language=body.language,
+        person_id=body.person_id,
+        focus=body.focus,
     )
 
 

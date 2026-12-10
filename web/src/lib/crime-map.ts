@@ -42,6 +42,12 @@ export type CrimeMapData = {
     first_offence: string | null;
     last_offence: string | null;
   } | null;
+  group?: {
+    names: string[];
+    lead: string | null;
+    stations: string[];
+    districts: string[];
+  } | null;
 };
 
 export type CrimeMapFilters = {
@@ -49,6 +55,8 @@ export type CrimeMapFilters = {
   year?: number;
   repeatOnly?: boolean;
   personId?: string;
+  /** A person and their associates, comma-separated, the person first. */
+  people?: string;
 };
 
 export const KIND_ORDER: CrimeKind[] = [

@@ -59,6 +59,8 @@ export function CrimeMapScreen() {
   const router = useRouter();
   const params = useSearchParams();
   const personId = params.get("person") ?? undefined;
+  const people = personId ? undefined : (params.get("people") ?? undefined);
+  const focused = Boolean(personId || people);
   const [kind, setKind] = useState<CrimeKind | "">("");
   const [year, setYear] = useState<number | "">("");
   const [repeatOnly, setRepeatOnly] = useState(false);
@@ -80,6 +82,7 @@ export function CrimeMapScreen() {
       year: year || undefined,
       repeatOnly,
       personId,
+      people,
     })
       .then((result) => {
         if (active) {
@@ -95,7 +98,7 @@ export function CrimeMapScreen() {
     return () => {
       active = false;
     };
-  }, [kind, year, repeatOnly, personId, t]);
+  }, [kind, year, repeatOnly, personId, people, t]);
 
   const selected = useMemo(
     () => data?.points.find((point) => point.id === selectedId) ?? null,
@@ -107,7 +110,37 @@ export function CrimeMapScreen() {
     <section className="flex flex-col gap-5">
       <PageHeader title={t("map.title")} icon={MapPin} description={t("map.description")} />
 
-      {personId ? (
+      {people ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-info-border bg-info px-4 py-3 text-info-foreground">
+          <Route aria-hidden="true" className="size-5 shrink-0" />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <p className="font-semibold">
+              {t("map.groupTitle", {
+                name: data?.group?.lead ?? "…",
+                count: Math.max((data?.group?.names.length ?? 1) - 1, 0),
+              })}
+            </p>
+            {data?.group && data.points.length ? (
+              <p className="text-sm">
+                {t("map.groupStations", {
+                  stations: data.group.stations.join(", "),
+                  districts: data.group.districts.join(", "),
+                })}
+              </p>
+            ) : data && !data.points.length ? (
+              <p className="text-sm">{t("map.personEmpty")}</p>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            onClick={() => router.push("/map")}
+            className="flex min-h-11 items-center gap-1.5 rounded-lg border border-info-border px-3 text-sm font-semibold hover:bg-card"
+          >
+            <X aria-hidden="true" className="size-4" />
+            {t("map.clearPerson")}
+          </button>
+        </div>
+      ) : personId ? (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-info-border bg-info px-4 py-3 text-info-foreground">
           <Route aria-hidden="true" className="size-5 shrink-0" />
           <div className="flex min-w-0 flex-1 flex-col">
@@ -219,7 +252,7 @@ export function CrimeMapScreen() {
             {data ? t("map.showing", { count: data.points.length }) : t("map.loading")}
             {data?.unplaced ? ` ${t("map.unplaced", { count: data.unplaced })}` : null}
           </p>
-          {data && !personId && !data.points.length ? (
+          {data && !focused && !data.points.length ? (
             <p className="rounded-lg border border-info-border bg-info px-3.5 py-2.5 text-sm font-medium text-info-foreground">
               {kind || year || repeatOnly ? t("map.emptyFiltered") : t("map.empty")}
             </p>
@@ -227,7 +260,7 @@ export function CrimeMapScreen() {
           <div className="surface relative overflow-hidden p-0">
             <MapCanvas
               data={data}
-              view={personId ? "cases" : view}
+              view={focused ? "cases" : view}
               base={base}
               route={Boolean(personId)}
               selectedId={selectedId}
@@ -240,7 +273,7 @@ export function CrimeMapScreen() {
         </div>
         <aside className="flex flex-col gap-5">
           <SelectedCase point={selected} language={i18n.language} />
-          {!personId && data?.hotspots.length ? (
+          {!focused && data?.hotspots.length ? (
             <section aria-labelledby="hotspots-title" className="flex flex-col gap-2">
               <h2 id="hotspots-title" className="section-title">
                 {t("map.hotspotsTitle")}
@@ -274,7 +307,7 @@ export function CrimeMapScreen() {
               </ol>
             </section>
           ) : null}
-          {personId && data?.points.length ? (
+          {focused && data?.points.length ? (
             <section aria-labelledby="route-title" className="flex flex-col gap-2">
               <h2 id="route-title" className="section-title">
                 {t("map.textList")}

@@ -38,6 +38,7 @@ def crime_map(
     year: int | None = None,
     repeat_only: bool = False,
     person_id: uuid.UUID | None = None,
+    group: list[uuid.UUID] | None = None,
 ) -> dict:
     scope = _scope(db, user)
     stations = {row.id: row.name_en for row in db.query(Station).all()}
@@ -61,6 +62,12 @@ def crime_map(
     wanted: set[uuid.UUID] | None = None
     if person_id is not None:
         wanted = {case_of_document.get(row.document_id) for row in by_person.get(person_id, [])}
+    elif group:
+        wanted = {
+            case_of_document.get(row.document_id)
+            for member in group
+            for row in by_person.get(member, [])
+        }
     points = []
     unplaced = 0
     kinds: Counter[str] = Counter()
@@ -109,6 +116,7 @@ def crime_map(
         "years": years,
         "unplaced": unplaced,
         "person": _person(person_id, names, points) if person_id else None,
+        "group": _group(group, names, points) if group and person_id is None else None,
     }
 
 
@@ -136,6 +144,17 @@ def _hotspots(points: list[dict]) -> list[dict]:
         )
     found.sort(key=lambda item: (-item["cases"], item["station"]))
     return found[:HOTSPOTS]
+
+
+def _group(group: list[uuid.UUID], names: dict, points: list[dict]) -> dict:
+    """A person and their associates: who is shown and where they were caught."""
+    stations = Counter(point["station"] or point["district"] for point in points)
+    return {
+        "names": [names[member] for member in group if member in names],
+        "lead": names.get(group[0]),
+        "stations": [name for name, _ in stations.most_common(6)],
+        "districts": sorted({point["district"] for point in points if point["district"]}),
+    }
 
 
 def _person(person_id: uuid.UUID, names: dict, points: list[dict]) -> dict | None:

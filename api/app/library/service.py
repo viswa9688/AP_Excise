@@ -1,6 +1,7 @@
 """Law library: list documents, serve a PDF, and answer questions."""
 
 import time
+import uuid
 from pathlib import Path
 
 from sqlalchemy import func
@@ -9,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.audit.service import record
 from app.config import get_settings
 from app.errors import APIError
+from app.intel.dossier import person_dossier, topic_of, without_topic
 from app.library.answer import (
     NOT_FOUND,
     Source,
@@ -19,7 +21,7 @@ from app.library.answer import (
     model_messages,
 )
 from app.library.load import library_folder
-from app.library.people import find_people, name_only, parse_lookup
+from app.library.people import Lookup, _norm, find_people, name_only, parse_lookup
 from app.library.search import search
 from app.models import LibraryDocument, LibraryPassage, User
 from app.providers.registry import choose_provider
@@ -89,15 +91,37 @@ def ask(
     *,
     history: list[dict] | None = None,
     language: str = "en",
+    person_id: uuid.UUID | None = None,
+    focus: str | None = None,
 ) -> dict:
     cleaned = " ".join(question.split())
     if len(cleaned) < 3 or len(cleaned) > QUESTION_MAX:
         raise APIError(400, "validation", "Ask a question of 3 to 500 characters.")
     started = time.perf_counter()
-    # Person searches never reach the model: names stay in the app.
-    lookup = None if has_telugu(cleaned) else parse_lookup(db, cleaned) or name_only(cleaned)
+    # Person questions never reach the model: names and findings stay in the app.
+    if person_id is not None and focus is not None:
+        return _dossier_reply(db, user, person_id, focus, started)
+    telugu = has_telugu(cleaned)
+    topic = None if telugu else topic_of(cleaned)
+    if topic is not None:
+        rest = without_topic(cleaned)
+        lookup = parse_lookup(db, rest) or name_only(rest) if rest else None
+        if lookup is None and rest:
+            lookup = _loose_name(rest)
+        people = find_people(db, user, lookup) if lookup is not None else None
+        chosen = _single(people, lookup) if people else None
+        if chosen is not None:
+            return _dossier_reply(db, user, uuid.UUID(chosen), topic, started)
+        if people and people["people"]:
+            return _people_reply(db, user, people, started)
+        if person_id is not None and not rest:
+            return _dossier_reply(db, user, person_id, topic, started)
+    lookup = None if telugu else parse_lookup(db, cleaned) or name_only(cleaned)
     if lookup is not None:
         people = find_people(db, user, lookup)
+        chosen = _single(people, lookup)
+        if chosen is not None:
+            return _dossier_reply(db, user, uuid.UUID(chosen), "summary", started)
         if people["people"] or lookup.place:
             return _people_reply(db, user, people, started)
     if db.query(LibraryPassage.id).first() is None:
@@ -175,6 +199,58 @@ def _people_reply(db: Session, user: User, people: dict, started: float) -> dict
         "people": people,
         "answer": "",
         "found": bool(people["people"]),
+        "mode": "database",
+        "notices": [],
+        "cited": [],
+        "sources": [],
+        "duration_ms": int((time.perf_counter() - started) * 1000),
+    }
+
+
+def _loose_name(rest: str) -> Lookup | None:
+    """After topic words are taken out, what is left of a short question may be a name."""
+    words = [word for word in rest.split() if word.isalpha() or "." in word]
+    if not words or len(words) > 4:
+        return None
+    lookup = name_only(" ".join(words))
+    return lookup
+
+
+def _single(people: dict, lookup: Lookup | None) -> str | None:
+    """The one person a search clearly means: the only match, or the only exact spelling."""
+    found = people.get("people") or []
+    if not found:
+        return None
+    if people.get("total") == 1:
+        return found[0]["id"]
+    if lookup is None or not lookup.name:
+        return None
+    wanted = _norm(lookup.name)
+    exact = [item for item in found if any(_norm(name) == wanted for name in item["names"])]
+    return exact[0]["id"] if len(exact) == 1 else None
+
+
+def _dossier_reply(
+    db: Session, user: User, person_id: uuid.UUID, focus: str, started: float
+) -> dict:
+    """A person's dossier, worked out from the database. No model sees it."""
+    dossier = person_dossier(db, user, person_id)
+    record(
+        db,
+        actor_user_id=user.id,
+        action="assistant.person_dossier",
+        entity_type="person",
+        entity_id=person_id,
+        detail={"person_id": str(person_id), "focus": focus},
+    )
+    db.commit()
+    return {
+        "kind": "dossier",
+        "people": None,
+        "dossier": dossier,
+        "focus": focus,
+        "answer": "",
+        "found": True,
         "mode": "database",
         "notices": [],
         "cited": [],

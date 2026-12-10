@@ -1,4 +1,5 @@
 import type { CrimeMapData, CrimeMapFilters } from "@/lib/crime-map";
+import type { DossierTopic } from "@/lib/dossier";
 import type {
   CaseFilters,
   CaseOverview,
@@ -178,7 +179,13 @@ export function getLibrary(token: string): Promise<LibraryIndex> {
 
 export function askLibrary(
   token: string,
-  body: { question: string; history: ChatTurn[]; language: "en" | "te" },
+  body: {
+    question: string;
+    history: ChatTurn[];
+    language: "en" | "te";
+    person_id?: string;
+    focus?: DossierTopic;
+  },
 ): Promise<LibraryAnswer> {
   return request<LibraryAnswer>("/library/ask", {
     method: "POST",
@@ -457,6 +464,7 @@ export function getCrimeMap(token: string, filters: CrimeMapFilters): Promise<Cr
   if (filters.year) params.set("year", String(filters.year));
   if (filters.repeatOnly) params.set("repeat_only", "true");
   if (filters.personId) params.set("person_id", filters.personId);
+  if (filters.people) params.set("people", filters.people);
   const query = params.toString();
   return request<CrimeMapData>(`/map/cases${query ? `?${query}` : ""}`, {
     headers: authHeaders(token),

@@ -12,6 +12,7 @@ import {
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
+import { DossierAnswer, type AskFollowUp } from "@/components/assistant-dossier";
 import { PeopleAnswer } from "@/components/assistant-people";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
@@ -70,12 +71,19 @@ export function LawAssistant() {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, busy]);
 
-  async function ask(text: string) {
+  const ask: AskFollowUp = async (text, context) => {
     const token = readToken();
     const cleaned = text.trim();
     if (!token || !cleaned || busy) {
       return;
     }
+    // A typed follow-up ("where do his associates sell?") is about the last person analysed.
+    const lastDossier = [...messages]
+      .reverse()
+      .find(
+        (message): message is Extract<Message, { role: "assistant" }> =>
+          message.role === "assistant" && message.reply.kind === "dossier",
+      )?.reply.dossier;
     const history: ChatTurn[] = messages.flatMap((message): ChatTurn[] =>
       message.role === "user"
         ? [{ role: "user", content: message.content }]
@@ -94,6 +102,8 @@ export function LawAssistant() {
         question: cleaned,
         history: history.slice(-6),
         language: i18n.language === "te" ? "te" : "en",
+        person_id: context?.personId ?? lastDossier?.person_id,
+        focus: context?.focus,
       });
       setMessages((current) => [...current, { id: nextId.current++, role: "assistant", reply }]);
     } catch (caught: unknown) {
@@ -107,7 +117,7 @@ export function LawAssistant() {
       setBusy(false);
       inputRef.current?.focus();
     }
-  }
+  };
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -188,8 +198,19 @@ export function LawAssistant() {
                   <Notice key={message.id} tone="error">
                     {message.content}
                   </Notice>
+                ) : message.reply.kind === "dossier" && message.reply.dossier ? (
+                  <DossierAnswer
+                    key={message.id}
+                    dossier={message.reply.dossier}
+                    focus={message.reply.focus ?? "summary"}
+                    onAsk={(text, context) => void ask(text, context)}
+                  />
                 ) : message.reply.kind === "people" && message.reply.people ? (
-                  <PeopleAnswer key={message.id} result={message.reply.people} />
+                  <PeopleAnswer
+                    key={message.id}
+                    result={message.reply.people}
+                    onAsk={(text, context) => void ask(text, context)}
+                  />
                 ) : (
                   <AnswerCard key={message.id} reply={message.reply} />
                 ),

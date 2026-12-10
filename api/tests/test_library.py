@@ -216,20 +216,21 @@ def test_person_lookup_by_name_and_village_stays_in_district(db, client, monkeyp
     db.commit()
     token = _token(client, officer)
 
+    # One clear match opens that person's dossier straight away.
     body = client.post(
         "/library/ask", json={"question": "Ravi Kumar from Gokavaram"}, headers=_auth(token)
     ).json()
-    assert body["kind"] == "people" and body["found"] is True
-    match = body["people"]["people"][0]
-    assert match["id"] == str(ravi.id) and match["case_count"] == 2
-    assert {item["fir_number"] for item in match["cases"]} == {"11/2026", "12/2026"}
-    assert match["co_accused"] == [{"id": str(sita.id), "name": "Sita Devi"}]
-    assert match["fathers"] == ["Rama"]
+    assert body["kind"] == "dossier" and body["found"] is True
+    dossier = body["dossier"]
+    assert dossier["person_id"] == str(ravi.id) and dossier["timeline"]["case_count"] == 2
+    assert {item["fir_number"] for item in dossier["cases"]} == {"11/2026", "12/2026"}
+    assert [item["id"] for item in dossier["network"]["associates"]] == [str(sita.id)]
+    assert dossier["identity"]["fathers"] == ["Rama"]
 
     by_name = client.post(
         "/library/ask", json={"question": "Ravi Kumar"}, headers=_auth(token)
     ).json()
-    assert [person["id"] for person in by_name["people"]["people"]] == [str(ravi.id)]
+    assert by_name["kind"] == "dossier" and by_name["dossier"]["person_id"] == str(ravi.id)
 
     village = client.post(
         "/library/ask", json={"question": "accused in Gokavaram village"}, headers=_auth(token)
