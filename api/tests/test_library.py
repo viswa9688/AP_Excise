@@ -292,3 +292,57 @@ def test_people_overview_ranks_repeat_offenders_and_explains_links(db, client) -
 
     blocked = client.get(f"/people/{hidden.id}/connections", headers=_auth(token))
     assert blocked.status_code == 404
+
+
+def test_crime_map_places_cases_marks_repeat_offenders_and_maps_one_person(db, client) -> None:
+    from datetime import date
+
+    home, away = _district(db), _district(db)
+    officer = _user(db, role="officer", district=home)
+    other = _user(db, role="officer", district=away)
+    repeat, once, nowhere, hidden = Person(), Person(), Person(), Person()
+    first = _accused(db, home, officer, fir="41/2026", names=(repeat, "Kona Ravi"), address="X")
+    second = _accused(db, home, officer, fir="42/2026", names=(repeat, "K. Ravi"), address="X")
+    third = _accused(db, home, officer, fir="43/2026", names=(once, "Bonu Appa Rao"), address="X")
+    unplaced = _accused(
+        db, home, officer, fir="44/2026", names=(nowhere, "Gandi Suri"), address="X"
+    )
+    away_case = _accused(db, away, other, fir="51/2026", names=(hidden, "Hidden"), address="X")
+    for case, lat, nature, day in (
+        (first, 17.1, "Illicitly Distilled - Liquor", date(2025, 3, 1)),
+        (second, 17.2, "Fermented Jaggery Wash", date(2026, 1, 5)),
+        (third, 17.3, "Duty Paid - Liquor", date(2026, 2, 9)),
+        (away_case, 16.1, "Public Consumption", date(2026, 2, 9)),
+    ):
+        case.latitude, case.longitude, case.nature_of_crime, case.offence_on = (
+            lat,
+            81.8,
+            nature,
+            day,
+        )
+    unplaced.nature_of_crime = "Public Consumption"
+    db.commit()
+    token = _token(client, officer)
+
+    everything = client.get("/map/cases", headers=_auth(token)).json()
+    assert [point["fir_number"] for point in everything["points"]] == [
+        "41/2026",
+        "42/2026",
+        "43/2026",
+    ]
+    assert everything["unplaced"] == 1 and everything["years"] == [2026, 2025]
+    kinds = {point["fir_number"]: point["kind"] for point in everything["points"]}
+    assert kinds == {"41/2026": "id_liquor", "42/2026": "jaggery", "43/2026": "duty_paid"}
+    assert everything["points"][0]["repeat"] is True
+    assert everything["points"][0]["accused"][0][2] == 2
+
+    repeat_only = client.get("/map/cases?repeat_only=true", headers=_auth(token)).json()
+    assert {point["fir_number"] for point in repeat_only["points"]} == {"41/2026", "42/2026"}
+    jaggery = client.get("/map/cases?kind=jaggery&year=2026", headers=_auth(token)).json()
+    assert [point["fir_number"] for point in jaggery["points"]] == ["42/2026"]
+
+    route = client.get(f"/map/cases?person_id={repeat.id}", headers=_auth(token)).json()
+    assert [point["fir_number"] for point in route["points"]] == ["41/2026", "42/2026"]
+    assert route["person"]["first_offence"] == "2025-03-01"
+    blocked = client.get(f"/map/cases?person_id={hidden.id}", headers=_auth(token)).json()
+    assert blocked["points"] == [] and blocked["person"] is None

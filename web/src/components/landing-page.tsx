@@ -52,7 +52,7 @@ const FEATURES: Array<{ key: string; icon: LucideIcon; soon?: boolean }> = [
   { key: "network", icon: Network },
   { key: "dashboard", icon: LayoutDashboard },
   { key: "assistant", icon: MessageSquareText },
-  { key: "map", icon: MapPin, soon: true },
+  { key: "map", icon: MapPin },
 ];
 
 const TRUST: Array<{ key: string; icon: LucideIcon }> = [

@@ -26,7 +26,8 @@
     "statutes": "Statute texts",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "assistant": "Law assistant"
+    "assistant": "Law assistant",
+    "map": "Crime map"
   },
   "auth": {
     "title": "Sign in",
@@ -395,7 +396,16 @@
       "complete": "Every entry has a value",
       "notice": "Only reviewed facts are filled in. Blank entries are left for the officer. Check every entry before signing.",
       "notRecorded": "Not recorded. Fill in by hand."
-    }
+    },
+    "natureOfCrime": "Nature of crime",
+    "natureHint": "Pick a common kind or type your own.",
+    "location": "Location",
+    "locationHint": "Cases with a location appear on the crime map.",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "useMyLocation": "Use my current location",
+    "locating": "Finding your location…",
+    "locationFailed": "Your location could not be found. Enter it by hand."
   },
   "pages": {
     "cases": {
@@ -571,7 +581,9 @@
       "outOfDate": "Those suggestions are out of date. Suggest them again.",
       "invalidDecision": "That decision is not one of the choices.",
       "unknownClaim": "That sentence is not in this summary.",
-      "file_missing": "The stored file for this document was not found."
+      "file_missing": "The stored file for this document was not found.",
+      "invalidLocation": "Enter both latitude and longitude within range, or leave both empty.",
+      "invalidOffenceDate": "The offence date cannot be in the future."
     },
     "validation": {
       "vehicle": "Vehicle registration was not recognised.",
@@ -794,7 +806,8 @@
       "waitingHint": "Not linked yet. An officer decides in Review possible matches.",
       "waitingItem": "Crime {{number}} · {{station}}",
       "waitingScore": "Score {{score}}",
-      "openReview": "Open review"
+      "openReview": "Open review",
+      "mapButton": "Map"
     }
   },
   "graph": {
@@ -1070,5 +1083,59 @@
       "body": "Use your department account."
     },
     "footer": "AP Excise Department · Prototype for demonstration · All names, phone numbers and vehicles are fictional."
+  },
+  "map": {
+    "title": "Crime map",
+    "description": "Where offences happen, from the location recorded in each case. Map data from OpenStreetMap.",
+    "loading": "Loading the map",
+    "failed": "The map data could not be loaded.",
+    "filters": "Map filters",
+    "kind": "Kind of offence",
+    "allKinds": "All kinds",
+    "year": "Year",
+    "allYears": "All years",
+    "repeatOnly": "Only cases with a repeat offender",
+    "view": "Show",
+    "viewCases": "Each case",
+    "viewHotspots": "Hotspots",
+    "base": "Map style",
+    "baseLight": "Light",
+    "baseStreets": "Streets",
+    "baseTerrain": "Terrain",
+    "showing_one": "{{count}} case on the map",
+    "showing_other": "{{count}} cases on the map",
+    "unplaced_one": "{{count}} case has no location and is not shown.",
+    "unplaced_other": "{{count}} cases have no location and are not shown.",
+    "legend": "Legend",
+    "repeatRing": "Dark ring: a repeat offender is accused",
+    "kinds": {
+      "id_liquor": "ID liquor",
+      "jaggery": "Jaggery wash",
+      "duty_paid": "Duty paid / shops",
+      "public": "Public consumption",
+      "toddy": "Toddy",
+      "other": "Other"
+    },
+    "hotspotsTitle": "Busiest stations",
+    "hotspotsHint": "Select a station to move the map there.",
+    "hotspotLine": "{{cases}} cases · {{repeat}} with a repeat offender",
+    "selectedTitle": "Selected case",
+    "selectHint": "Select a point on the map to see the case.",
+    "crime": "Crime {{number}}",
+    "openCase": "Open case",
+    "accused": "Accused",
+    "accusedCases_one": "{{count}} case",
+    "accusedCases_other": "{{count}} cases",
+    "mapPerson": "Show this person on the map",
+    "personTitle": "{{name}} on the map",
+    "personRoute": "Cases joined in date order: {{stations}}",
+    "personEmpty": "No case for this person has a location you can see.",
+    "clearPerson": "Show all cases",
+    "repeatBadge": "Repeat offender",
+    "textList": "Cases as a list",
+    "mapLabel": "Map of excise cases",
+    "baseHumanitarian": "Villages",
+    "empty": "No case in your district has a location yet, so there is nothing to place on the map.",
+    "emptyFiltered": "No case matches these filters. Clear a filter to see more."
   }
 }

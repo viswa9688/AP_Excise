@@ -23,6 +23,13 @@ import { useTranslation } from "react-i18next";
 
 import { CaseDrafts } from "@/components/case-drafts";
 import { CaseFir } from "@/components/case-fir";
+import {
+  CasePlaceFields,
+  EMPTY_PLACE,
+  placeChanges,
+  placeDraft,
+  type PlaceDraft,
+} from "@/components/case-place-fields";
 import { CaseSections } from "@/components/case-sections";
 import { CaseSummary } from "@/components/case-summary";
 import { Badge } from "@/components/ui/badge";
@@ -34,8 +41,10 @@ import {
   attachCaseDocument,
   detachCaseDocument,
   getCase,
+  getCaseFilters,
   listDocuments,
   updateCase,
+  type CasePlace,
 } from "@/lib/api";
 import { readToken } from "@/lib/auth-storage";
 import { caseFieldKey, type CaseOverview, type CaseStatus, type FactSource } from "@/lib/cases";
@@ -60,6 +69,8 @@ export function CaseScreen({ id }: { id: string }) {
   const [firNumber, setFirNumber] = useState("");
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState<CaseStatus>("open");
+  const [place, setPlace] = useState<PlaceDraft>(EMPTY_PLACE);
+  const [natures, setNatures] = useState<string[]>([]);
   const [documentId, setDocumentId] = useState("");
   const [confirmAttach, setConfirmAttach] = useState(false);
   const [highlighted, setHighlighted] = useState("");
@@ -79,6 +90,13 @@ export function CaseScreen({ id }: { id: string }) {
       return;
     }
     let cancelled = false;
+    getCaseFilters(token)
+      .then((filters) => {
+        if (!cancelled) {
+          setNatures(filters.natures.map((item) => item.value));
+        }
+      })
+      .catch(() => {});
     Promise.all([getCase(token, id), listDocuments(token)])
       .then(([next, docs]) => {
         if (cancelled) {
@@ -89,6 +107,7 @@ export function CaseScreen({ id }: { id: string }) {
         setFirNumber(next.case.fir_number);
         setTitle(next.case.title ?? "");
         setStatus(next.case.status);
+        setPlace(placeDraft(next.case));
         setError("");
       })
       .catch((caught: unknown) => {
@@ -106,6 +125,7 @@ export function CaseScreen({ id }: { id: string }) {
     setFirNumber(next.case.fir_number);
     setTitle(next.case.title ?? "");
     setStatus(next.case.status);
+    setPlace(placeDraft(next.case));
     setNotice(t("cases.saved"));
     setConfirmAttach(false);
     setDocumentId("");
@@ -117,7 +137,9 @@ export function CaseScreen({ id }: { id: string }) {
     if (!token || !overview) {
       return;
     }
-    const body: { fir_number?: string; title?: string | null; status?: CaseStatus } = {};
+    const body: { fir_number?: string; title?: string | null; status?: CaseStatus } & CasePlace = {
+      ...placeChanges(place, placeDraft(overview.case)),
+    };
     if (firNumber.trim() !== overview.case.fir_number) {
       body.fir_number = firNumber.trim();
     }
@@ -127,7 +149,7 @@ export function CaseScreen({ id }: { id: string }) {
     if (status !== overview.case.status) {
       body.status = status;
     }
-    if (!body.fir_number && body.title === undefined && !body.status) {
+    if (Object.keys(body).length === 0) {
       return;
     }
     setError("");
@@ -319,6 +341,7 @@ export function CaseScreen({ id }: { id: string }) {
               onChange={(event) => setTitle(event.target.value)}
             />
           </label>
+          <CasePlaceFields value={place} onChange={setPlace} natures={natures} />
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
             {t("cases.status")}
             <select

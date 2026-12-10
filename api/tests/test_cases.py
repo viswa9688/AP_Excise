@@ -386,3 +386,65 @@ def test_case_list_filters(client, db):
     assert found.json()[0]["document_count"] == 0
     empty = client.get("/cases?status=closed", headers=_auth(token))
     assert empty.json() == []
+
+
+def test_case_location_date_and_nature_place_it_on_the_map(client, db):
+    home = _district(db)
+    officer = _user(db, role="officer", district=home)
+    db.commit()
+    token = _token(client, officer)
+    created = client.post(
+        "/cases",
+        headers=_auth(token),
+        json={
+            "district_id": str(home.id),
+            "fir_number": "MAP/1",
+            "offence_on": "2026-03-04",
+            "nature_of_crime": "  Toddy   sale ",
+            "latitude": 16.3,
+            "longitude": 80.4,
+        },
+    )
+    assert created.status_code == 201
+    case = created.json()["case"]
+    assert case["offence_on"] == "2026-03-04"
+    assert case["nature_of_crime"] == "Toddy sale"
+    assert (case["latitude"], case["longitude"]) == (16.3, 80.4)
+    points = client.get("/map/cases", headers=_auth(token)).json()["points"]
+    placed = next(point for point in points if point["id"] == case["id"])
+    assert placed["kind"] == "toddy"
+    assert placed["lat"] == 16.3
+
+    half = client.post(
+        "/cases",
+        headers=_auth(token),
+        json={"district_id": str(home.id), "fir_number": "MAP/2", "latitude": 16.3},
+    )
+    assert half.status_code == 400
+    assert half.json()["error"]["code"] == "invalid_location"
+    future = client.post(
+        "/cases",
+        headers=_auth(token),
+        json={"district_id": str(home.id), "fir_number": "MAP/3", "offence_on": "2999-01-01"},
+    )
+    assert future.json()["error"]["code"] == "invalid_offence_date"
+
+    moved = client.patch(
+        f"/cases/{case['id']}",
+        headers=_auth(token),
+        json={"latitude": 17.0, "longitude": 81.0, "nature_of_crime": "ID liquor"},
+    )
+    assert moved.status_code == 200
+    assert moved.json()["case"]["latitude"] == 17.0
+    out_of_range = client.patch(
+        f"/cases/{case['id']}", headers=_auth(token), json={"longitude": 200}
+    )
+    assert out_of_range.json()["error"]["code"] == "invalid_location"
+    cleared = client.patch(
+        f"/cases/{case['id']}",
+        headers=_auth(token),
+        json={"latitude": None, "longitude": None, "offence_on": None},
+    )
+    assert cleared.status_code == 200
+    assert cleared.json()["case"]["latitude"] is None
+    assert cleared.json()["case"]["offence_on"] is None

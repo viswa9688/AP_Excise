@@ -450,3 +450,8 @@ body {
     transform: none;
   }
 }
+
+/* Crime map: the light style is the OpenStreetMap map in grey. */
+.map-tiles-muted {
+  filter: grayscale(0.9) brightness(1.04) contrast(0.92);
+}

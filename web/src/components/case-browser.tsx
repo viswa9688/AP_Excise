@@ -17,6 +17,12 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Badge } from "@/components/ui/badge";
+import {
+  CasePlaceFields,
+  EMPTY_PLACE,
+  placeBody,
+  type PlaceDraft,
+} from "@/components/case-place-fields";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
@@ -62,6 +68,7 @@ export function CaseBrowser() {
   const [firNumber, setFirNumber] = useState("");
   const [title, setTitle] = useState("");
   const [createDistrict, setCreateDistrict] = useState("");
+  const [place, setPlace] = useState<PlaceDraft>(EMPTY_PLACE);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -169,9 +176,11 @@ export function CaseBrowser() {
         district_id: createDistrict,
         fir_number: firNumber.trim(),
         title: title.trim() || undefined,
+        ...placeBody(place),
       });
       setFirNumber("");
       setTitle("");
+      setPlace(EMPTY_PLACE);
       setNotice(t("cases.saved"));
       dialogRef.current?.close();
       openerRef.current?.focus();
@@ -202,7 +211,7 @@ export function CaseBrowser() {
       <dialog
         ref={dialogRef}
         aria-labelledby="create-case-title"
-        className="surface m-auto w-[min(32rem,calc(100vw-2rem))] p-6 shadow-[var(--shadow-lg)]"
+        className="surface m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto p-6 shadow-[var(--shadow-lg)]"
         onCancel={() => openerRef.current?.focus()}
       >
         <form className="grid gap-4" onSubmit={onCreate}>
@@ -240,6 +249,11 @@ export function CaseBrowser() {
               onChange={(event) => setTitle(event.target.value)}
             />
           </label>
+          <CasePlaceFields
+            value={place}
+            onChange={setPlace}
+            natures={filters.natures.map((item) => item.value)}
+          />
           <div className="flex flex-wrap gap-2 pt-2">
             <Button type="submit" className="h-11 min-h-11 w-fit px-4">
               {t("cases.create")}

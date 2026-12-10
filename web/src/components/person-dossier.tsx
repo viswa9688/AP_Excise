@@ -102,13 +102,22 @@ export function PersonHero({
             </p>
           ) : null}
         </div>
-        <Link
-          href={`/people/${person.id}/network`}
-          className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-[0_1px_2px_rgb(15_23_42/0.12)] transition-colors hover:bg-[color-mix(in_srgb,var(--primary),black_14%)]"
-        >
-          <Network aria-hidden="true" className="size-4" />
-          {t("people.network")}
-        </Link>
+        <div className="flex flex-wrap gap-2 self-start">
+          <Link
+            href={`/people/${person.id}/network`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-[0_1px_2px_rgb(15_23_42/0.12)] transition-colors hover:bg-[color-mix(in_srgb,var(--primary),black_14%)]"
+          >
+            <Network aria-hidden="true" className="size-4" />
+            {t("people.network")}
+          </Link>
+          <Link
+            href={`/map?person=${person.id}`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold hover:border-primary"
+          >
+            <MapPin aria-hidden="true" className="size-4" />
+            {t("people.profile.mapButton")}
+          </Link>
+        </div>
       </div>
 
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">

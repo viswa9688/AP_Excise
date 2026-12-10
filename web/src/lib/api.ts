@@ -1,3 +1,4 @@
+import type { CrimeMapData, CrimeMapFilters } from "@/lib/crime-map";
 import type {
   CaseFilters,
   CaseOverview,
@@ -196,9 +197,16 @@ export async function getLibraryFile(token: string, slug: string): Promise<Blob>
   return response.blob();
 }
 
+export type CasePlace = {
+  offence_on?: string | null;
+  nature_of_crime?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+};
+
 export function createCase(
   token: string,
-  body: { district_id: string; fir_number: string; title?: string },
+  body: { district_id: string; fir_number: string; title?: string } & CasePlace,
 ): Promise<CaseOverview> {
   return request<CaseOverview>("/cases", {
     method: "POST",
@@ -214,7 +222,7 @@ export function getCase(token: string, id: string): Promise<CaseOverview> {
 export function updateCase(
   token: string,
   id: string,
-  body: { fir_number?: string; title?: string | null; status?: CaseStatus },
+  body: { fir_number?: string; title?: string | null; status?: CaseStatus } & CasePlace,
 ): Promise<CaseOverview> {
   return request<CaseOverview>(`/cases/${id}`, {
     method: "PATCH",
@@ -441,6 +449,18 @@ export function getPeopleOverview(
 
 export function getPersonConnections(token: string, id: string): Promise<PersonConnections> {
   return request<PersonConnections>(`/people/${id}/connections`, { headers: authHeaders(token) });
+}
+
+export function getCrimeMap(token: string, filters: CrimeMapFilters): Promise<CrimeMapData> {
+  const params = new URLSearchParams();
+  if (filters.kind) params.set("kind", filters.kind);
+  if (filters.year) params.set("year", String(filters.year));
+  if (filters.repeatOnly) params.set("repeat_only", "true");
+  if (filters.personId) params.set("person_id", filters.personId);
+  const query = params.toString();
+  return request<CrimeMapData>(`/map/cases${query ? `?${query}` : ""}`, {
+    headers: authHeaders(token),
+  });
 }
 
 export function getPerson(token: string, id: string): Promise<PersonDetail> {

@@ -3,13 +3,24 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import assert_production_safe, get_settings
 from app.database import SessionLocal
 from app.errors import APIError, error_body
 from app.providers.registry import resolve_providers
-from app.routers import auth, cases, documents, health, library, people, review, statutes
+from app.routers import (
+    auth,
+    cases,
+    crimemap,
+    documents,
+    health,
+    library,
+    people,
+    review,
+    statutes,
+)
 from app.startup import mark_interrupted_documents
 from app.storage.local import build_storage
 
@@ -37,6 +48,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="u-FIR API", version="0.1.0", lifespan=lifespan)
 settings = get_settings()
+app.add_middleware(GZipMiddleware, minimum_size=2048)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
@@ -49,6 +61,7 @@ app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(documents.router)
 app.include_router(cases.router)
+app.include_router(crimemap.router)
 app.include_router(library.router)
 app.include_router(review.router)
 app.include_router(people.router)

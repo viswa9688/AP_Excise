@@ -38,7 +38,9 @@ def main() -> None:
             legacy_email="officer@apexcise.local",
             full_name="Demo Officer",
             role="officer",
-            district_id=districts["VSP"].id,
+            # The crime register is East Godavari and Eluru, so the main demo
+            # officer works where the data is.
+            district_id=districts["EGD"].id,
         )
         supervisor = _upsert_user(
             db,
@@ -51,6 +53,7 @@ def main() -> None:
         for email, name, code in (
             ("officer.eg@example.com", "East Godavari Officer", "EGD"),
             ("officer.eluru@example.com", "Eluru Officer", "ELR"),
+            ("officer.vsp@example.com", "Visakhapatnam Officer", "VSP"),
         ):
             _upsert_user(
                 db,

@@ -95,6 +95,8 @@ const ERROR_KEYS: Record<string, string> = {
   unknown_suggestion: "documents.errors.unknownSuggestion",
   out_of_date: "documents.errors.outOfDate",
   invalid_decision: "documents.errors.invalidDecision",
+  invalid_location: "documents.errors.invalidLocation",
+  invalid_offence_date: "documents.errors.invalidOffenceDate",
 };
 
 const VALIDATION_KEYS: Record<string, string> = {

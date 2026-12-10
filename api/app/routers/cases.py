@@ -113,6 +113,10 @@ def post_case(
         district_id=body.district_id,
         fir_number=body.fir_number,
         title=body.title,
+        offence_on=body.offence_on,
+        nature_of_crime=body.nature_of_crime,
+        latitude=body.latitude,
+        longitude=body.longitude,
     )
 
 
@@ -139,6 +143,10 @@ def patch_case(
         fir_number=body.fir_number,
         title=body.title,
         status=body.status,
+        offence_on=body.offence_on,
+        nature_of_crime=body.nature_of_crime,
+        latitude=body.latitude,
+        longitude=body.longitude,
         fields_set=set(body.model_fields_set),
     )
 

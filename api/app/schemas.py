@@ -72,12 +72,20 @@ class CaseWrite(BaseModel):
     fir_number: str | None = None
     title: str | None = None
     status: str | None = None
+    offence_on: date | None = None
+    nature_of_crime: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
 
 
 class CaseCreate(BaseModel):
     district_id: uuid.UUID
     fir_number: str
     title: str | None = None
+    offence_on: date | None = None
+    nature_of_crime: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
 
 
 class SummaryFlag(BaseModel):

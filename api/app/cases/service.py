@@ -2,7 +2,7 @@
 
 import re
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from sqlalchemy import false, func
 from sqlalchemy.exc import IntegrityError
@@ -130,16 +130,25 @@ def create_case(
     district_id: uuid.UUID,
     fir_number: str,
     title: str | None,
+    offence_on: date | None = None,
+    nature_of_crime: str | None = None,
+    latitude: float | None = None,
+    longitude: float | None = None,
 ) -> dict:
     district = db.get(District, district_id)
     if district is None:
         raise APIError(404, "not_found", "That district was not found.")
     assert_district_access(db, user, district_id)
     number = _fir(fir_number)
+    _location(latitude, longitude)
     case = Case(
         district_id=district_id,
         fir_number=number,
         title=_title(title),
+        offence_on=_offence_on(offence_on),
+        nature_of_crime=_title(nature_of_crime),
+        latitude=latitude,
+        longitude=longitude,
         status="open",
         created_by=user.id,
     )
@@ -172,10 +181,26 @@ def update_case(
     fir_number: str | None,
     title: str | None,
     status: str | None,
+    offence_on: date | None = None,
+    nature_of_crime: str | None = None,
+    latitude: float | None = None,
+    longitude: float | None = None,
     fields_set: set[str],
 ) -> dict:
     case = visible_case(db, user, case_id)
     changed = False
+    if "offence_on" in fields_set:
+        case.offence_on = _offence_on(offence_on)
+        changed = True
+    if "nature_of_crime" in fields_set:
+        case.nature_of_crime = _title(nature_of_crime)
+        changed = True
+    if "latitude" in fields_set or "longitude" in fields_set:
+        lat = latitude if "latitude" in fields_set else case.latitude
+        lng = longitude if "longitude" in fields_set else case.longitude
+        _location(lat, lng)
+        case.latitude, case.longitude = lat, lng
+        changed = True
     if "fir_number" in fields_set and fir_number is not None:
         case.fir_number = _fir(fir_number)
         changed = True
@@ -782,6 +807,21 @@ def _fir(value: str) -> str:
     if not cleaned:
         raise APIError(400, "invalid_case", "Enter an FIR number.")
     return cleaned
+
+
+def _offence_on(value: date | None) -> date | None:
+    if value is not None and value > date.today():
+        raise APIError(400, "invalid_offence_date", "The offence date cannot be in the future.")
+    return value
+
+
+def _location(latitude: float | None, longitude: float | None) -> None:
+    if (latitude is None) != (longitude is None):
+        raise APIError(400, "invalid_location", "Enter both latitude and longitude, or neither.")
+    if latitude is None or longitude is None:
+        return
+    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        raise APIError(400, "invalid_location", "That latitude or longitude is out of range.")
 
 
 def _title(value: str | None) -> str | None:
