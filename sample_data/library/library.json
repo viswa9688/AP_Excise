@@ -1,0 +1,85 @@
+{
+  "note": "Public Acts and Government Orders given by the department for the u-FIR demo. Text is read from these PDFs; nothing is retyped.",
+  "documents": [
+    {
+      "slug": "ap-excise-act-1968",
+      "file": "ap-excise-act-1968.pdf",
+      "kind": "act",
+      "title": "The Andhra Pradesh Excise Act, 1968",
+      "short_name": "AP Excise Act",
+      "reference": "Act 17 of 1968",
+      "dated": "1968-08-01",
+      "keywords": ["excise act", "excise", "1968", "ape act", "ap excise"]
+    },
+    {
+      "slug": "ap-prohibition-act-1995",
+      "file": "ap-prohibition-act-1995.pdf",
+      "kind": "act",
+      "title": "The Andhra Pradesh Prohibition Act, 1995",
+      "short_name": "AP Prohibition Act",
+      "reference": "Act 17 of 1995",
+      "dated": "1995-02-20",
+      "keywords": ["prohibition act", "prohibition", "1995", "app act", "arrack", "boot legging"]
+    },
+    {
+      "slug": "ndps-act-1985",
+      "file": "ndps-act-1985.pdf",
+      "kind": "act",
+      "title": "The Narcotic Drugs and Psychotropic Substances Act, 1985",
+      "short_name": "NDPS Act",
+      "reference": "Act 61 of 1985",
+      "dated": "1985-09-16",
+      "keywords": ["ndps", "narcotic", "psychotropic", "ganja", "cannabis", "drugs", "1985"]
+    },
+    {
+      "slug": "go-ms-210-2024",
+      "file": "go-ms-210-2024-shop-rules.pdf",
+      "kind": "go",
+      "title": "AP Excise (Grant of Licence of Selling by Shop and Conditions of Licence) Rules, 2024",
+      "short_name": "Shop Licence Rules, 2024",
+      "reference": "G.O.Ms.No.210, Revenue (Excise), 30.09.2024",
+      "dated": "2024-09-30",
+      "keywords": ["g.o. 210", "go 210", "ms 210", "shop", "shops", "a4", "retail", "shop licence", "shop rules"]
+    },
+    {
+      "slug": "go-ms-276-2025",
+      "file": "go-ms-276-2025-bar-rules.pdf",
+      "kind": "go",
+      "title": "AP Excise (Grant of Licence of Selling by Bar and Conditions of Licence) Rules, 2025",
+      "short_name": "Bar Licence Rules, 2025",
+      "reference": "G.O.Ms.No.276, Revenue (Excise-II), 13.08.2025",
+      "dated": "2025-08-13",
+      "keywords": ["g.o. 276", "go 276", "ms 276", "bar", "bars", "2b", "bar licence", "bar rules"]
+    },
+    {
+      "slug": "go-ms-387-2026",
+      "file": "go-ms-387-2026-shop-amendment.pdf",
+      "kind": "go",
+      "title": "Amendments to the Shop Licence Rules, 2024 (airport licences)",
+      "short_name": "G.O.Ms.No.387 (2026)",
+      "reference": "G.O.Ms.No.387, Revenue (Excise-II), 27.06.2026",
+      "dated": "2026-06-27",
+      "keywords": ["g.o. 387", "go 387", "ms 387", "airport", "shop amendment"]
+    },
+    {
+      "slug": "go-ms-388-2026",
+      "file": "go-ms-388-2026-bar-amendment.pdf",
+      "kind": "go",
+      "title": "Amendments to the Bar Licence Rules, 2025 (airport licences)",
+      "short_name": "G.O.Ms.No.388 (2026)",
+      "reference": "G.O.Ms.No.388, Revenue (Excise-II), 27.06.2026",
+      "dated": "2026-06-27",
+      "keywords": ["g.o. 388", "go 388", "ms 388", "airport", "bar amendment"]
+    },
+    {
+      "slug": "go-ms-580-2026",
+      "file": "go-ms-580-2026-shop-amendment.pdf",
+      "kind": "go",
+      "title": "Amendments to the Shop Licence Rules, 2024",
+      "short_name": "G.O.Ms.No.580 (2026)",
+      "reference": "G.O.Ms.No.580, Revenue (Excise-II), 11.09.2026",
+      "dated": "2026-09-11",
+      "keywords": ["g.o. 580", "go 580", "ms 580", "shop amendment"]
+    }
+  ]
+}

@@ -42,6 +42,13 @@ export type DocumentDetail = DocumentSummary & {
   steps: DocumentStep[];
 };
 
+export type Station = {
+  id: string;
+  code: string;
+  name_en: string;
+  name_te: string;
+};
+
 export type CaseSummary = {
   id: string;
   district_id: string;
@@ -49,12 +56,16 @@ export type CaseSummary = {
   title: string | null;
   status?: string;
   district?: District | null;
+  station?: Station | null;
+  offence_on?: string | null;
+  nature_of_crime?: string | null;
   document_count?: number;
   reviewed_count?: number;
   last_activity?: string | null;
 };
 
 const ERROR_KEYS: Record<string, string> = {
+  file_missing: "documents.errors.file_missing",
   unsupported_file_type: "documents.errors.unsupported",
   file_too_large: "documents.errors.tooLarge",
   empty_file: "documents.errors.empty",

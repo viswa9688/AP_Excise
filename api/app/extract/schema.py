@@ -7,8 +7,26 @@ _SCALAR_KEYS = (
     "station",
     "district",
     "place_of_offence",
+    # u-FIR (BNSS s.173) items
+    "nature_of_crime",
+    "detected_by",
+    "gd_entry",
+    "information_type",
+    "distance_from_station",
+    "property_value",
+    "action_taken",
 )
-_PERSON_KEYS = ("name", "father_name", "age", "address", "phone")
+_PERSON_KEYS = (
+    "name",
+    "father_name",
+    "age",
+    "address",
+    "phone",
+    "gender",
+    "caste",
+    "occupation",
+    "arrest_status",
+)
 _LEGACY_STRING_KEYS = (
     "fir_number",
     "occurred_at",
@@ -37,14 +55,10 @@ def response_format() -> dict:
         "type": "object",
         "additionalProperties": False,
         "properties": {
-            "name": optional,
             "aliases": {"type": "array", "items": field},
-            "father_name": optional,
-            "age": optional,
-            "address": optional,
-            "phone": optional,
+            **{key: optional for key in _PERSON_KEYS},
         },
-        "required": ["name", "aliases", "father_name", "age", "address", "phone"],
+        "required": ["aliases", *_PERSON_KEYS],
     }
     vehicle = _pair_schema(("registration_number", "type"))
     seizure = _pair_schema(("item", "quantity", "unit"))
@@ -54,12 +68,7 @@ def response_format() -> dict:
         "type": "object",
         "additionalProperties": False,
         "properties": {
-            "fir_number": optional,
-            "offence_at": optional,
-            "registered_at": optional,
-            "station": optional,
-            "district": optional,
-            "place_of_offence": optional,
+            **{key: optional for key in _SCALAR_KEYS},
             "accused": {"type": "array", "items": person},
             "vehicles": {"type": "array", "items": vehicle},
             "seizures": {"type": "array", "items": seizure},
@@ -67,12 +76,7 @@ def response_format() -> dict:
             "complainant": {"anyOf": [complainant, {"type": "null"}]},
         },
         "required": [
-            "fir_number",
-            "offence_at",
-            "registered_at",
-            "station",
-            "district",
-            "place_of_offence",
+            *_SCALAR_KEYS,
             "accused",
             "vehicles",
             "seizures",

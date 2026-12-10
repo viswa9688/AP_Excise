@@ -6,12 +6,14 @@ from app.auth.passwords import hash_password
 from app.config import Settings, get_settings
 from app.database import SessionLocal
 from app.models import District, User, UserDistrict
+from app.register.stations import DISTRICTS as REGISTER_DISTRICTS
 
 DEMO_PASSWORD = "Demo@12345"
 
 DISTRICTS = (
     ("VSP", "Visakhapatnam", "విశాఖపట్నం"),
     ("GNT", "Guntur", "గుంటూరు"),
+    *REGISTER_DISTRICTS,
 )
 
 
@@ -46,6 +48,17 @@ def main() -> None:
             role="supervisor",
             district_id=None,
         )
+        for email, name, code in (
+            ("officer.eg@example.com", "East Godavari Officer", "EGD"),
+            ("officer.eluru@example.com", "Eluru Officer", "ELR"),
+        ):
+            _upsert_user(
+                db,
+                email=email,
+                full_name=name,
+                role="officer",
+                district_id=districts[code].id,
+            )
         _upsert_user(
             db,
             email="admin@example.com",
@@ -58,7 +71,7 @@ def main() -> None:
         _replace_supervisor_districts(
             db,
             supervisor,
-            [districts["VSP"].id, districts["GNT"].id],
+            [district.id for district in districts.values()],
         )
         db.commit()
         print("Seeded demo users. Officer district:", officer.district_id)

@@ -6,10 +6,17 @@ Set confidence from 0 to 1.
 When the document shows Telugu and you also know a Latin transliteration, put that Latin form in transliteration. Otherwise use null. A transliteration is machine-generated.
 Return one JSON object with these keys:
 fir_number, offence_at, registered_at, station, district, place_of_offence,
-accused, vehicles, seizures, sections, complainant.
+nature_of_crime, detected_by, gd_entry, information_type, distance_from_station,
+property_value, action_taken, accused, vehicles, seizures, sections, complainant.
+The document may use the Prohibition & Excise u-FIR layout (BNSS section 173). Its "P&E Station" is station.
+nature_of_crime is the kind of offence, such as illicitly distilled liquor or fermented jaggery wash.
+detected_by is the detecting officer or unit. gd_entry is the General Diary entry reference.
+information_type is how the information came, such as written or oral. distance_from_station is the direction and distance from the station.
+property_value is the total value of properties involved. action_taken is the action-taken item, such as registered and took up investigation.
 offence_at is when the offence happened. registered_at is when the FIR was registered. Keep them separate.
 Each present value is an object with value, confidence, source, and transliteration.
-accused is a list of people. Each person has name, aliases, father_name, age, address, and phone.
+accused is a list of people. Each person has name, aliases, father_name, age, address, phone, gender, caste, occupation, and arrest_status.
+father_name is the guardian name (S/o, D/o, W/o). arrest_status is "arrested" or "to be arrested" when the document says so.
 aliases is a list of those objects. Use an empty list when there are none.
 vehicles have registration_number and type.
 seizures have item, quantity, and unit.

@@ -1,12 +1,15 @@
 import type {
+  CaseFilters,
   CaseOverview,
   CaseStatus,
+  FirForm,
   CaseSummaryView,
   SectionSetView,
   StatuteCorpusView,
 } from "@/lib/cases";
 import type { CaseSummary, DocumentDetail, DocumentSummary, ProviderStatus } from "@/lib/documents";
 import type { DraftList } from "@/lib/drafts";
+import type { ChatTurn, LibraryAnswer, LibraryIndex } from "@/lib/library";
 import type { PersonHistory, PersonNetwork } from "@/lib/graph";
 import type { PeopleList, PersonDetail, QueueList } from "@/lib/people";
 import type { Preferences } from "@/lib/preferences";
@@ -94,26 +97,97 @@ export function getDashboard(token: string): Promise<DashboardView> {
   return request<DashboardView>("/dashboard", { headers: authHeaders(token) });
 }
 
-export function listCases(token: string, districtId: string): Promise<CaseSummary[]> {
-  return searchCases(token, { districtId });
+export async function listCases(token: string, districtId: string): Promise<CaseSummary[]> {
+  return (await searchCases(token, { districtId, limit: 200 })).rows;
 }
 
-export function searchCases(
+export type CaseSearch = {
+  districtId?: string;
+  stationId?: string;
+  status?: string;
+  nature?: string;
+  q?: string;
+  limit?: number;
+  offset?: number;
+};
+
+export async function searchCases(
   token: string,
-  filters: { districtId?: string; status?: string; q?: string } = {},
-): Promise<CaseSummary[]> {
+  filters: CaseSearch = {},
+): Promise<{ rows: CaseSummary[]; total: number }> {
   const query = new URLSearchParams();
-  if (filters.districtId) {
-    query.set("district_id", filters.districtId);
-  }
-  if (filters.status) {
-    query.set("status", filters.status);
-  }
-  if (filters.q) {
-    query.set("q", filters.q);
+  const params: [string, string | number | undefined][] = [
+    ["district_id", filters.districtId],
+    ["station_id", filters.stationId],
+    ["status", filters.status],
+    ["nature", filters.nature],
+    ["q", filters.q],
+    ["limit", filters.limit],
+    ["offset", filters.offset || undefined],
+  ];
+  for (const [key, value] of params) {
+    if (value !== undefined && value !== "") {
+      query.set(key, String(value));
+    }
   }
   const suffix = query.size ? `?${query}` : "";
-  return request<CaseSummary[]>(`/cases${suffix}`, { headers: authHeaders(token) });
+  const response = await fetch(`${apiUrl()}/cases${suffix}`, { headers: authHeaders(token) });
+  const body = (await response.json().catch(() => null)) as unknown;
+  if (!response.ok) {
+    const code = (body as { error?: { code?: string } } | null)?.error?.code;
+    throw new ApiError(code ?? "request_failed", response.status);
+  }
+  const rows = Array.isArray(body) ? (body as CaseSummary[]) : [];
+  const total = Number(response.headers.get("X-Total-Count") ?? rows.length);
+  return { rows, total: Number.isFinite(total) ? total : rows.length };
+}
+
+export function getCaseFilters(token: string): Promise<CaseFilters> {
+  return request<CaseFilters>("/cases/filters", { headers: authHeaders(token) });
+}
+
+export function getFir(token: string, caseId: string): Promise<FirForm> {
+  return request<FirForm>(`/cases/${caseId}/fir`, { headers: authHeaders(token) });
+}
+
+export async function exportFir(
+  token: string,
+  caseId: string,
+  fileFormat: "docx" | "pdf",
+): Promise<Blob> {
+  const response = await fetch(`${apiUrl()}/cases/${caseId}/fir/export?file_format=${fileFormat}`, {
+    headers: authHeaders(token),
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { error?: { code?: string } } | null;
+    throw new ApiError(body?.error?.code ?? "request_failed", response.status);
+  }
+  return response.blob();
+}
+
+export function getLibrary(token: string): Promise<LibraryIndex> {
+  return request<LibraryIndex>("/library", { headers: authHeaders(token) });
+}
+
+export function askLibrary(
+  token: string,
+  body: { question: string; history: ChatTurn[]; language: "en" | "te" },
+): Promise<LibraryAnswer> {
+  return request<LibraryAnswer>("/library/ask", {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify(body),
+  });
+}
+
+export async function getLibraryFile(token: string, slug: string): Promise<Blob> {
+  const response = await fetch(`${apiUrl()}/library/${encodeURIComponent(slug)}/file`, {
+    headers: authHeaders(token),
+  });
+  if (!response.ok) {
+    throw new ApiError("request_failed", response.status);
+  }
+  return response.blob();
 }
 
 export function createCase(
@@ -372,8 +446,14 @@ export function listPeopleQueue(token: string): Promise<QueueList> {
   return request<QueueList>("/people/queue", { headers: authHeaders(token) });
 }
 
-export function listDrafts(token: string, caseId: string, kind: "chargesheet" | "diary"): Promise<DraftList> {
-  return request<DraftList>(`/cases/${caseId}/drafts?kind=${kind}`, { headers: authHeaders(token) });
+export function listDrafts(
+  token: string,
+  caseId: string,
+  kind: "chargesheet" | "diary",
+): Promise<DraftList> {
+  return request<DraftList>(`/cases/${caseId}/drafts?kind=${kind}`, {
+    headers: authHeaders(token),
+  });
 }
 
 export function createDraft(

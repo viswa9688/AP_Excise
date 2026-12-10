@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BookOpenText,
   Briefcase,
   LayoutDashboard,
   LogOut,
@@ -35,6 +36,7 @@ const links: Array<{ href: string; key: string; icon: LucideIcon }> = [
   { href: "/upload", key: "nav.upload", icon: Upload },
   { href: "/people", key: "nav.people", icon: Users },
   { href: "/graph", key: "nav.graph", icon: Share2 },
+  { href: "/assistant", key: "nav.assistant", icon: BookOpenText },
   { href: "/settings", key: "nav.settings", icon: Settings },
 ];
 

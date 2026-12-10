@@ -13,7 +13,17 @@ from app.errors import APIError
 from app.models import Document, DocumentStep, FieldCorrection, User
 
 _ROW_LEAVES = {
-    "accused": ("name", "father_name", "age", "address", "phone"),
+    "accused": (
+        "name",
+        "father_name",
+        "age",
+        "address",
+        "phone",
+        "gender",
+        "caste",
+        "occupation",
+        "arrest_status",
+    ),
     "vehicles": ("registration_number", "type"),
     "seizures": ("item", "quantity", "unit"),
 }

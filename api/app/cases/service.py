@@ -4,14 +4,23 @@ import re
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import false
+from sqlalchemy import false, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.audit.service import record
 from app.auth.permissions import assert_district_access, assigned_district_ids
 from app.errors import APIError
-from app.models import Appearance, AuditLog, Case, District, Document, ResolutionDecision, User
+from app.models import (
+    Appearance,
+    AuditLog,
+    Case,
+    District,
+    Document,
+    ResolutionDecision,
+    Station,
+    User,
+)
 from app.resolve.service import _closed_pairs, _pair_key
 from app.review.service import reviewed_record
 
@@ -23,9 +32,28 @@ _SCALAR = (
     "station",
     "district",
     "place_of_offence",
+    "nature_of_crime",
+    "detected_by",
+    "gd_entry",
+    "information_type",
+    "distance_from_station",
+    "property_value",
+    "action_taken",
     "complainant.name",
     "complainant.designation",
 )
+_PERSON_LEAVES = (
+    "father_name",
+    "age",
+    "address",
+    "phone",
+    "gender",
+    "caste",
+    "occupation",
+    "arrest_status",
+)
+PAGE_SIZE = 60
+MAX_PAGE = 200
 _ACCUSED = re.compile(r"^accused\.(\d+)\.")
 _ROW = re.compile(r"^(vehicles|seizures|sections)\.(\d+)\.(.+)$")
 
@@ -37,7 +65,12 @@ def list_cases(
     district_id: uuid.UUID | None,
     status: str | None,
     query: str | None,
-) -> list[dict]:
+    station_id: uuid.UUID | None = None,
+    nature: str | None = None,
+    limit: int | None = None,
+    offset: int = 0,
+) -> tuple[list[dict], int]:
+    """One page of visible cases, newest activity first, and the total that match."""
     if district_id is not None:
         _require_visible_district(db, user, district_id)
     if status is not None and status not in STATUSES:
@@ -45,14 +78,49 @@ def list_cases(
     rows = _visible_cases(db, user)
     if district_id is not None:
         rows = rows.filter(Case.district_id == district_id)
+    if station_id is not None:
+        rows = rows.filter(Case.station_id == station_id)
     if status:
         rows = rows.filter(Case.status == status)
+    if nature:
+        rows = rows.filter(Case.nature_of_crime == nature)
     needle = (query or "").strip()
     if needle:
         like = f"%{needle}%"
         rows = rows.filter((Case.fir_number.ilike(like)) | (Case.title.ilike(like)))
-    cases = rows.order_by(Case.updated_at.desc(), Case.fir_number).all()
-    return [_list_row(db, case) for case in cases]
+    total = rows.order_by(None).count()
+    size = PAGE_SIZE if limit is None else max(1, min(limit, MAX_PAGE))
+    cases = (
+        rows.order_by(Case.updated_at.desc(), Case.fir_number)
+        .offset(max(offset, 0))
+        .limit(size)
+        .all()
+    )
+    return _list_rows(db, cases), total
+
+
+def case_filters(db: Session, user: User) -> dict:
+    """Stations and kinds of crime the user can filter by."""
+    visible = _visible_cases(db, user).subquery()
+    stations = (
+        db.query(Station)
+        .filter(
+            Station.id.in_(db.query(visible.c.station_id).filter(visible.c.station_id.isnot(None)))
+        )
+        .order_by(Station.name_en)
+        .all()
+    )
+    natures = (
+        db.query(visible.c.nature_of_crime, func.count())
+        .filter(visible.c.nature_of_crime.isnot(None))
+        .group_by(visible.c.nature_of_crime)
+        .order_by(func.count().desc())
+        .all()
+    )
+    return {
+        "stations": [_station_names(station) for station in stations],
+        "natures": [{"value": value, "count": count} for value, count in natures],
+    }
 
 
 def create_case(
@@ -231,6 +299,15 @@ def overview(db: Session, user: User, case_id: uuid.UUID) -> dict:
             "title": case.title,
             "status": case.status,
             "district": _district_names(district),
+            "station": _station_names(
+                db.get(Station, case.station_id) if case.station_id else None
+            ),
+            "offence_on": case.offence_on,
+            "nature_of_crime": case.nature_of_crime,
+            "detected_by": case.detected_by,
+            "latitude": case.latitude,
+            "longitude": case.longitude,
+            "source": case.source,
             "created_at": case.created_at,
             "updated_at": case.updated_at,
             "can_close": user.role in {"supervisor", "admin"},
@@ -321,26 +398,50 @@ def _set_status(db: Session, user: User, case: Case, status: str) -> None:
     )
 
 
-def _list_row(db: Session, case: Case) -> dict:
-    district = db.get(District, case.district_id)
-    documents = db.query(Document).filter(Document.case_id == case.id).all()
-    reviewed = sum(1 for document in documents if document.review_status == "reviewed")
-    activity = case.updated_at
-    for document in documents:
-        for moment in (document.created_at, document.reviewed_at):
-            if moment is not None and (activity is None or moment > activity):
-                activity = moment
-    return {
-        "id": case.id,
-        "district_id": case.district_id,
-        "fir_number": case.fir_number,
-        "title": case.title,
-        "status": case.status,
-        "district": _district_names(district),
-        "document_count": len(documents),
-        "reviewed_count": reviewed,
-        "last_activity": activity,
+def _list_rows(db: Session, cases: list[Case]) -> list[dict]:
+    """List rows for a page of cases, with a fixed number of queries."""
+    if not cases:
+        return []
+    ids = [case.id for case in cases]
+    documents: dict[uuid.UUID, list[Document]] = {case_id: [] for case_id in ids}
+    for document in db.query(Document).filter(Document.case_id.in_(ids)).all():
+        documents[document.case_id].append(document)
+    district_ids = {case.district_id for case in cases}
+    districts = {
+        row.id: row for row in db.query(District).filter(District.id.in_(district_ids)).all()
     }
+    station_ids = {case.station_id for case in cases if case.station_id}
+    stations = (
+        {row.id: row for row in db.query(Station).filter(Station.id.in_(station_ids)).all()}
+        if station_ids
+        else {}
+    )
+    rows = []
+    for case in cases:
+        attached = documents[case.id]
+        reviewed = sum(1 for document in attached if document.review_status == "reviewed")
+        activity = case.updated_at
+        for document in attached:
+            for moment in (document.created_at, document.reviewed_at):
+                if moment is not None and (activity is None or moment > activity):
+                    activity = moment
+        rows.append(
+            {
+                "id": case.id,
+                "district_id": case.district_id,
+                "fir_number": case.fir_number,
+                "title": case.title,
+                "status": case.status,
+                "district": _district_names(districts.get(case.district_id)),
+                "station": _station_names(stations.get(case.station_id)),
+                "offence_on": case.offence_on,
+                "nature_of_crime": case.nature_of_crime,
+                "document_count": len(attached),
+                "reviewed_count": reviewed,
+                "last_activity": activity,
+            }
+        )
+    return rows
 
 
 def _facts(db: Session, document: Document) -> dict[str, str] | None:
@@ -419,10 +520,7 @@ def _people(db: Session, included: list[tuple[Document, dict]]) -> list[dict]:
                 {
                     "name": None,
                     "names": [],
-                    "father_name": None,
-                    "age": None,
-                    "address": None,
-                    "phone": None,
+                    **{leaf: None for leaf in _PERSON_LEAVES},
                     "aliases": [],
                     "person_id": str(person_id) if person_id else None,
                     "queue_waiting": person_id in waiting if person_id else False,
@@ -434,7 +532,7 @@ def _people(db: Session, included: list[tuple[Document, dict]]) -> list[dict]:
             if name and name not in row["names"]:
                 row["names"].append(name)
                 row["name"] = row["name"] or name
-            for leaf in ("father_name", "age", "address", "phone"):
+            for leaf in _PERSON_LEAVES:
                 value = facts.get(f"{prefix}.{leaf}")
                 if value and row[leaf] is None:
                     row[leaf] = value
@@ -665,6 +763,17 @@ def _district_names(district: District | None) -> dict | None:
         "code": district.code,
         "name_en": district.name_en,
         "name_te": district.name_te,
+    }
+
+
+def _station_names(station: Station | None) -> dict | None:
+    if station is None:
+        return None
+    return {
+        "id": str(station.id),
+        "code": station.code,
+        "name_en": station.name_en,
+        "name_te": station.name_te,
     }
 
 

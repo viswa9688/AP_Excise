@@ -1,3 +1,4 @@
+import type { Station } from "@/lib/documents";
 import type { District } from "@/lib/types";
 
 export type CaseStatus = "open" | "under_investigation" | "chargesheet_filed" | "closed";
@@ -22,6 +23,10 @@ export type CasePerson = {
   age: string | null;
   address: string | null;
   phone: string | null;
+  gender?: string | null;
+  caste?: string | null;
+  occupation?: string | null;
+  arrest_status?: string | null;
   aliases: string[];
   person_id: string | null;
   queue_waiting: boolean;
@@ -69,6 +74,13 @@ export type CaseOverview = {
     title: string | null;
     status: CaseStatus;
     district: District | null;
+    station?: Station | null;
+    offence_on?: string | null;
+    nature_of_crime?: string | null;
+    detected_by?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    source?: "manual" | "register";
     created_at: string;
     updated_at: string;
     can_close: boolean;
@@ -92,6 +104,31 @@ export type CaseOverview = {
 const FIELD_KEYS: Record<string, string> = {
   "complainant.name": "complainant_name",
   "complainant.designation": "complainant_designation",
+};
+
+export type CaseFilters = {
+  stations: Station[];
+  natures: { value: string; count: number }[];
+};
+
+export type FirLine = {
+  label: string;
+  value: string | null;
+  hint: string | null;
+  needs_attention: boolean;
+};
+
+export type FirForm = {
+  format: string;
+  title: string;
+  subtitle: string;
+  fir_number: string | null;
+  items: { number: string; heading: string; lines: FirLine[] }[];
+  filled: number;
+  total: number;
+  attention: string[];
+  closing: string[];
+  signatures: string[];
 };
 
 export function caseFieldKey(path: string): string {

@@ -9,7 +9,7 @@ from app.config import assert_production_safe, get_settings
 from app.database import SessionLocal
 from app.errors import APIError, error_body
 from app.providers.registry import resolve_providers
-from app.routers import auth, cases, documents, health, people, review, statutes
+from app.routers import auth, cases, documents, health, library, people, review, statutes
 from app.startup import mark_interrupted_documents
 from app.storage.local import build_storage
 
@@ -43,11 +43,13 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Total-Count", "Content-Disposition"],
 )
 app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(documents.router)
 app.include_router(cases.router)
+app.include_router(library.router)
 app.include_router(review.router)
 app.include_router(people.router)
 app.include_router(statutes.router)

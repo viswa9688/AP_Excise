@@ -2,9 +2,13 @@
 
 import {
   ArrowLeft,
+  BadgeCheck,
   Briefcase,
+  Building2,
+  CalendarDays,
   Car,
   FileText,
+  FlaskConical,
   Gavel,
   Link2,
   MapPin,
@@ -18,6 +22,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CaseDrafts } from "@/components/case-drafts";
+import { CaseFir } from "@/components/case-fir";
 import { CaseSections } from "@/components/case-sections";
 import { CaseSummary } from "@/components/case-summary";
 import { Badge } from "@/components/ui/badge";
@@ -196,6 +201,7 @@ export function CaseScreen({ id }: { id: string }) {
     { id: "overview", label: t("cases.tabs.overview") },
     { id: "summary", label: t("cases.tabs.summary") },
     { id: "sections", label: t("cases.tabs.sections") },
+    { id: "fir", label: t("cases.tabs.fir") },
     { id: "drafts", label: t("cases.tabs.drafts") },
     { id: "documents", label: t("cases.tabs.documents") },
     { id: "timeline", label: t("cases.tabs.timeline") },
@@ -232,11 +238,53 @@ export function CaseScreen({ id }: { id: string }) {
             </Badge>
           </div>
           {current.title ? <p className="text-lg">{current.title}</p> : null}
-          <p className="flex items-center gap-1.5 text-muted-foreground">
-            <MapPin aria-hidden="true" className="size-4 shrink-0" />
-            {t("cases.district")}:{" "}
-            {current.district ? districtLabel(current.district, i18n.language) : ""}
-          </p>
+          <ul className="flex list-none flex-wrap gap-x-5 gap-y-1.5 p-0 text-muted-foreground">
+            <li className="flex items-center gap-1.5">
+              <MapPin aria-hidden="true" className="size-4 shrink-0" />
+              {t("cases.district")}:{" "}
+              {current.district ? districtLabel(current.district, i18n.language) : ""}
+            </li>
+            {current.station ? (
+              <li className="flex items-center gap-1.5">
+                <Building2 aria-hidden="true" className="size-4 shrink-0" />
+                {t("cases.station")}:{" "}
+                {i18n.language === "te" ? current.station.name_te : current.station.name_en}
+              </li>
+            ) : null}
+            {current.offence_on ? (
+              <li className="flex items-center gap-1.5">
+                <CalendarDays aria-hidden="true" className="size-4 shrink-0" />
+                {t("cases.offenceOn")}: {formatWhen(current.offence_on, i18n.language)}
+              </li>
+            ) : null}
+            {current.nature_of_crime ? (
+              <li className="flex items-center gap-1.5">
+                <FlaskConical aria-hidden="true" className="size-4 shrink-0" />
+                {current.nature_of_crime}
+              </li>
+            ) : null}
+            {current.detected_by ? (
+              <li className="flex items-center gap-1.5">
+                <BadgeCheck aria-hidden="true" className="size-4 shrink-0" />
+                {t("cases.fields.detected_by")}: {current.detected_by}
+              </li>
+            ) : null}
+            {current.latitude != null && current.longitude != null ? (
+              <li>
+                <a
+                  className="underline"
+                  href={`https://www.openstreetmap.org/?mlat=${current.latitude}&mlon=${current.longitude}#map=15/${current.latitude}/${current.longitude}`}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                >
+                  {t("cases.openMap")}
+                </a>
+              </li>
+            ) : null}
+          </ul>
+          {current.source === "register" ? (
+            <p className="text-sm text-muted-foreground">{t("cases.fromRegister")}</p>
+          ) : null}
         </div>
         <dl className="grid shrink-0 grid-cols-2 gap-3 text-center">
           <div className="surface-inset px-4 py-2.5">
@@ -396,6 +444,13 @@ export function CaseScreen({ id }: { id: string }) {
                     {t("cases.fields.phone")}: {person.phone}
                   </p>
                 ) : null}
+                {(["gender", "caste", "occupation", "arrest_status"] as const).map((leaf) =>
+                  person[leaf] ? (
+                    <p key={leaf}>
+                      {t(`cases.fields.${leaf}`)}: {person[leaf]}
+                    </p>
+                  ) : null,
+                )}
                 {person.aliases.length > 0 ? (
                   <p>
                     {t("cases.fields.aliases")}: {person.aliases.join(", ")}
@@ -467,6 +522,9 @@ export function CaseScreen({ id }: { id: string }) {
       </TabPanel>
       <TabPanel id="sections" selected={tab}>
         <CaseSections caseId={id} onShowFact={showFact} />
+      </TabPanel>
+      <TabPanel id="fir" selected={tab}>
+        <CaseFir caseId={id} />
       </TabPanel>
       <TabPanel id="drafts" selected={tab}>
         <CaseDrafts caseId={id} onShowFact={showFact} />

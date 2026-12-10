@@ -436,3 +436,28 @@ def test_provider_status_requires_login(client, db):
     assert body["ocr"] == "mock"
     assert body["llm"] == "mock"
     assert "sarvam_api" not in json.dumps(body)
+
+
+def test_document_file_opens_inline_for_its_district_only(client, db):
+    home = _district(db)
+    other = _district(db)
+    officer = _user(db, role="officer", district=home)
+    outsider = _user(db, role="officer", district=other)
+    db.commit()
+    token = _token(client, officer)
+    created = _upload(client, token, home.id).json()
+    headers = {"Authorization": f"Bearer {token}"}
+
+    opened = client.get(f"/documents/{created['id']}/file", headers=headers)
+    assert opened.status_code == 200
+    assert opened.content == PDF
+    assert opened.headers["content-type"] == "application/pdf"
+    assert opened.headers["content-disposition"].startswith("inline")
+    assert opened.headers["x-content-type-options"] == "nosniff"
+
+    other_token = _token(client, outsider)
+    blocked = client.get(
+        f"/documents/{created['id']}/file", headers={"Authorization": f"Bearer {other_token}"}
+    )
+    assert blocked.status_code == 404
+    assert client.get(f"/documents/{created['id']}/file").status_code == 401

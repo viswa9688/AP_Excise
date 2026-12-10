@@ -25,7 +25,8 @@
     "settings": "Settings",
     "statutes": "Statute texts",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "assistant": "Law assistant"
   },
   "auth": {
     "title": "Sign in",
@@ -111,7 +112,8 @@
       "sections": "Suggested sections",
       "drafts": "Drafts",
       "documents": "Documents",
-      "timeline": "Timeline"
+      "timeline": "Timeline",
+      "fir": "FIR"
     },
     "summary": {
       "title": "Summary",
@@ -351,7 +353,18 @@
       "address": "Address",
       "phone": "Phone",
       "aliases": "Aliases",
-      "seizure_at": "Seizure date"
+      "seizure_at": "Seizure date",
+      "nature_of_crime": "Kind of crime",
+      "detected_by": "Detected by",
+      "gd_entry": "GD entry reference",
+      "information_type": "Type of information",
+      "distance_from_station": "Direction and distance from station",
+      "property_value": "Total value of property",
+      "action_taken": "Action taken",
+      "gender": "Gender",
+      "caste": "Caste",
+      "occupation": "Occupation",
+      "arrest_status": "Arrest status"
     },
     "events": {
       "offence_at": "Offence",
@@ -361,6 +374,27 @@
       "review_completed": "Review completed",
       "status_changed": "Status changed",
       "person_linked": "Person linked"
+    },
+    "station": "Station",
+    "allStations": "All stations",
+    "nature": "Kind of crime",
+    "anyNature": "Any kind",
+    "showingOf": "Showing {{shown}} of {{count}} cases",
+    "showMore": "Show more ({{count}} left)",
+    "offenceOn": "Offence date",
+    "openMap": "Open the place on a map",
+    "fromRegister": "Loaded from the station crime register (fictional test data).",
+    "fir": {
+      "title": "First Information Report",
+      "description": "u-FIR format under Section 173 BNSS, 2023, filled from the reviewed records of this case.",
+      "downloadPdf": "Download PDF",
+      "downloadWord": "Download Word",
+      "progress": "{{filled}} of {{total}} entries filled",
+      "blank_one": "{{count}} entry to fill by hand",
+      "blank_other": "{{count}} entries to fill by hand",
+      "complete": "Every entry has a value",
+      "notice": "Only reviewed facts are filled in. Blank entries are left for the officer. Check every entry before signing.",
+      "notRecorded": "Not recorded. Fill in by hand."
     }
   },
   "pages": {
@@ -482,7 +516,18 @@
       "act": "Act",
       "section": "Section",
       "complainant": "Complainant",
-      "designation": "Designation"
+      "designation": "Designation",
+      "nature_of_crime": "Kind of crime",
+      "detected_by": "Detected by",
+      "gd_entry": "GD entry reference",
+      "information_type": "Type of information",
+      "distance_from_station": "Direction and distance from station",
+      "property_value": "Total value of property",
+      "action_taken": "Action taken",
+      "gender": "Gender",
+      "caste": "Caste",
+      "occupation": "Occupation",
+      "arrest_status": "Arrest status"
     },
     "retry": "Retry",
     "retrying": "Retrying",
@@ -525,7 +570,8 @@
       "unknownSuggestion": "That suggestion is not in this set.",
       "outOfDate": "Those suggestions are out of date. Suggest them again.",
       "invalidDecision": "That decision is not one of the choices.",
-      "unknownClaim": "That sentence is not in this summary."
+      "unknownClaim": "That sentence is not in this summary.",
+      "file_missing": "The stored file for this document was not found."
     },
     "validation": {
       "vehicle": "Vehicle registration was not recognised.",
@@ -553,7 +599,8 @@
       "ocrUnsupported": "This file type is not accepted by the reading service.",
       "ocrTooManyPages": "This document has too many pages for one reading request.",
       "ocrTooLarge": "This file is too large for the reading service."
-    }
+    },
+    "openFile": "Open document"
   },
   "review": {
     "title": "Check the fields",
@@ -724,6 +771,75 @@
       "appears_in": "This person is recorded in this case.",
       "possible_same_person": "Possibly the same person. This link is not confirmed.",
       "person": "This is the person at the centre of the network."
+    }
+  },
+  "assistant": {
+    "title": "Law assistant",
+    "description": "Ask about the Excise, Prohibition and NDPS Acts and the shop and bar G.O.s, or type a name and village to find an accused person's cases and links.",
+    "newChat": "New chat",
+    "loadFailed": "The law library could not be loaded. Try again.",
+    "loading": "Loading the law library…",
+    "emptyTitle": "Ask a question about the law",
+    "emptyBody": "Searching {{documents}} documents, {{passages}} sections and rules.",
+    "searching": "Searching the Acts and G.O.s…",
+    "inputLabel": "Your question",
+    "placeholder": "For example: What is the punishment under section 8-B?",
+    "send": "Ask",
+    "libraryTitle": "Documents in the library",
+    "modeModel": "Answers are explained in simple words by the AI model, using only these documents. Open the sources to check the law itself.",
+    "modePassages": "Practice mode: answers quote the best-matching lines from the sections found. Turn on the Sarvam model for written answers and Telugu questions.",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "notFound": "I could not find this in the loaded Acts and G.O.s. Try other words or name the Act or section.",
+    "page": "Page {{page}}",
+    "showText": "Show the text",
+    "openPage": "Open page {{page}}",
+    "notices": {
+      "telugu_needs_model": "Telugu questions need the Sarvam model. In practice mode, ask in English.",
+      "model_failed": "The AI model did not respond, so the matching lines are quoted instead.",
+      "model_uncited": "The AI answer had no citations, so the matching lines are quoted instead."
+    },
+    "errors": {
+      "validation": "Ask a question of 3 to 500 characters.",
+      "library_empty": "The law library is not loaded yet. Run python -m app.library.load.",
+      "request_failed": "The question could not be answered. Try again."
+    },
+    "suggestions": {
+      "s1": "What is the punishment for transporting illicitly distilled liquor?",
+      "s2": "What are the business hours for a liquor shop?",
+      "s3": "Who can grant bail under the Prohibition Act?",
+      "s4": "What are the dry days for bars?",
+      "s5": "Can a vehicle carrying liquor be confiscated?",
+      "s6": "What is a boot legging offence?",
+      "s7": "Test Accused-7 from Gokavaram",
+      "s8": "Find accused in Gadarada village"
+    },
+    "quotedNote": "Practice mode: these lines are quoted from the law, not explained. Turn on the model for simple answers.",
+    "showSources_one": "Show source",
+    "showSources_other": "Show {{count}} sources",
+    "hideSources_one": "Hide source",
+    "hideSources_other": "Hide sources",
+    "basedOn": "Based on {{list}}",
+    "people": {
+      "found_one": "Found {{count}} person matching “{{query}}”.",
+      "found_other": "Found {{count}} people matching “{{query}}”.",
+      "none": "No accused person matching “{{query}}” in the districts you can see.",
+      "more": "Showing the closest {{shown}} of {{total}}. Add the village or full name to narrow it down.",
+      "privacy": "From the case records you have access to. This search does not go to any AI service.",
+      "father": "Father: {{name}}",
+      "age": "Age {{age}}",
+      "cases_one": "{{count}} case",
+      "cases_other": "{{count}} cases",
+      "hidden_one": "{{count}} more case in another district is not shown to you.",
+      "hidden_other": "{{count}} more cases in other districts are not shown to you.",
+      "crime": "Crime {{number}}",
+      "document": "Open record",
+      "allCases": "Show all {{count}} cases",
+      "fewer": "Show fewer",
+      "coAccused": "Accused together with",
+      "unnamed": "Unnamed person",
+      "profile": "Person profile",
+      "network": "Links network"
     }
   }
 }

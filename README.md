@@ -48,8 +48,30 @@ uvicorn app.main:app --reload --port 8000
 Demo accounts (dev seed only), password `Demo@12345`:
 
 - `officer@example.com` — officer, Visakhapatnam
-- `supervisor@example.com` — supervisor, Visakhapatnam and Guntur
+- `officer.eg@example.com` — officer, East Godavari
+- `officer.eluru@example.com` — officer, Eluru
+- `supervisor@example.com` — supervisor, all four districts
 - `admin@example.com` — admin, all districts
+
+## Crime register (test data)
+
+`sample_data/register/TESTDATA.xlsx` is the department's fictional demo register: 5,098 cases from 15 Prohibition & Excise stations in East Godavari and Eluru, 2025 to 2026. Load it after the seed:
+
+```bash
+python -m app.register.load            # add --limit 500 for a quicker load
+```
+
+Each row becomes a case with its station, nature of crime, detecting officer, and map position, plus a reviewed register document whose text is the row written out. Accused with the same name and village become one person, so repeat offenders show on the People and Network pages. The loader does not run the matching queue: comparing every accused with every other one would take hours. A second run does nothing.
+
+## Law assistant
+
+`sample_data/library/` holds the AP Excise Act 1968, AP Prohibition Act 1995, NDPS Act 1985 and G.O.s Ms 210/2024, 276/2025, 387/2026, 388/2026 and 580/2026, with `library.json` as the catalog. Load them once (a rerun replaces the passages):
+
+```bash
+python -m app.library.load
+```
+
+Each PDF is split at its sections, rules or paragraphs, skipping the contents list and amendment footnotes. Search is one PostgreSQL query: the full-text GIN index finds candidates, BM25 ranks them (heading words count three times), and a named section ("section 8-B", "rule 29") or document ("G.O. 276", "NDPS") lifts the score. It takes 5 to 100 ms and calls no model. With `LLM_PROVIDER=sarvam` the model writes the answer from the top five sections only, and any citation that points nowhere is removed. Telugu questions are turned into English search words first. In mock mode the answer quotes the best-matching sentences. Every answer lists its sources with a link to the PDF page. The NDPS PDF is a poor scan, so some of its passages are cited by page instead of section.
 
 ## Documents
 

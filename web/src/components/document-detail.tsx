@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ClipboardCheck, FileText, MapPin, RotateCcw } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, ExternalLink, FileText, MapPin, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { DocumentCase } from "@/components/document-case";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ApiError, getDocument, retryDocument } from "@/lib/api";
+import { ApiError, getDocument, getDocumentFile, retryDocument } from "@/lib/api";
 import { readToken } from "@/lib/auth-storage";
 import {
   confidenceWord,
@@ -31,6 +31,7 @@ export function DocumentDetailView({ id }: { id: string }) {
   const [document, setDocument] = useState<DocumentDetail | null>(null);
   const [error, setError] = useState("");
   const [retrying, setRetrying] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -67,6 +68,32 @@ export function DocumentDetailView({ id }: { id: string }) {
       window.clearTimeout(timer);
     };
   }, [id, reload, t]);
+
+  async function openFile() {
+    const token = readToken();
+    if (!token || !document) {
+      return;
+    }
+    // Open the tab inside the click so the browser does not block it as a pop-up.
+    const tab = window.open("", "_blank");
+    setOpening(true);
+    setError("");
+    try {
+      const blob = await getDocumentFile(token, document.id);
+      const url = URL.createObjectURL(blob);
+      if (tab) {
+        tab.location.href = url;
+      } else {
+        window.location.assign(url);
+      }
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (caught: unknown) {
+      tab?.close();
+      setError(documentError(caught instanceof ApiError ? caught.code : "request_failed", t));
+    } finally {
+      setOpening(false);
+    }
+  }
 
   async function onRetry() {
     const token = readToken();
@@ -117,14 +144,22 @@ export function DocumentDetailView({ id }: { id: string }) {
             </p>
           ) : null}
         </div>
-        {document && document.processing_status === "done" ? (
-          <Link
-            href={`/upload/${document.id}/review`}
-            className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-[0_1px_2px_rgb(15_23_42/0.12)] transition-colors hover:bg-[color-mix(in_srgb,var(--primary),black_14%)] sm:self-center"
-          >
-            <ClipboardCheck aria-hidden="true" className="size-4" />
-            {t("documents.review")}
-          </Link>
+        {document ? (
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+            <Button variant="secondary" onClick={() => void openFile()} disabled={opening}>
+              <ExternalLink aria-hidden="true" className="size-4" />
+              {t("documents.openFile")}
+            </Button>
+            {document.processing_status === "done" ? (
+              <Link
+                href={`/upload/${document.id}/review`}
+                className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-[0_1px_2px_rgb(15_23_42/0.12)] transition-colors hover:bg-[color-mix(in_srgb,var(--primary),black_14%)] sm:self-center"
+              >
+                <ClipboardCheck aria-hidden="true" className="size-4" />
+                {t("documents.review")}
+              </Link>
+            ) : null}
+          </div>
         ) : null}
       </header>
       {!document && !error ? (

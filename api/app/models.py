@@ -5,15 +5,17 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Computed,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     Text,
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -25,6 +27,18 @@ class District(Base):
     __tablename__ = "districts"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    code: Mapped[str] = mapped_column(Text, unique=True)
+    name_en: Mapped[str] = mapped_column(Text)
+    name_te: Mapped[str] = mapped_column(Text)
+
+
+class Station(Base):
+    __tablename__ = "stations"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    district_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("districts.id", ondelete="RESTRICT")
+    )
     code: Mapped[str] = mapped_column(Text, unique=True)
     name_en: Mapped[str] = mapped_column(Text)
     name_te: Mapped[str] = mapped_column(Text)
@@ -86,6 +100,7 @@ class Case(Base):
             "status IN ('open', 'under_investigation', 'chargesheet_filed', 'closed')",
             name="ck_cases_status",
         ),
+        CheckConstraint("source IN ('manual', 'register')", name="ck_cases_source"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -95,6 +110,15 @@ class Case(Base):
     fir_number: Mapped[str] = mapped_column(Text)
     title: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(Text, default="open")
+    station_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stations.id", ondelete="RESTRICT"), nullable=True
+    )
+    offence_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    nature_of_crime: Mapped[str | None] = mapped_column(Text, nullable=True)
+    detected_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    source: Mapped[str] = mapped_column(Text, default="manual", server_default="manual")
     created_by: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT")
     )
@@ -487,3 +511,49 @@ class AuditLog(Base):
         UUID(as_uuid=True), ForeignKey("districts.id", ondelete="RESTRICT"), nullable=True
     )
     detail: Mapped[dict] = mapped_column(JSONB, default=dict)
+
+
+class LibraryDocument(Base):
+    """An Act or Government Order in the law library."""
+
+    __tablename__ = "library_documents"
+    __table_args__ = (CheckConstraint("kind IN ('act', 'go')", name="ck_library_documents_kind"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    slug: Mapped[str] = mapped_column(Text, unique=True)
+    kind: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    short_name: Mapped[str] = mapped_column(Text)
+    reference: Mapped[str] = mapped_column(Text)
+    dated: Mapped[date | None] = mapped_column(Date, nullable=True)
+    file: Mapped[str] = mapped_column(Text)
+    pages: Mapped[int] = mapped_column(Integer)
+    keywords: Mapped[list] = mapped_column(JSONB, default=list)
+    loaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class LibraryPassage(Base):
+    """A section-sized piece of a library document, indexed for search."""
+
+    __tablename__ = "library_passages"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("library_documents.id", ondelete="CASCADE")
+    )
+    ordinal: Mapped[int] = mapped_column(Integer)
+    section: Mapped[str] = mapped_column(Text, default="")
+    section_key: Mapped[str] = mapped_column(Text, default="")
+    label: Mapped[str] = mapped_column(Text)
+    heading: Mapped[str] = mapped_column(Text, default="")
+    page: Mapped[int] = mapped_column(Integer)
+    body: Mapped[str] = mapped_column(Text)
+    tsv: Mapped[str | None] = mapped_column(
+        TSVECTOR,
+        Computed(
+            "setweight(to_tsvector('english', coalesce(label, '') || ' ' || "
+            "coalesce(heading, '')), 'A') || "
+            "setweight(to_tsvector('english', coalesce(body, '')), 'B')",
+            persisted=True,
+        ),
+    )

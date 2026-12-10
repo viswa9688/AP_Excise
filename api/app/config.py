@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     storage_local_path: str = "data/uploads"
     ocr_provider: str = ""
     llm_provider: str = ""
+    # The law assistant only sends public Acts and the question. Empty means follow llm_provider.
+    library_llm_provider: str = ""
     embedding_provider: str = "sarvam"
     speech_provider: str = "sarvam"
     sarvam_api_key: str = ""

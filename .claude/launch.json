@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "/Users/vasishta/Projects/AP_Excise_hackathon/api/.venv/bin/uvicorn",
+      "runtimeArgs": ["app.main:app", "--reload", "--port", "8000", "--app-dir", "/Users/vasishta/Projects/AP_Excise_hackathon/api"],
+      "port": 8000
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "/Users/vasishta/Projects/AP_Excise_hackathon/web", "run", "dev"],
+      "port": 3000
+    }
+  ]
+}

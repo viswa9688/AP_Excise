@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.auth.permissions import get_current_user
 from app.cases.service import (
     attach_document,
+    case_filters,
     create_case,
     detach_document,
     list_cases,
@@ -26,6 +27,7 @@ from app.drafts.service import (
     reopen_draft,
 )
 from app.errors import APIError
+from app.fir.service import download_fir, get_fir
 from app.models import User
 from app.schemas import (
     CaseAttach,
@@ -65,13 +67,38 @@ def get_home(
 
 @router.get("/cases", response_model=list[CaseOut])
 def get_cases(
+    response: Response,
     district_id: uuid.UUID | None = None,
+    station_id: uuid.UUID | None = None,
     status: str | None = None,
+    nature: str | None = None,
     q: str | None = None,
+    limit: int | None = Query(default=None, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[dict]:
-    return list_cases(db, user, district_id=district_id, status=status, query=q)
+    rows, total = list_cases(
+        db,
+        user,
+        district_id=district_id,
+        station_id=station_id,
+        status=status,
+        nature=nature,
+        query=q,
+        limit=limit,
+        offset=offset,
+    )
+    response.headers["X-Total-Count"] = str(total)
+    return rows
+
+
+@router.get("/cases/filters")
+def get_case_filters(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return case_filters(db, user)
 
 
 @router.post("/cases", status_code=201)
@@ -216,9 +243,7 @@ def post_case_section_decision(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    return decide_section(
-        db, user, case_id, set_id, suggestion_id, body.decision, body.reason
-    )
+    return decide_section(db, user, case_id, set_id, suggestion_id, body.decision, body.reason)
 
 
 @router.post("/cases/{case_id}/summary/{summary_id}/flags")
@@ -328,6 +353,30 @@ def get_draft_export(
     )
 
 
+@router.get("/cases/{case_id}/fir")
+def get_case_fir(
+    case_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return get_fir(db, user, case_id)
+
+
+@router.get("/cases/{case_id}/fir/export")
+def get_case_fir_export(
+    case_id: uuid.UUID,
+    file_format: str = "pdf",
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    payload, media, filename = download_fir(db, user, case_id, file_format)
+    return Response(
+        content=payload,
+        media_type=media,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
 @router.delete("/documents/{document_id}/case")
 def delete_document_case(
     document_id: uuid.UUID,
@@ -335,6 +384,4 @@ def delete_document_case(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    return detach_document(
-        db, user, case_id=None, document_id=document_id, confirm=confirm
-    )
+    return detach_document(db, user, case_id=None, document_id=document_id, confirm=confirm)

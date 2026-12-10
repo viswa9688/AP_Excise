@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field
@@ -44,6 +44,13 @@ class PreferencesUpdate(BaseModel):
     high_contrast: bool
 
 
+class StationOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    name_en: str
+    name_te: str
+
+
 class CaseOut(BaseModel):
     id: uuid.UUID
     district_id: uuid.UUID
@@ -51,6 +58,9 @@ class CaseOut(BaseModel):
     title: str | None
     status: str = "open"
     district: DistrictOut | None = None
+    station: StationOut | None = None
+    offence_on: date | None = None
+    nature_of_crime: str | None = None
     document_count: int = 0
     reviewed_count: int = 0
     last_activity: datetime | None = None

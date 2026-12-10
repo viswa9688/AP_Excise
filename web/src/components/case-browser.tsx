@@ -2,9 +2,11 @@
 
 import {
   Briefcase,
+  Building2,
   CalendarClock,
   ChevronRight,
   FileText,
+  FlaskConical,
   MapPin,
   Plus,
   Search,
@@ -18,12 +20,22 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { ApiError, createCase, listDistricts, searchCases } from "@/lib/api";
+import {
+  ApiError,
+  createCase,
+  getCaseFilters,
+  listDistricts,
+  searchCases,
+  type CaseSearch,
+} from "@/lib/api";
 import { readToken } from "@/lib/auth-storage";
+import type { CaseFilters } from "@/lib/cases";
 import { districtLabel, documentError, formatWhen, type CaseSummary } from "@/lib/documents";
 import type { District } from "@/lib/types";
 
 const STATUSES = ["open", "under_investigation", "chargesheet_filed", "closed"] as const;
+
+const PAGE = 60;
 
 const STATUS_TONE = {
   open: "info",
@@ -38,8 +50,13 @@ export function CaseBrowser() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
   const [districts, setDistricts] = useState<District[]>([]);
+  const [filters, setFilters] = useState<CaseFilters>({ stations: [], natures: [] });
   const [cases, setCases] = useState<CaseSummary[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [districtId, setDistrictId] = useState("");
+  const [stationId, setStationId] = useState("");
+  const [nature, setNature] = useState("");
   const [status, setStatus] = useState(presetStatus);
   const [query, setQuery] = useState("");
   const [firNumber, setFirNumber] = useState("");
@@ -56,14 +73,17 @@ export function CaseBrowser() {
     let cancelled = false;
     Promise.all([
       listDistricts(token),
-      searchCases(token, presetStatus ? { status: presetStatus } : undefined),
+      searchCases(token, { status: presetStatus || undefined, limit: PAGE }),
+      getCaseFilters(token),
     ])
-      .then(([districtRows, caseRows]) => {
+      .then(([districtRows, page, filterRows]) => {
         if (cancelled) {
           return;
         }
         setDistricts(districtRows);
-        setCases(caseRows);
+        setCases(page.rows);
+        setTotal(page.total);
+        setFilters(filterRows);
         if (districtRows[0]) {
           setCreateDistrict(districtRows[0].id);
         }
@@ -76,30 +96,64 @@ export function CaseBrowser() {
     return () => {
       cancelled = true;
     };
+    // presetStatus seeds the first load only; later searches use the form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t]);
 
-  async function load(next: { districtId: string; status: string; query: string }) {
+  function currentSearch(): CaseSearch {
+    return {
+      districtId: districtId || undefined,
+      stationId: stationId || undefined,
+      nature: nature || undefined,
+      status: status || undefined,
+      q: query.trim() || undefined,
+      limit: PAGE,
+    };
+  }
+
+  async function load() {
     const token = readToken();
     if (!token) {
       return;
     }
     setError("");
-    setCases(
-      await searchCases(token, {
-        districtId: next.districtId || undefined,
-        status: next.status || undefined,
-        q: next.query.trim() || undefined,
-      }),
-    );
+    const page = await searchCases(token, currentSearch());
+    setCases(page.rows);
+    setTotal(page.total);
   }
 
   async function onSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     try {
-      await load({ districtId, status, query });
+      await load();
     } catch (caught: unknown) {
       setError(documentError(caught instanceof ApiError ? caught.code : "request_failed", t));
     }
+  }
+
+  async function onMore() {
+    const token = readToken();
+    if (!token || !cases) {
+      return;
+    }
+    setLoadingMore(true);
+    try {
+      const page = await searchCases(token, { ...currentSearch(), offset: cases.length });
+      setCases([...cases, ...page.rows]);
+      setTotal(page.total);
+    } catch (caught: unknown) {
+      setError(documentError(caught instanceof ApiError ? caught.code : "request_failed", t));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  const stations = districtId
+    ? filters.stations.filter((station) => station.code.startsWith(`${districtCode(districtId)}-`))
+    : filters.stations;
+
+  function districtCode(id: string): string {
+    return districts.find((district) => district.id === id)?.code ?? "";
   }
 
   async function onCreate(event: React.FormEvent<HTMLFormElement>) {
@@ -121,7 +175,7 @@ export function CaseBrowser() {
       setNotice(t("cases.saved"));
       dialogRef.current?.close();
       openerRef.current?.focus();
-      await load({ districtId, status, query });
+      await load();
     } catch (caught: unknown) {
       setError(documentError(caught instanceof ApiError ? caught.code : "request_failed", t));
     }
@@ -223,7 +277,7 @@ export function CaseBrowser() {
         </p>
       ) : null}
       <form
-        className="surface grid gap-4 p-5 md:grid-cols-[1fr_1fr_1.4fr_auto] md:items-end"
+        className="surface grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3 lg:items-end"
         onSubmit={onSearch}
       >
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
@@ -231,12 +285,45 @@ export function CaseBrowser() {
           <select
             className="field"
             value={districtId}
-            onChange={(event) => setDistrictId(event.target.value)}
+            onChange={(event) => {
+              setDistrictId(event.target.value);
+              setStationId("");
+            }}
           >
             <option value="">{t("cases.allDistricts")}</option>
             {districts.map((district) => (
               <option key={district.id} value={district.id}>
                 {districtLabel(district, i18n.language)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          {t("cases.station")}
+          <select
+            className="field"
+            value={stationId}
+            onChange={(event) => setStationId(event.target.value)}
+          >
+            <option value="">{t("cases.allStations")}</option>
+            {stations.map((station) => (
+              <option key={station.id} value={station.id}>
+                {i18n.language === "te" ? station.name_te : station.name_en}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          {t("cases.nature")}
+          <select
+            className="field"
+            value={nature}
+            onChange={(event) => setNature(event.target.value)}
+          >
+            <option value="">{t("cases.anyNature")}</option>
+            {filters.natures.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.value} ({item.count})
               </option>
             ))}
           </select>
@@ -270,11 +357,17 @@ export function CaseBrowser() {
         </Button>
       </form>
       <p aria-live="polite" className="text-sm font-medium text-muted-foreground">
-        {cases ? t("cases.resultCount", { count: rows.length }) : t("cases.loading")}
+        {cases
+          ? rows.length < total
+            ? t("cases.showingOf", { shown: rows.length, count: total })
+            : t("cases.resultCount", { count: total })
+          : t("cases.loading")}
       </p>
       {cases && rows.length === 0 ? (
         <EmptyState>
-          {query.trim() || status || districtId ? t("cases.empty") : t("cases.none")}
+          {query.trim() || status || districtId || stationId || nature
+            ? t("cases.empty")
+            : t("cases.none")}
         </EmptyState>
       ) : null}
       <ul className="grid list-none gap-4 p-0 md:grid-cols-2">
@@ -300,11 +393,24 @@ export function CaseBrowser() {
                   </Badge>
                 </span>
                 <span className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+                  {item.nature_of_crime ? (
+                    <span className="flex items-center gap-2">
+                      <FlaskConical aria-hidden="true" className="size-4 shrink-0" />
+                      <span className="font-medium text-foreground">{item.nature_of_crime}</span>
+                    </span>
+                  ) : null}
                   <span className="flex items-center gap-2">
                     <MapPin aria-hidden="true" className="size-4 shrink-0" />
                     {t("cases.district")}:{" "}
                     {item.district ? districtLabel(item.district, i18n.language) : ""}
                   </span>
+                  {item.station ? (
+                    <span className="flex items-center gap-2">
+                      <Building2 aria-hidden="true" className="size-4 shrink-0" />
+                      {t("cases.station")}:{" "}
+                      {i18n.language === "te" ? item.station.name_te : item.station.name_en}
+                    </span>
+                  ) : null}
                   <span className="flex items-center gap-2">
                     <FileText aria-hidden="true" className="size-4 shrink-0" />
                     {t("cases.documents")}: {item.document_count ?? 0}. {t("cases.reviewedCount")}:{" "}
@@ -314,8 +420,12 @@ export function CaseBrowser() {
                 <span className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3 text-sm text-muted-foreground">
                   <span className="flex items-center gap-2">
                     <CalendarClock aria-hidden="true" className="size-4 shrink-0" />
-                    {t("cases.lastActivity")}:{" "}
-                    {formatWhen(item.last_activity ?? null, i18n.language) || t("documents.notYet")}
+                    {item.offence_on
+                      ? `${t("cases.offenceOn")}: ${formatWhen(item.offence_on, i18n.language)}`
+                      : `${t("cases.lastActivity")}: ${
+                          formatWhen(item.last_activity ?? null, i18n.language) ||
+                          t("documents.notYet")
+                        }`}
                   </span>
                   <ChevronRight
                     aria-hidden="true"
@@ -327,6 +437,17 @@ export function CaseBrowser() {
           );
         })}
       </ul>
+      {cases && rows.length < total ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 min-h-11 self-center px-6"
+          disabled={loadingMore}
+          onClick={onMore}
+        >
+          {loadingMore ? t("cases.loading") : t("cases.showMore", { count: total - rows.length })}
+        </Button>
+      ) : null}
     </section>
   );
 }
