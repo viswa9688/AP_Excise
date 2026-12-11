@@ -649,7 +649,7 @@ export function CaseScreen({ id }: { id: string }) {
           <ol className="flex list-none flex-col border-s-2 border-border p-0 ps-6">
             {overview.timeline.map((event, index) => (
               <li
-                key={`${event.kind}-${event.document_id ?? event.audit_id ?? index}`}
+                key={`${event.kind}-${event.audit_id ?? event.document_id ?? "case"}-${index}`}
                 id={`timeline:${index}`}
                 className={`relative pb-5 last:pb-0 ${factClass(highlighted, `timeline:${index}`)}`}
               >

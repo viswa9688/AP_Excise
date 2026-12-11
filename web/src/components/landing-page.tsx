@@ -7,12 +7,17 @@ import {
   BookOpenText,
   Check,
   ClipboardCheck,
+  ClipboardList,
+  Flame,
   FileText,
   FileUp,
   Fingerprint,
+  Gauge,
   History,
   Languages,
   LayoutDashboard,
+  Link2,
+  ListChecks,
   Lock,
   MapPin,
   MessageSquareText,
@@ -22,6 +27,7 @@ import {
   Scale,
   ShieldCheck,
   Siren,
+  Sparkles,
   Undo2,
   UserCheck,
   UserCog,
@@ -55,6 +61,15 @@ const FEATURES: Array<{ key: string; icon: LucideIcon; soon?: boolean }> = [
   { key: "map", icon: MapPin },
 ];
 
+const ASSISTANT: Array<{ key: string; icon: LucideIcon }> = [
+  { key: "brief", icon: ClipboardList },
+  { key: "dossier", icon: UserCheck },
+  { key: "followup", icon: MessageSquareText },
+  { key: "data", icon: Gauge },
+  { key: "law", icon: Scale },
+  { key: "telugu", icon: Languages },
+];
+
 const TRUST: Array<{ key: string; icon: LucideIcon }> = [
   { key: "confirm", icon: UserCheck },
   { key: "district", icon: Lock },
@@ -72,7 +87,7 @@ const ROLES: Array<{ key: string; icon: LucideIcon }> = [
 const NUMBERS: Array<{ key: string; value: string }> = [
   { key: "cases", value: "5,000+" },
   { key: "people", value: "5,000+" },
-  { key: "repeat", value: "430+" },
+  { key: "repeat", value: "460+" },
   { key: "networks", value: "150+" },
 ];
 
@@ -98,7 +113,7 @@ export function LandingPage({ signIn }: { signIn: ReactNode }) {
             </span>
           </a>
           <ul className="hidden list-none items-center gap-1 p-0 md:flex">
-            {(["story", "features", "trust"] as const).map((key) => (
+            {(["story", "assistant", "features", "trust"] as const).map((key) => (
               <li key={key}>
                 <a
                   href={`#${key}`}
@@ -125,6 +140,7 @@ export function LandingPage({ signIn }: { signIn: ReactNode }) {
         <Hero />
         <Problem />
         <Story />
+        <Assistant />
         <Features />
         <Numbers />
         <Trust />
@@ -363,6 +379,114 @@ function Story() {
         </ol>
       </div>
     </section>
+  );
+}
+
+function Assistant() {
+  const { t } = useTranslation();
+  return (
+    <section
+      id="assistant"
+      aria-labelledby="assistant-title"
+      className="relative scroll-mt-20 overflow-hidden bg-sidebar text-sidebar-foreground"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -end-40 -top-40 size-[34rem] rounded-full bg-[radial-gradient(circle,rgb(245_158_11/0.16),transparent_70%)] in-data-[contrast=high]:hidden"
+      />
+      <div className="relative mx-auto grid w-full max-w-6xl items-start gap-12 px-6 py-20 lg:grid-cols-[1.1fr_1fr]">
+        <div className="flex flex-col gap-8">
+          <div className="flex max-w-2xl flex-col gap-3">
+            <p className="text-sm font-semibold tracking-wide text-sidebar-primary uppercase">
+              {t("landing.assistant.eyebrow")}
+            </p>
+            <h2
+              id="assistant-title"
+              className="text-3xl leading-tight font-bold tracking-tight text-sidebar-accent-foreground"
+            >
+              {t("landing.assistant.title")}
+            </h2>
+            <p className="text-lg text-sidebar-muted">{t("landing.assistant.body")}</p>
+          </div>
+          <ul className="grid list-none gap-5 p-0 sm:grid-cols-2">
+            {ASSISTANT.map(({ key, icon: Icon }) => (
+              <li key={key} className="flex gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary/15 text-sidebar-primary">
+                  <Icon aria-hidden="true" className="size-5" />
+                </span>
+                <div className="flex flex-col gap-1">
+                  <h3 className="font-bold text-sidebar-accent-foreground">
+                    {t(`landing.assistant.${key}.title`)}
+                  </h3>
+                  <p className="text-sm text-sidebar-muted">{t(`landing.assistant.${key}.body`)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="flex items-start gap-3 rounded-xl border border-sidebar-border bg-sidebar-accent/60 p-4 text-sm text-sidebar-muted">
+            <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-sidebar-primary" />
+            {t("landing.assistant.privacy")}
+          </p>
+        </div>
+        <AssistantMock />
+      </div>
+    </section>
+  );
+}
+
+/** A short example conversation. Decorative: the same facts are in the list beside it. */
+function AssistantMock() {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-sidebar-border bg-background p-4 text-foreground shadow-2xl sm:p-5">
+      <ChatBubble text={t("landing.assistant.mock.q1")} />
+      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p className="text-xs font-semibold tracking-wide text-primary uppercase">
+              {t("landing.assistant.mock.kicker")}
+            </p>
+            <p className="text-lg font-bold">{t("landing.assistant.mock.case")}</p>
+          </div>
+          <span className="rounded-full border border-danger-border bg-danger px-2.5 py-0.5 text-xs font-semibold text-danger-foreground">
+            {t("landing.assistant.mock.priority")}
+          </span>
+        </div>
+        <ul className="grid list-none gap-2 p-0 text-sm">
+          <MockFact icon={History} text={t("landing.assistant.mock.f1")} />
+          <MockFact icon={Siren} text={t("landing.assistant.mock.f2")} />
+          <MockFact icon={Link2} text={t("landing.assistant.mock.f3")} />
+          <MockFact icon={Flame} text={t("landing.assistant.mock.f4")} />
+        </ul>
+      </div>
+      <ChatBubble text={t("landing.assistant.mock.q2")} />
+      <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4 text-sm">
+        <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-primary uppercase">
+          <ListChecks aria-hidden="true" className="size-3.5" />
+          {t("landing.assistant.mock.inquiry")}
+        </p>
+        <ol className="flex list-decimal flex-col gap-1 ps-5">
+          <li>{t("landing.assistant.mock.i1")}</li>
+          <li>{t("landing.assistant.mock.i2")}</li>
+        </ol>
+      </div>
+      <ChatBubble text={t("landing.assistant.mock.q3")} />
+      <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4 text-sm">
+        <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-primary uppercase">
+          <Sparkles aria-hidden="true" className="size-3.5" />
+          {t("landing.assistant.mock.analysis")}
+        </p>
+        <p>{t("landing.assistant.mock.a3")}</p>
+      </div>
+    </div>
+  );
+}
+
+function ChatBubble({ text }: { text: string }) {
+  return (
+    <p className="max-w-[85%] self-end rounded-2xl rounded-br-sm bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
+      {text}
+    </p>
   );
 }
 

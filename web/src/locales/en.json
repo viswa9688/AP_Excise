@@ -928,7 +928,8 @@
       "features": "Features",
       "trust": "Safeguards",
       "signIn": "Sign in",
-      "label": "Landing page"
+      "label": "Landing page",
+      "assistant": "Assistant"
     },
     "hero": {
       "eyebrow": "AP Excise Department · u-FIR",
@@ -1000,6 +1001,53 @@
         "example": "u-FIR and chargesheet ready to review"
       }
     },
+    "assistant": {
+      "eyebrow": "The assistant",
+      "title": "Ask like a detective. Get answers from your own records.",
+      "body": "One chat box for the law, a case, a person or all your cases. It works things out from the case records, explains why, and suggests what to do next.",
+      "brief": {
+        "title": "Case brief in a second",
+        "body": "Type a FIR number or press Analyse on a case: the accused and their past, hidden links, the place, the seizure, what is pending and lines of inquiry."
+      },
+      "dossier": {
+        "title": "Person dossier",
+        "body": "Type a name and village: every case, partners and where they sell, shared phones and vehicles, and links to other districts or states."
+      },
+      "followup": {
+        "title": "Follow-ups that remember",
+        "body": "\"What is still pending?\" or \"where do his partners sell?\" stays on the case or person you were looking at."
+      },
+      "data": {
+        "title": "Questions about all your cases",
+        "body": "Which stations are growing, where seizures are biggest, which repeat offenders are still at large."
+      },
+      "law": {
+        "title": "The law, with sources",
+        "body": "Answers only from the loaded Acts and G.O.s, with the section to check."
+      },
+      "telugu": {
+        "title": "English and Telugu",
+        "body": "Ask in either language and read the answer in the same one."
+      },
+      "privacy": "Briefs and dossiers are worked out inside the app. When the AI model writes an answer, names, phone numbers and vehicle numbers are masked before anything is sent.",
+      "mock": {
+        "q1": "Analyse case 4563/2026",
+        "kicker": "Case brief",
+        "case": "Crime 4563/2026",
+        "priority": "High priority",
+        "f1": "3 accused, all already on record (6, 5 and 4 cases)",
+        "f2": "2 still at large",
+        "f3": "Linked to 8 other cases",
+        "f4": "23 cases within 2 km in 90 days, up from 16",
+        "q2": "What lines of inquiry?",
+        "inquiry": "Lines of inquiry",
+        "i1": "Trace the two at large through their known associates.",
+        "i2": "Check jaggery-wash cases nearby for where the liquor is made.",
+        "q3": "Which stations have the most ID liquor cases?",
+        "analysis": "Analysis · all your cases",
+        "a3": "Korukonda leads with 322, then Rajamahendravaram (South) with 287. Both had fewer cases in the last 90 days than in the 90 before."
+      }
+    },
     "features": {
       "eyebrow": "Everything in one place",
       "title": "Features that work together",
@@ -1029,8 +1077,8 @@
         "body": "Cases, trends and what needs review, for your district."
       },
       "assistant": {
-        "title": "Law assistant",
-        "body": "Answers only from the Acts and gazettes, and finds accused by name and village."
+        "title": "Detective assistant",
+        "body": "Case briefs, person dossiers, and answers about the law or all your cases."
       },
       "map": {
         "title": "Crime map",
@@ -1061,8 +1109,8 @@
         "body": "Who linked or split a person, when, and why. Any decision can be undone."
       },
       "privacy": {
-        "title": "Personal data stays here",
-        "body": "Names and phone numbers are never sent to an outside AI service."
+        "title": "Personal data protected",
+        "body": "Matching and briefs run inside the app. Names, phones and vehicle numbers are masked before the assistant asks an AI model."
       }
     },
     "roles": {
