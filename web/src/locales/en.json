@@ -405,7 +405,8 @@
     "longitude": "Longitude",
     "useMyLocation": "Use my current location",
     "locating": "Finding your location…",
-    "locationFailed": "Your location could not be found. Enter it by hand."
+    "locationFailed": "Your location could not be found. Enter it by hand.",
+    "analyse": "Analyse in assistant"
   },
   "pages": {
     "cases": {
@@ -853,7 +854,7 @@
   },
   "assistant": {
     "title": "Law assistant",
-    "description": "Ask about the Excise, Prohibition and NDPS Acts and the shop and bar G.O.s, or type a name and village to find an accused person's cases and links.",
+    "description": "Ask about the Excise, Prohibition and NDPS Acts and the G.O.s, analyse a case by its FIR number, find a person by name and village, or ask anything about your cases: hotspots, trends, repeat offenders.",
     "newChat": "New chat",
     "loadFailed": "The law library could not be loaded. Try again.",
     "loading": "Loading the law library…",
@@ -888,9 +889,9 @@
       "s3": "Who can grant bail under the Prohibition Act?",
       "s4": "What are the dry days for bars?",
       "s5": "Can a vehicle carrying liquor be confiscated?",
-      "s6": "What is a boot legging offence?",
-      "s7": "Kakara Parvathi from Thupakulagudem",
-      "s8": "Find accused in Komatigunta village"
+      "s6": "Which stations have the most ID liquor cases, and is it growing?",
+      "s7": "Who are the top repeat offenders still to be arrested?",
+      "s8": "Analyse case 4563/2026"
     },
     "quotedNote": "Practice mode: these lines are quoted from the law, not explained. Turn on the model for simple answers.",
     "showSources_one": "Show source",
@@ -1305,5 +1306,163 @@
       "associatesWanted_one": "{{count}} associate is still to be arrested.",
       "associatesWanted_other": "{{count}} associates are still to be arrested."
     }
+  },
+  "brief": {
+    "kicker": "Case brief",
+    "place": "Place: {{place}}",
+    "sections": "Sections: {{sections}}",
+    "priority": {
+      "high": "High priority",
+      "medium": "Medium priority",
+      "low": "Low priority"
+    },
+    "reasons": {
+      "habitual_accused": "habitual offender accused",
+      "repeat_accused": "repeat offender accused",
+      "accused_at_large": "accused still at large",
+      "hidden_links": "hidden phone or vehicle links",
+      "growing_hotspot": "growing hotspot",
+      "large_seizure": "unusually large seizure",
+      "interstate": "links outside the state"
+    },
+    "topics": {
+      "accused": "The accused and their past",
+      "links": "Links to other cases and people",
+      "location": "The place: what else happens there",
+      "seizure": "The seizure against the station's usual",
+      "similar": "Same method elsewhere",
+      "cross_border": "Cross-district and cross-border links",
+      "todo": "What is still to be done",
+      "inquiry": "Lines of inquiry"
+    },
+    "openCase": "Open the case",
+    "mapAccused": "Map the accused's cases",
+    "privacy": "Worked out from the case records you have access to. Nothing about this case is sent to any AI service. Links and patterns are leads to check, not proof.",
+    "km": "{{km}} km away",
+    "matches_one": "One case numbered {{number}}:",
+    "matches_other": "{{count}} cases are numbered {{number}}. Which one?",
+    "analyseCase": "Analyse case {{number}}",
+    "accused": {
+      "none": "No accused is recorded on a reviewed document of this case yet.",
+      "arrested": "Arrested",
+      "history_one": "{{count}} case on record.",
+      "history_other": "{{count}} cases on record since {{first}}.",
+      "first": "First case on record.",
+      "gap": "This case came {{days}} days after the previous one.",
+      "wantedElsewhere_one": "Still to be arrested in {{count}} other case.",
+      "wantedElsewhere_other": "Still to be arrested in {{count}} other cases.",
+      "analyse": "Full dossier on {{name}}"
+    },
+    "links": {
+      "none": "No other case shares an accused, a phone or a vehicle with this one.",
+      "phone": "{{name}} gave phone {{phone}}, which {{people}} also gave in cases {{cases}}.",
+      "vehicle": "Vehicle {{plate}} was also seized in cases {{cases}}.",
+      "cases_one": "{{count}} other case is linked:",
+      "cases_other": "{{count}} other cases are linked:",
+      "via": "via {{via}}",
+      "wider_one": "{{count}} more person is linked through the accused's other cases:",
+      "wider_other": "{{count}} more people are linked through the accused's other cases:",
+      "widerLine": "— with {{via}} in {{shared}} case(s); {{count}} case(s) in all; at {{stations}}"
+    },
+    "location": {
+      "unplaced": "No location is recorded for this case, so nearby cases cannot be found.",
+      "near_one": "{{count}} other case within {{km}} km.",
+      "near_other": "{{count}} other cases within {{km}} km.",
+      "recent": "{{recent}} in the 90 days before this case, {{previous}} in the 90 days before that.",
+      "trend": {
+        "growing": "The place is getting busier.",
+        "falling": "The place is getting quieter.",
+        "steady": "Activity there is steady."
+      },
+      "kinds": "Nearby offences: {{kinds}}.",
+      "repeaters": "People caught there more than once: {{people}}.",
+      "station_one": "The station recorded {{count}} other case in the year before this one.",
+      "station_other": "The station recorded {{count}} other cases in the year before this one."
+    },
+    "seizure": {
+      "none": "No seizure is recorded.",
+      "compare": "Larger than {{pct}}% of the {{count}} seizures at this station (station median {{median}} L, largest {{largest}} L).",
+      "ndpl": "Non-duty-paid liquor: it usually comes from another state; find the route and the source.",
+      "vehicles": "Vehicles seized: {{plates}}."
+    },
+    "similar": {
+      "none": "No case at another station with the same offence and a similar quantity within six months.",
+      "intro": "Same kind of offence and a similar quantity at other stations within six months, nearest first:"
+    },
+    "border": {
+      "none": "No cross-district or cross-border link in the records.",
+      "districts": "Linked cases in other districts: {{districts}}."
+    },
+    "todo": {
+      "none": "Nothing stands out as pending.",
+      "arrest_pending": "Arrest the accused still at large: {{names}}.",
+      "review_documents_one": "{{count}} document of this case is not reviewed yet; its facts are left out until it is.",
+      "review_documents_other": "{{count}} documents of this case are not reviewed yet; their facts are left out until they are.",
+      "no_documents": "No document is attached to this case yet. Upload the FIR to analyse it.",
+      "missing": "Missing from the case: {{fields}}.",
+      "fields": {
+        "offence_date": "offence date",
+        "nature": "nature of crime",
+        "location": "location",
+        "seizure_quantity": "seizure quantity",
+        "sections": "sections of law"
+      },
+      "chargesheet_due": "Charge sheet due around {{due}} ({{days}} days left; counted 60 days from the offence date — check against the actual arrest date).",
+      "chargesheet_overdue": "Charge sheet was due around {{due}}, {{days}} days ago (counted 60 days from the offence date — check against the actual arrest date).",
+      "sample_analysis": "Confirm samples were sent for chemical analysis (the app does not record this).",
+      "suggest_sections": "Sections of law have not been suggested in the app yet: run Suggest sections on the case page.",
+      "draft_chargesheet": "No charge sheet draft yet: start one from the case page."
+    },
+    "inquiry": {
+      "none": "No line of inquiry stands out from the records.",
+      "trace": "Trace {{name}}, still at large.",
+      "trace_partners": "Trace {{name}}, still at large: ask known associates {{partners}}.",
+      "habitual": "{{name}} has {{count}} cases: check history sheet and whether habitual-offender (PD Act) action applies.",
+      "repeat": "{{name}} has been caught before: compare the two cases.",
+      "bail": "{{name}} was caught again {{days}} days after an earlier case: check bail conditions.",
+      "phone": "Question {{name}} about phone {{phone}}, also given by {{people}} in cases {{cases}}.",
+      "vehicle": "Vehicle {{plate}} was seized before in {{cases}}: find who owns and drives it.",
+      "vehicle_owner": "Verify the registered owner of vehicle {{plate}}.",
+      "source": "Find where the liquor came from: question the accused about the supplier.",
+      "source_makers": "Find where the liquor came from: jaggery-wash cases nearby ({{cases}}) may point to the distilling site.",
+      "hotspot": "{{count}} cases nearby in 90 days: consider raids or patrols at this place.",
+      "similar": "Same method at other stations ({{cases}}): compare accused and vehicles.",
+      "interstate": "Check the supply route from {{states}} and alert the border check-posts.",
+      "districts": "Linked cases span {{districts}}: share this brief with those districts."
+    },
+    "ask": {
+      "accused": "Who are the accused in {{number}} and what is their past?",
+      "links": "Is {{number}} linked to other cases or people?",
+      "location": "What else happens where {{number}} took place?",
+      "seizure": "How big is the seizure in {{number}}?",
+      "similar": "Any cases like {{number}} elsewhere?",
+      "cross_border": "Any cross-border links in {{number}}?",
+      "todo": "What is still pending in {{number}}?",
+      "inquiry": "What lines of inquiry for {{number}}?"
+    },
+    "find": {
+      "repeaters_one": "{{count}} accused; already on record: {{names}}.",
+      "repeaters_other": "{{count}} accused; {{repeat}} already on record: {{names}}.",
+      "firstTimers_one": "{{count}} accused, with no earlier case on record.",
+      "firstTimers_other": "{{count}} accused, none with an earlier case on record.",
+      "atLarge_one": "Still at large: {{names}}.",
+      "atLarge_other": "{{count}} still at large: {{names}}.",
+      "hidden": "Hidden links: {{phones}} shared phone(s), {{vehicles}} vehicle(s) seen in other cases.",
+      "linked_one": "Linked to {{count}} other case.",
+      "linked_other": "Linked to {{count}} other cases.",
+      "hotspot": "Growing hotspot: {{recent}} cases within {{km}} km in the last 90 days, up from {{previous}}.",
+      "bigSeizure": "Larger seizure than {{pct}}% at this station.",
+      "overdue": "Charge sheet about {{days}} days overdue (approximate).",
+      "due": "Charge sheet due in about {{days}} days (approximate)."
+    },
+    "analyseThisCase": "Analyse this case",
+    "analyseThisPerson": "Analyse this person"
+  },
+  "analysis": {
+    "kicker_case": "Analysis · case {{label}}",
+    "kicker_person": "Analysis · {{label}}",
+    "kicker_data": "Analysis · all your cases",
+    "note": "Written by the AI model from this app's analysis of the case records. Names, phone numbers and vehicle numbers were masked before sending and put back here. Check the leads before acting on them.",
+    "noteData": "Written by the AI model from figures across the cases you have access to. Names were masked before sending. Check the figures on the map, People and case pages before acting on them."
   }
 }

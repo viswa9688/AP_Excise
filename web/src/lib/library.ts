@@ -1,3 +1,4 @@
+import type { CaseBrief, CaseMatches, CaseTopic } from "@/lib/case-brief";
 import type { Dossier, DossierTopic } from "@/lib/dossier";
 
 export type LibraryDocument = {
@@ -57,10 +58,14 @@ export type PeopleResult = {
 };
 
 export type LibraryAnswer = {
-  kind: "law" | "people" | "dossier";
+  kind: "law" | "people" | "dossier" | "case" | "cases" | "analysis";
+  /** For an analysis: the case or person it is about, or none for figures across all cases. */
+  subject?: { kind: "case" | "person"; id: string; label: string } | null;
   people: PeopleResult | null;
   dossier?: Dossier | null;
-  focus?: DossierTopic | null;
+  brief?: CaseBrief | null;
+  cases?: CaseMatches | null;
+  focus?: DossierTopic | CaseTopic | null;
   answer: string;
   found: boolean;
   mode: "model" | "passages" | "database";

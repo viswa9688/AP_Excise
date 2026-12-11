@@ -1,5 +1,6 @@
 """Law library: list documents, serve a PDF, and answer questions."""
 
+import re
 import time
 import uuid
 from pathlib import Path
@@ -10,7 +11,15 @@ from sqlalchemy.orm import Session
 from app.audit.service import record
 from app.config import get_settings
 from app.errors import APIError
-from app.intel.dossier import person_dossier, topic_of, without_topic
+from app.intel.ask_model import data_answer, is_law_question, subject_answer
+from app.intel.case_brief import (
+    CASE_TOPICS,
+    case_brief,
+    case_topic_of,
+    find_cases,
+    without_case_topic,
+)
+from app.intel.dossier import TOPICS, person_dossier, topic_of, without_topic
 from app.library.answer import (
     NOT_FOUND,
     Source,
@@ -92,16 +101,31 @@ def ask(
     history: list[dict] | None = None,
     language: str = "en",
     person_id: uuid.UUID | None = None,
+    case_id: uuid.UUID | None = None,
     focus: str | None = None,
 ) -> dict:
     cleaned = " ".join(question.split())
     if len(cleaned) < 3 or len(cleaned) > QUESTION_MAX:
         raise APIError(400, "validation", "Ask a question of 3 to 500 characters.")
     started = time.perf_counter()
-    # Person questions never reach the model: names and findings stay in the app.
-    if person_id is not None and focus is not None:
+    # Briefs and dossiers are built from the database alone. Open questions about them go to
+    # the model with names, phones and vehicle numbers masked (see app.intel.ask_model).
+    if case_id is not None and focus in CASE_TOPICS:
+        return _brief_reply(db, user, case_id, focus, started)
+    if person_id is not None and focus in TOPICS:
         return _dossier_reply(db, user, person_id, focus, started)
     telugu = has_telugu(cleaned)
+    found_cases = find_cases(db, user, cleaned)
+    if found_cases is not None and found_cases[1]:
+        number, cases = found_cases
+        topic = case_topic_of(cleaned.replace(number, " ")) or "summary"
+        if len(cases) == 1:
+            return _brief_reply(db, user, uuid.UUID(cases[0]["case_id"]), topic, started)
+        return _cases_reply(db, user, number, cases, started)
+    if case_id is not None and not telugu:
+        topic = case_topic_of(cleaned)
+        if topic is not None and not without_case_topic(cleaned):
+            return _brief_reply(db, user, case_id, topic, started)
     topic = None if telugu else topic_of(cleaned)
     if topic is not None:
         rest = without_topic(cleaned)
@@ -124,9 +148,33 @@ def ask(
             return _dossier_reply(db, user, uuid.UUID(chosen), "summary", started)
         if people["people"] or lookup.place:
             return _people_reply(db, user, people, started)
+    llm = library_model()
+    refers = _REFERS.search(cleaned) is not None
+    subject_open = (case_id is not None or person_id is not None) and (
+        refers or not (is_law_question(cleaned) or _GENERAL.search(cleaned))
+    )
+    if llm is not None and (subject_open or not is_law_question(cleaned)):
+        reply = _analysis_reply(
+            db,
+            user,
+            llm,
+            cleaned,
+            history or [],
+            language,
+            case_id,
+            person_id,
+            subject_open,
+            started,
+        )
+        if reply is not None:
+            return reply
+    if llm is None and subject_open:
+        # Practice mode has no model: the brief or dossier is the best answer there is.
+        if case_id is not None:
+            return _brief_reply(db, user, case_id, "summary", started)
+        return _dossier_reply(db, user, person_id, "summary", started)
     if db.query(LibraryPassage.id).first() is None:
         raise APIError(409, "library_empty", "The law library is not loaded yet.")
-    llm = library_model()
     notices: list[str] = []
     query = cleaned
     if has_telugu(cleaned):
@@ -157,6 +205,13 @@ def ask(
     if sources and mode == "passages":
         answer, cited = extractive_answer(query, sources)
     found = bool(answer)
+    if not found and llm is not None:
+        # The law has nothing on it: answer from the case records instead of giving up.
+        reply = _analysis_reply(
+            db, user, llm, cleaned, history or [], language, case_id, person_id, False, started
+        )
+        if reply is not None:
+            return reply
     record(
         db,
         actor_user_id=user.id,
@@ -180,6 +235,66 @@ def ask(
         "notices": notices,
         "cited": cited,
         "sources": [_source(source) for source in sources],
+        "duration_ms": int((time.perf_counter() - started) * 1000),
+    }
+
+
+_REFERS = re.compile(
+    r"\b(this|that|the) (case|fir|crime|person|man|woman|accused)\b|\b(he|him|his|she|her|they|"
+    r"them|their|it|accused)\b",
+    re.I,
+)
+
+
+_GENERAL = re.compile(
+    r"\b(which|top|most|least|all|overall|total|across|every|statewide|district-wide|"
+    r"stations|districts|trends?|month|year|compare)\b",
+    re.I,
+)
+
+
+def _analysis_reply(
+    db, user, llm, question, history, language, case_id, person_id, about_subject, started
+) -> dict | None:
+    """The model's answer from the case brief, person dossier, or figures across all cases."""
+    try:
+        if about_subject:
+            result = subject_answer(
+                db,
+                user,
+                llm,
+                question,
+                history=history,
+                language=language,
+                case_id=case_id,
+                person_id=person_id if case_id is None else None,
+            )
+        else:
+            result = data_answer(db, user, llm, question, history=history, language=language)
+    except APIError:
+        raise
+    except Exception:  # noqa: BLE001 - the caller falls back to the law library
+        return None
+    subject = result["subject"]
+    record(
+        db,
+        actor_user_id=user.id,
+        action="assistant.analysis",
+        entity_type=subject["kind"] if subject else "library",
+        entity_id=uuid.UUID(subject["id"]) if subject else None,
+        detail={"question_chars": len(question), "about": subject["kind"] if subject else "data"},
+    )
+    db.commit()
+    return {
+        "kind": "analysis",
+        "people": None,
+        "subject": subject,
+        "answer": result["answer"],
+        "found": True,
+        "mode": "model",
+        "notices": [],
+        "cited": result["cited"],
+        "sources": [_source(source) for source in result["sources"]],
         "duration_ms": int((time.perf_counter() - started) * 1000),
     }
 
@@ -249,6 +364,57 @@ def _dossier_reply(
         "people": None,
         "dossier": dossier,
         "focus": focus,
+        "answer": "",
+        "found": True,
+        "mode": "database",
+        "notices": [],
+        "cited": [],
+        "sources": [],
+        "duration_ms": int((time.perf_counter() - started) * 1000),
+    }
+
+
+def _brief_reply(db: Session, user: User, case_id: uuid.UUID, focus: str, started: float) -> dict:
+    """A case brief, worked out from the database. No model sees it."""
+    brief = case_brief(db, user, case_id)
+    record(
+        db,
+        actor_user_id=user.id,
+        action="assistant.case_brief",
+        entity_type="case",
+        entity_id=case_id,
+        detail={"case_id": str(case_id), "focus": focus},
+    )
+    db.commit()
+    return {
+        "kind": "case",
+        "people": None,
+        "brief": brief,
+        "focus": focus,
+        "answer": "",
+        "found": True,
+        "mode": "database",
+        "notices": [],
+        "cited": [],
+        "sources": [],
+        "duration_ms": int((time.perf_counter() - started) * 1000),
+    }
+
+
+def _cases_reply(db: Session, user: User, number: str, cases: list[dict], started: float) -> dict:
+    """Several cases share the FIR number asked about: let the officer pick one."""
+    record(
+        db,
+        actor_user_id=user.id,
+        action="assistant.case_lookup",
+        entity_type="case",
+        detail={"matches": len(cases)},
+    )
+    db.commit()
+    return {
+        "kind": "cases",
+        "people": None,
+        "cases": {"number": number, "cases": cases},
         "answer": "",
         "found": True,
         "mode": "database",

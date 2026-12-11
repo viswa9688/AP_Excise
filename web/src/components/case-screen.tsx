@@ -14,6 +14,7 @@ import {
   MapPin,
   Package,
   Save,
+  ScanSearch,
   User,
   type LucideIcon,
 } from "lucide-react";
@@ -307,6 +308,12 @@ export function CaseScreen({ id }: { id: string }) {
           {current.source === "register" ? (
             <p className="text-sm text-muted-foreground">{t("cases.fromRegister")}</p>
           ) : null}
+          <Button asChild className="mt-1 w-fit gap-2">
+            <Link href={`/assistant?case=${current.id}`}>
+              <ScanSearch aria-hidden="true" className="size-4" />
+              {t("cases.analyse")}
+            </Link>
+          </Button>
         </div>
         <dl className="grid shrink-0 grid-cols-2 gap-3 text-center">
           <div className="surface-inset px-4 py-2.5">

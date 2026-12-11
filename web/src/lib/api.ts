@@ -1,4 +1,5 @@
 import type { CrimeMapData, CrimeMapFilters } from "@/lib/crime-map";
+import type { CaseTopic } from "@/lib/case-brief";
 import type { DossierTopic } from "@/lib/dossier";
 import type {
   CaseFilters,
@@ -184,7 +185,8 @@ export function askLibrary(
     history: ChatTurn[];
     language: "en" | "te";
     person_id?: string;
-    focus?: DossierTopic;
+    case_id?: string;
+    focus?: DossierTopic | CaseTopic;
   },
 ): Promise<LibraryAnswer> {
   return request<LibraryAnswer>("/library/ask", {

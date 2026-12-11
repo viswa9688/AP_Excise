@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { CaseTopic } from "@/lib/case-brief";
 import { formatWhen } from "@/lib/dates";
 import type {
   Associate,
@@ -34,8 +35,11 @@ import type {
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 
-/** Ask a follow-up about this person. A plain question (no topic) goes to the law library. */
-export type AskFollowUp = (text: string, context?: { personId: string; focus: DossierTopic }) => void;
+/** Ask a follow-up about a person or a case. A plain question (no context) goes on as typed. */
+export type AskFollowUp = (
+  text: string,
+  context?: { personId?: string; caseId?: string; focus: DossierTopic | CaseTopic },
+) => void;
 
 const RISK_TONE: Record<Dossier["risk"]["level"], BadgeTone> = {
   high: "danger",
@@ -124,7 +128,10 @@ export function DossierAnswer({
         <ul className="flex flex-col gap-1.5">
           {findings.map((line) => (
             <li key={line} className="flex gap-2 text-[0.95rem] leading-relaxed">
-              <span aria-hidden="true" className="mt-2.5 size-1.5 shrink-0 rounded-full bg-primary" />
+              <span
+                aria-hidden="true"
+                className="mt-2.5 size-1.5 shrink-0 rounded-full bg-primary"
+              />
               <span>{line}</span>
             </li>
           ))}
@@ -187,7 +194,7 @@ export function DossierAnswer({
   );
 }
 
-function Section({
+export function Section({
   topic,
   icon: Icon,
   title,
@@ -283,7 +290,9 @@ function AssociateRow({ item, language }: { item: Associate; language: string })
       <p className="text-xs text-muted-foreground">
         {[
           item.litres ? t("dossier.litres", { value: item.litres }) : "",
-          item.last_on ? t("dossier.network.last", { date: formatWhen(item.last_on, language) }) : "",
+          item.last_on
+            ? t("dossier.network.last", { date: formatWhen(item.last_on, language) })
+            : "",
         ]
           .filter(Boolean)
           .join(" · ")}
@@ -450,7 +459,10 @@ function WantedSection({ dossier }: { dossier: Dossier }) {
       {wanted.cases.length ? (
         <>
           <p className="flex items-start gap-2 font-semibold">
-            <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-danger-border" />
+            <AlertTriangle
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0 text-danger-border"
+            />
             {t("dossier.wanted.open", { count: wanted.cases.length })}
           </p>
           <CaseList cases={wanted.cases} />

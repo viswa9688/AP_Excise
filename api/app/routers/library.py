@@ -23,8 +23,10 @@ class AskIn(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     history: list[Turn] = Field(default_factory=list, max_length=12)
     language: Literal["en", "te"] = "en"
-    # The person the conversation is about, so "where do his associates sell?" needs no name.
+    # The person or case the conversation is about, so a follow-up such as "where do his
+    # associates sell?" or "what is still pending?" needs no name or FIR number.
     person_id: uuid.UUID | None = None
+    case_id: uuid.UUID | None = None
     focus: (
         Literal[
             "summary",
@@ -35,6 +37,13 @@ class AskIn(BaseModel):
             "timeline",
             "wanted",
             "actions",
+            "accused",
+            "links",
+            "location",
+            "seizure",
+            "similar",
+            "todo",
+            "inquiry",
         ]
         | None
     ) = None
@@ -61,6 +70,7 @@ def post_ask(
         history=[turn.model_dump() for turn in body.history],
         language=body.language,
         person_id=body.person_id,
+        case_id=body.case_id,
         focus=body.focus,
     )
 

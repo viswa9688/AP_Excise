@@ -8,10 +8,13 @@ import {
   Loader2,
   RotateCcw,
   Send,
+  Sparkles,
 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
+import { CaseBriefAnswer, CaseMatchesAnswer } from "@/components/assistant-case";
 import { DossierAnswer, type AskFollowUp } from "@/components/assistant-dossier";
 import { PeopleAnswer } from "@/components/assistant-people";
 import { Button } from "@/components/ui/button";
@@ -19,6 +22,8 @@ import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { ApiError, askLibrary, getLibrary, getLibraryFile } from "@/lib/api";
 import { readToken } from "@/lib/auth-storage";
+import { CASE_TOPICS, type CaseTopic } from "@/lib/case-brief";
+import { DOSSIER_TOPICS, type DossierTopic } from "@/lib/dossier";
 import {
   splitCitations,
   type ChatTurn,
@@ -33,6 +38,8 @@ type Message =
   | { id: number; role: "error"; content: string };
 
 const SUGGESTIONS = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"] as const;
+const CASE_TOPIC_SET = new Set<string>(CASE_TOPICS);
+const DOSSIER_TOPIC_SET = new Set<string>(DOSSIER_TOPICS);
 
 export function LawAssistant() {
   const { t, i18n } = useTranslation();
@@ -77,17 +84,31 @@ export function LawAssistant() {
     if (!token || !cleaned || busy) {
       return;
     }
-    // A typed follow-up ("where do his associates sell?") is about the last person analysed.
-    const lastDossier = [...messages]
+    // A typed follow-up ("where do his associates sell?", "what is still pending?") is about
+    // the last person or case analysed.
+    const subject = [...messages]
       .reverse()
       .find(
         (message): message is Extract<Message, { role: "assistant" }> =>
-          message.role === "assistant" && message.reply.kind === "dossier",
-      )?.reply.dossier;
+          message.role === "assistant" &&
+          (message.reply.kind === "dossier" ||
+            message.reply.kind === "case" ||
+            (message.reply.kind === "analysis" && Boolean(message.reply.subject))),
+      )?.reply;
+    const subjectPerson = context
+      ? undefined
+      : (subject?.dossier?.person_id ??
+        (subject?.subject?.kind === "person" ? subject.subject.id : undefined));
+    const subjectCase = context
+      ? undefined
+      : (subject?.brief?.case_id ??
+        (subject?.subject?.kind === "case" ? subject.subject.id : undefined));
     const history: ChatTurn[] = messages.flatMap((message): ChatTurn[] =>
       message.role === "user"
         ? [{ role: "user", content: message.content }]
-        : message.role === "assistant" && message.reply.kind === "law" && message.reply.found
+        : message.role === "assistant" &&
+            (message.reply.kind === "law" || message.reply.kind === "analysis") &&
+            message.reply.found
           ? [{ role: "assistant", content: message.reply.answer }]
           : [],
     );
@@ -102,7 +123,8 @@ export function LawAssistant() {
         question: cleaned,
         history: history.slice(-6),
         language: i18n.language === "te" ? "te" : "en",
-        person_id: context?.personId ?? lastDossier?.person_id,
+        person_id: context?.personId ?? subjectPerson,
+        case_id: context?.caseId ?? subjectCase,
         focus: context?.focus,
       });
       setMessages((current) => [...current, { id: nextId.current++, role: "assistant", reply }]);
@@ -118,6 +140,27 @@ export function LawAssistant() {
       inputRef.current?.focus();
     }
   };
+
+  // Opened from a case or person page (/assistant?case=… or ?person=…): analyse it at once.
+  const params = useSearchParams();
+  const opened = useRef(false);
+  const askRef = useRef(ask);
+  useEffect(() => {
+    askRef.current = ask;
+  });
+  useEffect(() => {
+    const caseId = params.get("case");
+    const personId = params.get("person");
+    if (opened.current || (!caseId && !personId)) {
+      return;
+    }
+    opened.current = true;
+    if (caseId) {
+      void askRef.current(t("brief.analyseThisCase"), { caseId, focus: "summary" });
+    } else if (personId) {
+      void askRef.current(t("brief.analyseThisPerson"), { personId, focus: "summary" });
+    }
+  }, [params, t]);
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -198,11 +241,32 @@ export function LawAssistant() {
                   <Notice key={message.id} tone="error">
                     {message.content}
                   </Notice>
+                ) : message.reply.kind === "case" && message.reply.brief ? (
+                  <CaseBriefAnswer
+                    key={message.id}
+                    brief={message.reply.brief}
+                    focus={
+                      CASE_TOPIC_SET.has(message.reply.focus ?? "")
+                        ? (message.reply.focus as CaseTopic)
+                        : "summary"
+                    }
+                    onAsk={(text, context) => void ask(text, context)}
+                  />
+                ) : message.reply.kind === "cases" && message.reply.cases ? (
+                  <CaseMatchesAnswer
+                    key={message.id}
+                    result={message.reply.cases}
+                    onAsk={(text, context) => void ask(text, context)}
+                  />
                 ) : message.reply.kind === "dossier" && message.reply.dossier ? (
                   <DossierAnswer
                     key={message.id}
                     dossier={message.reply.dossier}
-                    focus={message.reply.focus ?? "summary"}
+                    focus={
+                      DOSSIER_TOPIC_SET.has(message.reply.focus ?? "")
+                        ? (message.reply.focus as DossierTopic)
+                        : "summary"
+                    }
                     onAsk={(text, context) => void ask(text, context)}
                   />
                 ) : message.reply.kind === "people" && message.reply.people ? (
@@ -293,6 +357,14 @@ function AnswerCard({ reply }: { reply: LibraryAnswer }) {
   const panelId = `sources-${reply.duration_ms}-${shown.length}`;
   return (
     <article className="flex max-w-[95%] flex-col gap-3 rounded-2xl rounded-bl-sm border border-border bg-card p-4">
+      {reply.kind === "analysis" ? (
+        <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-primary uppercase">
+          <Sparkles aria-hidden="true" className="size-3.5" />
+          {reply.subject
+            ? t(`analysis.kicker_${reply.subject.kind}`, { label: reply.subject.label })
+            : t("analysis.kicker_data")}
+        </p>
+      ) : null}
       {reply.found ? (
         <div className="flex flex-col gap-2 text-[0.95rem] leading-relaxed">
           {lines.map((line, index) =>
@@ -305,7 +377,10 @@ function AnswerCard({ reply }: { reply: LibraryAnswer }) {
                 <span>{line.text}</span>
               </p>
             ) : (
-              <p key={index} className={index === 0 ? "font-semibold" : undefined}>
+              <p
+                key={index}
+                className={index === 0 && reply.kind !== "analysis" ? "font-semibold" : undefined}
+              >
                 {line.text}
               </p>
             ),
@@ -314,6 +389,11 @@ function AnswerCard({ reply }: { reply: LibraryAnswer }) {
       ) : (
         <p className="text-sm">{t("assistant.notFound")}</p>
       )}
+      {reply.kind === "analysis" ? (
+        <p className="text-xs text-muted-foreground">
+          {t(reply.subject ? "analysis.note" : "analysis.noteData")}
+        </p>
+      ) : null}
       {reply.found && reply.mode === "passages" ? (
         <p className="text-xs text-muted-foreground">{t("assistant.quotedNote")}</p>
       ) : null}
